@@ -114,6 +114,8 @@ final class ScopeTest extends TestCase
         self::assertSame([
             'admin', 'apartment_translations', 'apartments', 'audit_log', 'availability_blocks', 'booking_requests',
             'bookings', 'email_outbox', 'pricing_rules', 'rate_limit_hits', 'schema_migrations', 'seasonal_rates',
+            // Prompt 18: the owner's own public details (one row, business data, no guest or account data).
+            'site_settings',
         ], $tables);
     }
 

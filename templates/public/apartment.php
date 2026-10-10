@@ -8,9 +8,12 @@ $name = (string) $apartment['name'];
 $contacts = Contacts::current();
 $whatsapp = $contacts->whatsappLink(WhatsApp::businessMessage(\App\Site\Locale::current(), $name));
 $time = static fn (?string $value): ?string => $value === null ? null : substr($value, 0, 5);
-$checkIn = $time($apartment['check_in_from']);
-$checkInUntil = $time($apartment['check_in_until']);
-$checkOut = $time($apartment['check_out_until']);
+// A value of the apartment wins; what it leaves empty comes from the shared values in Admin > Impostazioni.
+$shared = \App\Site\SiteSettings::current();
+$checkIn = $time($apartment['check_in_from']) ?? $shared->time('default_check_in_from');
+$checkInUntil = $time($apartment['check_in_until']) ?? $shared->time('default_check_in_until');
+$checkOut = $time($apartment['check_out_until']) ?? $shared->time('default_check_out_until');
+$rules = ($apartment['rules'] ?? '') !== '' ? (string) $apartment['rules'] : $shared->houseRules(\App\Site\Locale::current());
 ?>
 <h1><?= e($name) ?></h1>
 <?= View::capture('public/_photo', ['label' => $name, 'class' => 'photo-wide']) ?>
@@ -49,10 +52,10 @@ $checkOut = $time($apartment['check_out_until']);
 </section>
 <?php endif; ?>
 
-<?php if (($apartment['rules'] ?? '') !== ''): ?>
+<?php if ($rules !== ''): ?>
 <section aria-labelledby="apt-rules">
     <h2 id="apt-rules"><?= e(t('apartment.rules')) ?></h2>
-    <p><?= nl2br(e((string) $apartment['rules'])) ?></p>
+    <p><?= nl2br(e($rules)) ?></p>
 </section>
 <?php endif; ?>
 

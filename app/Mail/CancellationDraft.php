@@ -16,11 +16,14 @@ final class CancellationDraft
 
     /**
      * @param array<string, mixed> $booking a bookings row joined with apartment_name
+     * @param string|null $signature closing lines (name, phones, e-mail) from the site settings, ending with a line
+     *        break; null = just the name of the farm
      * @return array{subject: string, body: string}
      */
-    public static function build(array $booking, string $locale): array
+    public static function build(array $booking, string $locale, ?string $signature = null): array
     {
         $en = $locale === 'en';
+        $signature ??= "Agriturismo La Volta\n";
         $dates = $en
             ? 'from ' . self::date((string) $booking['check_in'], true) . ' to ' . self::date((string) $booking['check_out'], true)
             : 'dal ' . self::date((string) $booking['check_in'], false) . ' al ' . self::date((string) $booking['check_out'], false);
@@ -32,7 +35,7 @@ final class CancellationDraft
                     . "we are writing to let you know that your booking for apartment " . $booking['apartment_name'] . " " . $dates . " has been cancelled.\n\n"
                     . self::PLACEHOLDER_EN . "\n\n"
                     . "Please reply to this email if you need any information.\n\n"
-                    . "Kind regards\nAgriturismo La Volta\n",
+                    . "Kind regards\n" . $signature,
             ];
         }
         return [
@@ -41,7 +44,7 @@ final class CancellationDraft
                 . "la informiamo che la prenotazione per l'appartamento " . $booking['apartment_name'] . ' ' . $dates . " è stata cancellata.\n\n"
                 . self::PLACEHOLDER . "\n\n"
                 . "Per qualsiasi informazione può rispondere a questa email.\n\n"
-                . "Cordiali saluti\nAgriturismo La Volta\n",
+                . "Cordiali saluti\n" . $signature,
         ];
     }
 

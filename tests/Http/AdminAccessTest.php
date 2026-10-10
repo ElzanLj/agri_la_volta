@@ -40,6 +40,7 @@ final class AdminAccessTest extends HttpTestCase
         'GET /admin/blocchi', 'POST /admin/blocchi', 'POST /admin/blocchi/{id}/rimuovi',
         'GET /admin/calendario',
         'GET /admin/appartamenti', 'GET /admin/appartamenti/{id}', 'POST /admin/appartamenti/{id}',
+        'GET /admin/impostazioni', 'POST /admin/impostazioni',
         'GET /admin/listino', 'GET /admin/listino/tariffe/nuova', 'POST /admin/listino/tariffe', 'GET /admin/listino/tariffe/{id}',
         'POST /admin/listino/tariffe/{id}', 'POST /admin/listino/tariffe/{id}/elimina',
         'GET /admin/listino/regole/nuova', 'POST /admin/listino/regole', 'GET /admin/listino/regole/{id}',

@@ -445,6 +445,19 @@ a.button {
     border-radius: 4px;
 }
 
+/* Site-wide notice (Admin > Impostazioni): a plain line above the header, not a pop-up */
+.site-notice {
+    background: var(--color-notice-bg);
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.site-notice p {
+    margin: 0;
+    padding: 0.5rem 0;
+    font-weight: 600;
+}
+
 h1,
 h2,
 h3 {

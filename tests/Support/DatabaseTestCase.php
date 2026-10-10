@@ -34,6 +34,11 @@ abstract class DatabaseTestCase extends TestCase
         foreach (['email_outbox', 'audit_log', 'bookings', 'booking_requests', 'availability_blocks', 'seasonal_rates', 'pricing_rules', 'rate_limit_hits'] as $table) {
             $this->db->exec("DELETE FROM {$table}");
         }
+        // Site settings: the single row back to empty (migration 0009), and no leftover cache file from another test.
+        $this->db->exec('DELETE FROM site_settings');
+        $this->db->exec('INSERT INTO site_settings (id) VALUES (1)');
+        \App\Site\SettingsCache::delete();
+        \App\Site\SiteSettings::forget();
         // Back to the seeded state (migration 0002): every field the admin can edit is restored.
         $this->db->exec('DELETE FROM apartment_translations');
         $this->db->exec(

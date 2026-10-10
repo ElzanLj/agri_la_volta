@@ -266,68 +266,68 @@ File: `prompts/18_SITE_SETTINGS.md`
 ### D1 — Numeri di telefono [titolare]
 
 - [ ] A. Un solo campo
-- [ ] B. Due campi: fisso e cellulare, entrambi facoltativi *(consigliata)*
+- [x] B. Due campi: fisso e cellulare, entrambi facoltativi *(consigliata)*
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D2 — Ragione sociale, P.IVA e REA [titolare]
 
-- [ ] A. Nel piè di pagina di tutte le pagine, solo se compilati *(consigliata)*
+- [x] A. Nel piè di pagina di tutte le pagine, solo se compilati *(consigliata)*
 - [ ] B. Solo nella pagina Contatti
 - [ ] C. Non mostrarli
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D3 — Link alle recensioni [titolare]
 
-- [ ] A. Due campi facoltativi: TripAdvisor e Google *(consigliata)*
+- [x] A. Due campi facoltativi: TripAdvisor e Google *(consigliata)*
 - [ ] B. Solo TripAdvisor (come il legacy)
 - [ ] C. Nessun link
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D4 — Posizione sulla mappa [titolare]
 
-- [ ] A. Un link "Apri in Google Maps" (URL inserito dal titolare) *(consigliata)*
+- [x] A. Un link "Apri in Google Maps" (URL inserito dal titolare) *(consigliata)*
 - [ ] B. Link + coordinate (apre anche Apple Maps e altre app)
 - [ ] C. Mappa incorporata (iframe)
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D5 — Orari di arrivo/partenza e regole della casa uguali per tutti gli appartamenti [titolare]
 
-- [ ] A. Valori comuni nelle impostazioni; il singolo appartamento può sovrascriverli *(consigliata)*
+- [x] A. Valori comuni nelle impostazioni; il singolo appartamento può sovrascriverli *(consigliata)*
 - [ ] B. Restano solo per appartamento
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D6 — Firma delle email dalle impostazioni [titolare]
 
-- [ ] A. Sì: nome, telefoni ed email in fondo alle email arrivano dalle impostazioni *(consigliata)*
+- [x] A. Sì: nome, telefoni ed email in fondo alle email arrivano dalle impostazioni *(consigliata)*
 - [ ] B. No, resta nel codice
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D7 — Avviso globale in cima a tutte le pagine [titolare]
 
-- [ ] A. Sì: interruttore, testo IT/EN, data di fine facoltativa (dopo la data sparisce da solo) *(consigliata)*
+- [x] A. Sì: interruttore, testo IT/EN, data di fine facoltativa (dopo la data sparisce da solo) *(consigliata)*
 - [ ] B. No
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D8 — Orari in cui rispondete al telefono [titolare]
 
-- [ ] A. Sì, un campo IT/EN accanto ai telefoni (es. "tutti i giorni 9–20") *(consigliata)*
+- [x] A. Sì, un campo IT/EN accanto ai telefoni (es. "tutti i giorni 9–20") *(consigliata)*
 - [ ] B. No
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D9 — Instagram e Facebook [titolare]
 
-- [ ] A. Due campi facoltativi, mostrati solo se compilati, come semplici link (nessun widget né script dei social) *(consigliata)*
+- [x] A. Due campi facoltativi, mostrati solo se compilati, come semplici link (nessun widget né script dei social) *(consigliata)*
 - [ ] B. No
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande del prompt 18 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ## Prompt 19 — Libreria foto
 

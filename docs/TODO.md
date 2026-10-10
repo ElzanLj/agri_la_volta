@@ -16,15 +16,22 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [x] 15 — correzioni dell'esistente (commit `c424b28` sul ramo `fase-15-existing-fixes`; 905 test PASS, poi 906 con il test del Logger)
 - [x] 16 — progetto della gestione contenuti (ramo `fase-16-content-model`; `docs/CMS_DESIGN.md`, `docs/THREAT_MODEL.md`, `docs/CAMPI_CONTENUTI.md` approvato; **nel working tree, non committato**)
 - [x] 17 — account admin senza SSH (ramo `fase-17-admin-account`; **nel working tree, non committato**)
-- [ ] 18 — impostazioni del sito (**prossimo passo**) · 19–30 · 31 (ex 14) · 32 (dopo un deploy autorizzato)
+- [x] 18 — impostazioni del sito (ramo `fase-18-site-settings`; D1–D9 «consigliate» dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato né unito a `main`**)
+- [ ] 19 — libreria foto (**prossimo passo**) · 20–30 · 31 (ex 14) · 32 (dopo un deploy autorizzato)
 
 ### Promemoria per le fasi 17–27 (dal design del prompt 16)
 
 - [ ] **Prompt 19, prima di iniziare:** chiedere il consenso a modificare l'immagine Docker di sviluppo (`gd` con jpeg/webp, `exif`, `zip`, limiti di upload) e **riconfermare** che la copia delle foto è un master senza metadati e non il file originale (SPEC §23; `MISSING_DATA`)
 - [ ] **Prompt 26, prima di iniziare:** se si sceglie la password SMTP nel database (opzioni B o C) scrivere in `AGENTS.md` l'eccezione a "SMTP tramite variabili d'ambiente", con il consenso dell'utente (finding A13)
-- [ ] Prompt 18 e 19: aggiungere a `.gitignore` `/storage/cache/*`, `/storage/media/*`, `/public/media/*` (con `.gitkeep`) e un `.htaccess` di negazione nelle cartelle nuove di `storage/`
-- [ ] Ogni fase: aggiornare `ScopeTest` (elenco esatto delle tabelle), `DatabaseTestCase::resetDatabase()`, `AdminAccessTest::REVIEWED_ADMIN_ROUTES`, `migrations/CHECKSUMS`, e le righe di `CAMPI_CONTENUTI.md` e `THREAT_MODEL.md`
-- [ ] Prompt 18: quando le impostazioni sono nel database, valutare di togliere la riserva `.env` per i recapiti (decisione D4 = A: riserva transitoria)
+- [~] Prompt 18 e 19: `.gitignore` per `/storage/cache/*` **fatto nel 18** (con `.gitkeep`; la cartella eredita il `.htaccess` di negazione di `storage/`); restano da fare nel **19**: `/storage/media/*` e `/public/media/*` (con `.gitkeep`) e un `.htaccess` di negazione nelle cartelle nuove di `storage/`
+- [ ] Ogni fase: aggiornare `ScopeTest` (elenco esatto delle tabelle), `DatabaseTestCase::resetDatabase()`, `AdminAccessTest::REVIEWED_ADMIN_ROUTES`, `migrations/CHECKSUMS`, e le righe di `CAMPI_CONTENUTI.md` e `THREAT_MODEL.md`. **Numerazione:** la `0009` è delle impostazioni; la prossima migrazione libera è la `0010`
+- [ ] Prompt 18 (dopo il lancio): quando i recapiti sono compilati in Impostazioni, valutare di togliere la riserva `.env` (`PUBLIC_*`, `WHATSAPP_NUMBER`): decisione D4 = A, riserva transitoria
+- [ ] Prompt 20, 21, 23: usare il blocco ottimistico del 18 (`RowVersion::update`, `row_version_field`, `StaleVersionException` → 409; vedi `COMMANDS`, «Impostazioni del sito»)
+- [ ] Prompt 24 e 26: applicare `ReauthGuard` anche a «Impostazioni»? **Non fatto nel 18** (non richiesto: recapiti falsi da una sessione rubata sono il caso C5 del threat model, coperto da Storico con valori vecchi e nuovi); da riconsiderare nel 24
+- [ ] Prompt 25: dashboard e checklist per i campi delle impostazioni (telefoni, email, indirizzo, WhatsApp, ragione sociale, P.IVA, orari comuni) e «avviso attivo da più di 60 giorni» (T9); l'indicatore «manca EN» per orari del telefono, regole comuni e avviso
+- [ ] Prompt 26: la pagina 503 serve anche alla manutenzione; controllare in «Stato del sistema» che `storage/cache/` sia scrivibile e non raggiungibile dal web (C3)
+- [ ] Prompt 28: provare `Retry-After` e la pagina 503 su Apache con `.htaccess` ridotto; il test sul contratto dei campi (ogni campo dei moduli admin ha la sua riga) include ora le Impostazioni
+- [ ] Noto: `ConcurrencyTest::testManyParallelAttemptsNeverLetMoreThanTheLimitThrough` ha dato un deadlock (1213) nella baseline del prompt 18 (non nei giri successivi) e passa da solo 3 volte su 3; non toccato in questa fase (prompt 15 ha riscritto il rate limit): da indagare nel 28 (il rate limiter deve gestire il deadlock come `BusyException` o ritentare)
 - [ ] Titolare: verificare da quali paesi arrivano gli ospiti (terza lingua, D7) e le estensioni PHP dell'hosting (`MISSING_DATA`)
 
 ## ▶ Promemoria: da dove ripartire (aggiornato 2026-10-07)
@@ -276,9 +283,9 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [x] B9 Redirect all'host canonico → **15** — **chiuso nel prompt 15**
 - [ ] B10 Avvisi quando una modifica tocca prenotazioni esistenti → **20**, 23
 - [ ] B11 Blocco/avviso su richieste scadute → **23**
-- [ ] B12 Pagina 503 quando il DB non risponde → **18**
-- [ ] B13 Cache su file delle impostazioni → **18**
-- [ ] B14 Blocco ottimistico sui moduli admin → **18** (poi 20, 21, 23)
+- [x] B12 Pagina 503 quando il DB non risponde → **18** — **chiuso nel prompt 18** (solo errori di connessione temporanei; vedi `DECISIONS`)
+- [x] B13 Cache su file delle impostazioni → **18** — **chiuso nel prompt 18** (`storage/cache/settings.php`, JSON dopo `<?php exit; ?>`)
+- [~] B14 Blocco ottimistico sui moduli admin → **18** (poi 20, 21, 23) — fatto in 18: helper `RowVersion` e modulo Impostazioni; restano 20, 21, 23
 - [x] B15 Supporto LiteSpeed + `ignore_user_abort` → **15** — **chiuso nel prompt 15**
 - [x] B16 Whitelist di `APP_ENV` → **15** — **chiuso nel prompt 15**
 - [x] B17 Sanificazione delle eccezioni PDO nei log → **15** — **chiuso nel prompt 15**

@@ -282,6 +282,18 @@ if ($redirect = $this->needsReauth('/admin/pagina-con-il-modulo')) {
 
 La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pagina-con-il-modulo` (solo percorsi sotto `/admin`, nessun indirizzo esterno); l'azione non viene rieseguita da sola. Un modulo che chiede già la password attuale (come Account) può chiamare direttamente `ReauthGuard::confirm()`. Ogni rotta nuova va comunque nella matrice di `AdminAccessTest::REVIEWED_ADMIN_ROUTES`.
 
+## Impostazioni del sito (prompt 18)
+
+**Admin → Impostazioni** (`/admin/impostazioni`) contiene i recapiti (fisso, cellulare, email, indirizzo, WhatsApp, orari del telefono IT/EN), i dati aziendali (ragione sociale, Partita IVA con controllo della cifra, REA), i link (Google Maps, TripAdvisor, Google, Instagram, Facebook), l'avviso su tutte le pagine (interruttore, testo IT/EN, data di fine) e gli orari e le regole comuni a tutti gli appartamenti. Tutto è facoltativo e **un campo vuoto non compare sul sito**.
+
+- **Database prima, `.env` come riserva:** `PUBLIC_PHONE`, `PUBLIC_EMAIL`, `PUBLIC_ADDRESS` e `WHATSAPP_NUMBER` valgono solo per i dettagli che le impostazioni lasciano vuoti (un campo vuoto non cancella il valore di `.env`). `PUBLIC_PHONE` è mostrato come «Telefono» solo se né il fisso né il cellulare sono compilati. `WHATSAPP_DEFAULT_COUNTRY_CODE` resta in `.env`.
+- **Appartamenti:** il campo dell'appartamento vince, campo per campo; ciò che lascia vuoto (orari di arrivo e partenza, regole della casa) viene dai valori comuni. Vale anche per le email di conferma.
+- **Firma delle email:** «Agriturismo La Volta» + telefoni + email dalle impostazioni, in conferma, rifiuto e bozza di cancellazione (solo ciò che è compilato).
+- **Migrazione:** `0009_site_settings` (una riga, tutti i campi vuoti). Si applica come le altre: `php bin/migrate.php` oppure import in phpMyAdmin.
+- **Cache `storage/cache/settings.php`:** copia dei soli dati pubblici, riscritta ad ogni salvataggio (file temporaneo + `rename`). Serve quando il database non risponde. Formato: `<?php exit; ?>` + JSON, letta come testo. Se manca viene ricreata dal database alla prima richiesta; **si può cancellare in sicurezza**. Una modifica fatta direttamente nel database (phpMyAdmin) **non** è visibile finché non si salva dall'admin o non si cancella il file. La cartella `storage/cache/` deve essere scrivibile dal server web (nel container: eseguire i comandi con `-u www-data`); se non lo è l'admin lo segnala dopo il salvataggio e il sito continua a funzionare leggendo il database.
+- **Database non raggiungibile:** le pagine che lo richiedono (home, appartamenti, richiesta) rispondono **503** con `Retry-After: 120`, `noindex` e i contatti dalla cache (o da `.env`); Contatti, Privacy e Cookie rispondono normalmente dalla cache; l'admin mostra un 503 chiaro. Solo gli errori di connessione diventano 503: ogni altro errore resta un 500 registrato. Nessun dettaglio tecnico compare nella pagina.
+- **Blocco ottimistico:** il modulo porta `_version` (campo nascosto, `row_version_field()`); se qualcuno ha salvato nel frattempo il salvataggio è rifiutato (409) e il modulo riappare con ciò che si era scritto. Per i moduli dei prossimi prompt: `App\Database\RowVersion::update()` (un `UPDATE … WHERE id = ? AND row_version = ?`) + `row_version_field($version)` nel template + `RowVersion::parse($request->rawInput(RowVersion::FIELD))` nel controller; la `StaleVersionException` diventa la risposta 409.
+
 ## Verifiche eseguite in Fase 1
 
 ```bash

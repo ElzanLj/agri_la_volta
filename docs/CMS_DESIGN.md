@@ -130,6 +130,8 @@ Il catalogo parte **vuoto** (o con le voci del legacy *non attive*, se il titola
 
 ## 4. Migrazioni e test di schema
 
+> **Aggiornamento 2026-10-10 (prompt 18):** il numero `0008` è stato preso dal prompt 17 (`admin.session_version`); le impostazioni sono la migrazione **`0009_site_settings`**, e le fasi successive scalano di uno (vale «il successivo»). La cache `storage/cache/settings.php` è realizzata come riga `<?php exit; ?>` seguita da **JSON**, letta come testo e mai inclusa (niente interazione con opcache, nessun codice eseguibile): vedi `docs/THREAT_MODEL.md` C6.
+
 Una migrazione **per fase**, sempre il prossimo numero libero (da `0008`): `0008` impostazioni (18) · `0009` foto (19) · `0010` foto e servizi degli appartamenti (20) · `0011` pagine e sezioni (21) · `0012` contenuti iniziali (22) · `0013` regole di prenotazione (23) · `0014` operatività (24) · `0015` sistema (26) · `0016` operazioni critiche (27). I numeri sono indicativi: vale "il successivo". Regole:
 
 - ogni fase consegnata aggiunge la sua riga a `migrations/CHECKSUMS` (`php bin/migration-checksums.php`); una migrazione già rilasciata non si tocca mai;

@@ -22,9 +22,12 @@ final class ArchitectureGuardTest extends TestCase
     private const SAFE_ECHO = [
         // helpers that escape (or build escaped markup) themselves
         '/^e\(/', '/^url\(/', '/^lurl\(/', '/^asset\(/', '/^csrf_field\(\)$/', '/^field_error\(/', '/^invalid_attrs\(/',
+        // hidden field with the integer version of a record (prompt 18)
+        '/^row_version_field\(\$version\)$/',
         '/^(\\\\App\\\\Http\\\\)?View::capture\(/', '/^ImageSet::picture\(/', '/^nl2br\(e\(/',
         // closures defined in the same template; each one escapes what it prints
-        '/^\$(input|area|form)\(/',
+        // ($field in admin/settings/index.php escapes label, value, hint and error; its last argument is a literal attribute string)
+        '/^\$(input|area|form|field)\(/',
         // literal choices between fixed strings
         '/^\(int\) \$r\[\'[a-z_]+\'\] === 1 \? \'[^\'<>&"]*\' : \'[^\'<>&"]*\'$/',
         '/^old\(\$values, \'[a-z_]+\'(, \'[a-z]+\')?\) === \'[^\'<>&"]*\' \? \' (checked|selected)\' : \'\'$/',

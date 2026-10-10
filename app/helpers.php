@@ -31,6 +31,12 @@ function csrf_field(): string
     return '<input type="hidden" name="_csrf" value="' . e(Csrf::token()) . '">';
 }
 
+/** Hidden field with the version of the record the form was opened on (optimistic lock, see App\Database\RowVersion). */
+function row_version_field(int $version): string
+{
+    return '<input type="hidden" name="' . \App\Database\RowVersion::FIELD . '" value="' . $version . '">';
+}
+
 /** Error text for a form field, linked to the input through aria-describedby (see invalid_attrs). */
 function field_error(array $errors, string $field, string $id): string
 {

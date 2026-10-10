@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\RequestController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\AdminController;
 use App\Http\Middleware\PrivateResponse;
 use App\Http\Middleware\RequireAdmin;
@@ -45,6 +46,7 @@ return static function (Router $router, App $app): void {
     $export = new ExportController($app);
     $email = new EmailController($app);
     $account = new AccountController($app);
+    $settings = new SettingsController($app);
 
     $router->get('/admin', [$home, 'dashboard']);
     $router->get('/admin/login', [$home, 'loginForm']);
@@ -85,6 +87,9 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/appartamenti', [$apartments, 'index']);
     $router->get('/admin/appartamenti/{id}', [$apartments, 'edit']);
     $router->post('/admin/appartamenti/{id}', [$apartments, 'update']);
+
+    $router->get('/admin/impostazioni', [$settings, 'index']);
+    $router->post('/admin/impostazioni', [$settings, 'update']);
 
     $router->get('/admin/listino', [$pricing, 'index']);
     $router->get('/admin/listino/tariffe/nuova', [$pricing, 'rateNew']);

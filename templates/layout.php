@@ -17,17 +17,22 @@
 use App\Site\Contacts;
 use App\Site\Locale;
 use App\Site\Routes;
+use App\Site\SiteSettings;
 
 $lang = $lang ?? Locale::current();
 $siteName = 'Agriturismo La Volta';
 $pageTitle = (($title ?? '') === '' || $title === $siteName) ? $siteName : $title . ' – ' . $siteName;
+$settings = SiteSettings::current();
 $contacts = Contacts::current();
+$siteNotice = $settings->notice($lang); // site-wide notice (Admin > Impostazioni): null when off, expired or without text in this language
 $baseUrl = rtrim(\App\App::current()->config->string('APP_URL'), '/');
 $other = Locale::other($lang);
 $switchPath = $alternates[$other] ?? Routes::path('home', $other);
 $nav = ['home', 'farm', 'apartments', 'around', 'contact'];
 $whatsapp = $contacts->whatsappLink(\App\Support\WhatsApp::businessMessage($lang));
 $phoneHref = $contacts->phoneHref();
+$mobileHref = $contacts->mobileHref();
+$externalLinks = $settings->externalLinks();
 $crumbs = $crumbs ?? [];
 $canonicalUrl = !empty($canonicalPath) ? $baseUrl . $canonicalPath : null;
 $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
@@ -39,14 +44,14 @@ if ($crumbs !== []) {
     }
     $structured[] = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
 }
-if (($routeKey ?? null) === 'home' && !$contacts->isEmpty() && ($contacts->phone !== '' || $contacts->email !== '' || $contacts->address !== '')) {
+if (($routeKey ?? null) === 'home' && ($contacts->hasPhone() || $contacts->email !== '' || $contacts->address !== '')) {
     // Only details the owner has actually configured; nothing is invented.
     $structured[] = array_filter([
         '@context' => 'https://schema.org',
         '@type' => 'LodgingBusiness',
         'name' => $siteName,
         'url' => $canonicalUrl,
-        'telephone' => $contacts->phone ?: null,
+        'telephone' => $contacts->primaryPhone() ?: null,
         'email' => $contacts->email ?: null,
         'address' => $contacts->address ?: null,
     ], static fn ($v): bool => $v !== null);
@@ -93,6 +98,11 @@ $structured = array_merge($structured, $structuredData ?? []);
 </head>
 <body>
     <a class="skip-link" href="#main"><?= e(t('a11y.skip')) ?></a>
+<?php if ($siteNotice !== null): ?>
+    <div class="site-notice" role="region" aria-label="<?= e(t('notice.label')) ?>">
+        <div class="container"><p><?= e($siteNotice) ?></p></div>
+    </div>
+<?php endif; ?>
     <header class="site-header">
         <div class="container header-row">
             <a class="brand" href="<?= e(Routes::url('home', $lang)) ?>"><?= e($siteName) ?></a>
@@ -130,13 +140,32 @@ $structured = array_merge($structured, $structuredData ?? []);
 <?php if ($contacts->address !== ''): ?>
                 <p><?= nl2br(e($contacts->address)) ?></p>
 <?php endif; ?>
+<?php if ($settings->hasCompanyDetails()): ?>
+                <p class="muted">
+<?php if ($settings->get('company_name') !== ''): ?>
+                    <?= e($settings->get('company_name')) ?><br>
+<?php endif; ?>
+<?php if ($settings->get('vat_number') !== ''): ?>
+                    <?= e(t('footer.vat')) ?> <?= e($settings->get('vat_number')) ?><br>
+<?php endif; ?>
+<?php if ($settings->get('rea_number') !== ''): ?>
+                    <?= e(t('footer.rea')) ?> <?= e($settings->get('rea_number')) ?>
+<?php endif; ?>
+                </p>
+<?php endif; ?>
             </div>
-<?php if (!$contacts->isEmpty()): ?>
+<?php if (!$contacts->isEmpty() || $externalLinks !== []): ?>
             <div>
                 <p><strong><?= e(t('footer.contacts')) ?></strong></p>
                 <ul class="plain-list">
 <?php if ($contacts->phone !== ''): ?>
                     <li><?= e(t('contact.phone')) ?>: <?php if ($phoneHref !== null): ?><a href="<?= e($phoneHref) ?>"><?= e($contacts->phone) ?></a><?php else: ?><?= e($contacts->phone) ?><?php endif; ?></li>
+<?php endif; ?>
+<?php if ($contacts->mobile !== ''): ?>
+                    <li><?= e(t('contact.mobile')) ?>: <?php if ($mobileHref !== null): ?><a href="<?= e($mobileHref) ?>"><?= e($contacts->mobile) ?></a><?php else: ?><?= e($contacts->mobile) ?><?php endif; ?></li>
+<?php endif; ?>
+<?php if ($contacts->hasPhone() && $contacts->phoneHours !== ''): ?>
+                    <li class="muted"><?= e(t('contact.phone_hours', ['hours' => $contacts->phoneHours])) ?></li>
 <?php endif; ?>
 <?php if ($contacts->email !== ''): ?>
                     <li><?= e(t('contact.email')) ?>: <a href="mailto:<?= e($contacts->email) ?>"><?= e($contacts->email) ?></a></li>
@@ -144,6 +173,9 @@ $structured = array_merge($structured, $structuredData ?? []);
 <?php if ($whatsapp !== null): ?>
                     <li><a href="<?= e($whatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('contact.whatsapp_cta')) ?></a></li>
 <?php endif; ?>
+<?php foreach ($externalLinks as $linkKey => $linkUrl): ?>
+                    <li><a href="<?= e($linkUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('link.' . $linkKey)) ?></a></li>
+<?php endforeach; ?>
                 </ul>
             </div>
 <?php endif; ?>

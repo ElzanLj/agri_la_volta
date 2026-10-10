@@ -75,7 +75,7 @@ final class EmailController extends BasePage
         }
 
         $locale = $this->locale($request, $booking);
-        $draft = CancellationDraft::build($booking, $locale);
+        $draft = CancellationDraft::build($booking, $locale, $this->signature($locale));
         return $this->draftPage($booking, $locale, $draft['subject'], $draft['body'], [], 200);
     }
 
@@ -147,6 +147,12 @@ final class EmailController extends BasePage
         return [$booking, null];
     }
 
+    /** Closing lines of the e-mails: name, phones and e-mail address from the site settings (only what is filled in). */
+    private function signature(string $locale): string
+    {
+        return \App\Site\Contacts::fromSettings(\App\Site\SiteSettings::current(), $this->app->config, $locale)->signature('Agriturismo La Volta');
+    }
+
     /** @param array<string, mixed> $booking */
     private function locale(Request $request, array $booking): string
     {
@@ -164,7 +170,7 @@ final class EmailController extends BasePage
     private function draftPage(array $booking, string $locale, string $subject, string $body, array $errors, int $status): Response
     {
         $email = trim((string) ($booking['email'] ?? ''));
-        $default = CancellationDraft::build($booking, $locale);
+        $default = CancellationDraft::build($booking, $locale, $this->signature($locale));
         // mailto: uses the default text (a link cannot follow edits made in the page).
         $mailto = $email === '' ? null : 'mailto:' . rawurlencode($email) . '?subject=' . rawurlencode($default['subject'])
             . (strlen($default['body']) <= 1500 ? '&body=' . rawurlencode($default['body']) : '');

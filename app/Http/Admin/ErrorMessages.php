@@ -48,6 +48,15 @@ final class ErrorMessages
         'invalid_time' => 'Orario non valido (HH:MM).',
         'text_too_long' => 'Testo troppo lungo.',
         'invalid_amenities' => 'Servizi non validi: al massimo 30 voci, una per riga, ciascuna di massimo 100 caratteri.',
+        // site settings
+        'invalid_phone_number' => 'Numero non valido: servono da 6 a 20 cifre, con un eventuale + iniziale (per esempio +39 0521 123456).',
+        'invalid_whatsapp' => 'Numero WhatsApp non valido: scrivilo con il prefisso, per esempio +39 333 1234567.',
+        'invalid_vat_length' => 'La Partita IVA deve avere 11 cifre.',
+        'invalid_vat_checksum' => 'Controlla le cifre: questa Partita IVA non risulta valida.',
+        'invalid_url' => 'Indirizzo non valido: deve iniziare con https:// e non contenere spazi.',
+        'check_in_order' => '«Arrivo dalle» deve essere prima di «Arrivo entro le».',
+        'notice_text_required' => 'Scrivi il testo dell\'avviso in italiano, oppure spegni l\'avviso.',
+        'notice_ended' => 'La data di fine è già passata: scegli una data da oggi in poi, oppure spegni l\'avviso.',
         // states
         'request_not_found' => 'Richiesta non trovata.',
         'request_not_pending' => 'La richiesta è già stata gestita.',

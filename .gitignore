@@ -41,3 +41,7 @@ dist-ssr
 # Development mail "outbox" written by MAIL_TRANSPORT=log
 /storage/mail/*
 !/storage/mail/.gitkeep
+
+# Public settings cache (rewritten from the database after every save in Admin > Impostazioni)
+/storage/cache/*
+!/storage/cache/.gitkeep

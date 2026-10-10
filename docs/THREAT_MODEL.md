@@ -43,6 +43,10 @@ Legenda impatto: **A** = dati personali o credenziali esposti · **B** = sito co
 | C3 | La cache è raggiungibile dal web | A | `storage/cache/` con `.htaccess` di negazione; controllo HTTP in "Stato del sistema" e dopo la pubblicazione | 18, 26, 32 |
 | C4 | Database irraggiungibile: pagine con errori che rivelano host, utente o SQL | A | Pagina 503 generica con `Retry-After`, `noindex`, contatti dalla cache; nessun messaggio del database nell'output né nei log (solo SQLSTATE e codice) | 18 |
 | C5 | Recapiti falsi inseriti da una sessione rubata (telefono di un truffatore) | B | Storico con valori vecchi e nuovi; riautenticazione per le azioni sensibili; nel prompt 24, avviso al titolare dopo molti accessi falliti | 17, 24 |
+| C6 | Il file di cache usato per far eseguire codice, o servito in modo obsoleto da opcache | B | Il file è una riga `<?php exit; ?>` seguita da JSON, **letto come testo e mai incluso**; `<` e `>` esadecimali nel JSON; nessuna interazione con opcache. Test: un valore con `<?php …` resta dato e il file lanciato come PHP non stampa nulla | 18 |
+| C7 | Una query sbagliata (bug) nascosta da una pagina 503 amichevole, oppure la pagina 503 indicizzata | C | Diventano 503 solo gli errori di **connessione** temporanei (1040, 1129, 2002, 2003, 2006, 2013); un errore di configurazione (accesso negato, database sconosciuto) e ogni errore di una query restano 500 e finiscono nel registro; la 503 ha `noindex`, `Retry-After`, `no-store` | 18 |
+| C8 | Telefono, email o indirizzo delle impostazioni usati per iniettare righe o intestazioni nelle email (firma) | B | Campi a riga singola; il telefono accetta solo cifre e simboli; la firma passa da `MailMessage::oneLine`; prova con `\r\nBcc:` | 18 |
+| C9 | Salvataggio che "ripristina" un valore vecchio perché la scheda era aperta da ore | D | Blocco ottimistico (`row_version`): il salvataggio con versione vecchia è rifiutato con 409 e il modulo conserva ciò che era stato scritto; un modulo senza versione è rifiutato | 18 |
 
 ## 4. Impostazioni email e uso del sito come strumento di spam — prompt 24, 26
 

@@ -69,6 +69,21 @@ return [
     'contact.map' => 'Apri la posizione su Google Maps',
     'contact.whatsapp_cta' => 'Scrivici su WhatsApp',
     'contact.whatsapp_hint' => '(il messaggio è precompilato e puoi modificarlo prima di inviarlo)',
+    'contact.mobile' => 'Cellulare',
+    'contact.hours' => 'Orari del telefono',
+    'contact.phone_hours' => 'Orari del telefono: {hours}',
+    'footer.vat' => 'P.IVA',
+    'footer.rea' => 'REA',
+    'link.tripadvisor' => 'Recensioni su TripAdvisor',
+    'link.google_reviews' => 'Recensioni su Google',
+    'link.instagram' => 'Instagram',
+    'link.facebook' => 'Facebook',
+
+    // Avviso su tutte le pagine e pagina «torniamo presto» (database non raggiungibile)
+    'notice.label' => 'Avviso',
+    'unavailable.title' => 'Torniamo presto',
+    'unavailable.message' => 'In questo momento non riusciamo a mostrarti questa pagina. Riprova tra qualche minuto.',
+    'unavailable.contacts' => 'Se hai bisogno di noi subito, puoi contattarci qui:',
 
     // Testi legali (bozze)
     'legal.draft' => 'Bozza: questo testo deve essere verificato e completato dal titolare o da un consulente prima della pubblicazione.',

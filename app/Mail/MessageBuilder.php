@@ -7,6 +7,8 @@ namespace App\Mail;
 use App\Config;
 use App\Domain\Money;
 use App\Domain\PriceQuote;
+use App\Site\Contacts;
+use App\Site\SiteSettings;
 use DateTimeImmutable;
 use PDO;
 use RuntimeException;
@@ -100,8 +102,16 @@ final class MessageBuilder
         $apartment = $this->apartment((int) $r['apartment_id']);
         $en = $r['locale'] === 'en';
 
-        $arrival = $this->date($en, $r['check_in']) . $this->window($en, $apartment['check_in_from'], $apartment['check_in_until'], false);
-        $departure = $this->date($en, $r['check_out']) . $this->window($en, null, $apartment['check_out_until'], true);
+        // Times of the apartment win; what it leaves empty comes from the shared times in Admin > Impostazioni.
+        $shared = $this->siteSettings();
+        $arrival = $this->date($en, $r['check_in']) . $this->window(
+            $en,
+            $apartment['check_in_from'] ?? $shared->time('default_check_in_from'),
+            $apartment['check_in_until'] ?? $shared->time('default_check_in_until'),
+            false,
+        );
+        $departure = $this->date($en, $r['check_out']) . $this->window($en, null, $apartment['check_out_until'] ?? $shared->time('default_check_out_until'), true);
+        $signature = $this->signature($en ? 'en' : 'it', $shared);
         $total = $booking['total_cents'] === null ? null : Money::format((int) $booking['total_cents'], $en ? 'en' : 'it');
         $guests = $this->guests($en ? 'en' : 'it', (int) $r['adults'], (int) $r['children'], (int) $r['pets']);
         $name = MailMessage::oneLine($r['first_name'] . ' ' . $r['last_name']);
@@ -111,7 +121,7 @@ final class MessageBuilder
                 . "we are pleased to confirm your request {$r['reference']} at Agriturismo La Volta.\n\n"
                 . "Apartment: {$apartment['name']}\nArrival: {$arrival}\nDeparture: {$departure}\nGuests: {$guests}\n"
                 . ($total === null ? "The final price will be communicated to you directly.\n" : "Total: {$total}\n")
-                . "\nPlease reply to this email if you need any information.\n\nKind regards\nAgriturismo La Volta\n";
+                . "\nPlease reply to this email if you need any information.\n\nKind regards\n" . $signature;
             return new MailMessage($to, 'Booking confirmed – Agriturismo La Volta (' . $r['reference'] . ')', $body);
         }
 
@@ -119,7 +129,7 @@ final class MessageBuilder
             . "siamo lieti di confermare la sua richiesta {$r['reference']} presso Agriturismo La Volta.\n\n"
             . "Appartamento: {$apartment['name']}\nArrivo: {$arrival}\nPartenza: {$departure}\nOspiti: {$guests}\n"
             . ($total === null ? "Il prezzo definitivo le sarà comunicato direttamente.\n" : "Totale: {$total}\n")
-            . "\nPer qualsiasi informazione può rispondere a questa email.\n\nCordiali saluti\nAgriturismo La Volta\n";
+            . "\nPer qualsiasi informazione può rispondere a questa email.\n\nCordiali saluti\n" . $signature;
         return new MailMessage($to, 'Prenotazione confermata – Agriturismo La Volta (' . $r['reference'] . ')', $body);
     }
 
@@ -135,7 +145,7 @@ final class MessageBuilder
                 . "thank you for your interest in Agriturismo La Volta.\n"
                 . "Unfortunately we are not able to accept request {$r['reference']} for apartment {$r['apartment_name']} "
                 . 'from ' . $this->date(true, $r['check_in']) . ' to ' . $this->date(true, $r['check_out']) . ".\n\n"
-                . "If you would like to consider other dates, please reply to this email.\n\nKind regards\nAgriturismo La Volta\n";
+                . "If you would like to consider other dates, please reply to this email.\n\nKind regards\n" . $this->signature('en');
             return new MailMessage($to, 'About your request – Agriturismo La Volta (' . $r['reference'] . ')', $body);
         }
 
@@ -143,7 +153,7 @@ final class MessageBuilder
             . "la ringraziamo per l'interesse per Agriturismo La Volta.\n"
             . "Purtroppo non possiamo accettare la richiesta {$r['reference']} per l'appartamento {$r['apartment_name']} "
             . 'dal ' . $this->date(false, $r['check_in']) . ' al ' . $this->date(false, $r['check_out']) . ".\n\n"
-            . "Se desidera valutare altre date può rispondere a questa email.\n\nCordiali saluti\nAgriturismo La Volta\n";
+            . "Se desidera valutare altre date può rispondere a questa email.\n\nCordiali saluti\n" . $this->signature('it');
         return new MailMessage($to, 'La sua richiesta – Agriturismo La Volta (' . $r['reference'] . ')', $body);
     }
 
@@ -185,6 +195,25 @@ final class MessageBuilder
         $stmt = $this->db->prepare('SELECT * FROM apartments WHERE id = ?');
         $stmt->execute([$id]);
         return $stmt->fetch() ?: throw new RuntimeException('Apartment not found.');
+    }
+
+    /**
+     * The site settings, read from the database at send time (an e-mail is built outside any request). If the table
+     * cannot be read the e-mail is still sent, with the plain name and the environment details.
+     */
+    private function siteSettings(): SiteSettings
+    {
+        try {
+            return SiteSettings::fromDatabase($this->db);
+        } catch (\Throwable) {
+            return SiteSettings::empty();
+        }
+    }
+
+    /** Closing lines of a guest e-mail: the name of the farm, then the phones and the e-mail address that are filled in. */
+    private function signature(string $locale, ?SiteSettings $settings = null): string
+    {
+        return Contacts::fromSettings($settings ?? $this->siteSettings(), $this->config, $locale)->signature('Agriturismo La Volta');
     }
 
     private function guestAddress(mixed $address): string

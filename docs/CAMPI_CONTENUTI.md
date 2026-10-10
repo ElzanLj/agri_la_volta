@@ -20,6 +20,7 @@ Stato: **APPROVATO il 2026-10-07** (prompt 16, D10 = A, risposta "consigliate" d
 | 12 | Account (nuova tabella) | Aggiunti i campi del cambio password (prompt 17) | mancavano del tutto |
 | 13 | Impostazioni aggiunte | "Spazio massimo per le foto": il valore predefinito (500 o 1500 MB) è la risposta alla D5 del prompt 19 | la bozza anticipava la risposta |
 | 14 | Controlli tra campi | Aggiunti: massimo di sezioni/foto, link tutto-o-niente (già c'era), pagina con sezioni ammesse | completezza |
+| 15 | Impostazioni (prompt 18, 2026-10-10) | Realizzate con le risposte «consigliate» D1–D9: due telefoni (fisso e cellulare); dati aziendali nel piè di pagina di tutte le pagine; link TripAdvisor, Google, Instagram, Facebook e Maps; orari e regole comuni (il campo dell'appartamento vince, **campo per campo**); firma delle email dalle impostazioni; avviso globale; orari del telefono IT/EN. Precisazioni di realizzazione: **orari del telefono e regole comuni in inglese**, se mancano, **non compaiono** sulle pagine inglesi (mai un testo italiano su una pagina inglese); la Partita IVA ammette spazi (tolti al salvataggio) e controlla anche la cifra di controllo («Controlla le cifre»); la data di fine dell'avviso si controlla solo se l'avviso è acceso (una data passata con l'avviso spento è accettata); l'ultimo giorno è incluso | precisazioni emerse scrivendo i test |
 
 ## Regole valide per tutti i campi
 

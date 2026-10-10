@@ -36,13 +36,23 @@ try {
         $response = $router->dispatch($request);
     }
 } catch (Throwable $e) {
-    $app->logger->error('Unhandled exception', ['exception' => $e, 'path' => $request->path]);
+    $databaseDown = App\Database\Connection::isUnavailable($e);
+    if ($databaseDown) {
+        // The database does not answer: a short "we will be back soon" page (503), not a server error.
+        $app->logger->warning('Database unavailable', ['exception' => $e, 'path' => $request->path]);
+    } else {
+        $app->logger->error('Unhandled exception', ['exception' => $e, 'path' => $request->path]);
+    }
     try {
-        $response = $app->config->isDebug()
-            ? Response::html('<pre>' . e((string) $e) . '</pre>', 500)
-            : View::error(500);
+        if ($databaseDown) {
+            $response = View::unavailable($request->path === '/admin' || str_starts_with($request->path, '/admin/'));
+        } else {
+            $response = $app->config->isDebug()
+                ? Response::html('<pre>' . e((string) $e) . '</pre>', 500)
+                : View::error(500);
+        }
     } catch (Throwable) {
-        $response = new Response('Errore del server.', 500, ['Content-Type' => 'text/plain; charset=UTF-8']);
+        $response = new Response($databaseDown ? 'Servizio temporaneamente non disponibile.' : 'Errore del server.', $databaseDown ? 503 : 500, ['Content-Type' => 'text/plain; charset=UTF-8'] + ($databaseDown ? ['Retry-After' => (string) View::RETRY_AFTER_SECONDS] : []));
     }
 }
 

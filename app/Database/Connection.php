@@ -9,6 +9,30 @@ use PDO;
 
 final class Connection
 {
+    /**
+     * MySQL/MariaDB error numbers that mean "the database cannot be reached right now" (an outage that may pass):
+     * 1040 too many connections, 1129 host temporarily blocked, 2002/2003 cannot connect (socket/TCP),
+     * 2006 server has gone away, 2013 connection lost.
+     *
+     * NOT in the list: 1044/1045 access denied, 1049 unknown database, 1130 host not allowed (a wrong configuration
+     * the owner must fix: it stays a logged 500, not a "come back later"), and every error of a query (a bug).
+     */
+    private const UNAVAILABLE_CODES = [1040, 1129, 2002, 2003, 2006, 2013];
+
+    /** True when the exception (or one it wraps) is a failure to reach the database: the public pages then answer 503. */
+    public static function isUnavailable(\Throwable $e): bool
+    {
+        for ($current = $e; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof \PDOException) {
+                $code = (int) ($current->errorInfo[1] ?? $current->getCode());
+                if (in_array($code, self::UNAVAILABLE_CODES, true)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static function connect(Config $config): PDO
     {
         $dsn = sprintf(

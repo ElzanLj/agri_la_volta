@@ -69,6 +69,21 @@ return [
     'contact.map' => 'Open the location on Google Maps',
     'contact.whatsapp_cta' => 'Write to us on WhatsApp',
     'contact.whatsapp_hint' => '(the message is pre-filled and you can edit it before sending)',
+    'contact.mobile' => 'Mobile',
+    'contact.hours' => 'Phone hours',
+    'contact.phone_hours' => 'Phone hours: {hours}',
+    'footer.vat' => 'VAT no.',
+    'footer.rea' => 'REA',
+    'link.tripadvisor' => 'Reviews on TripAdvisor',
+    'link.google_reviews' => 'Reviews on Google',
+    'link.instagram' => 'Instagram',
+    'link.facebook' => 'Facebook',
+
+    // Site-wide notice and the "we will be back soon" page (database not reachable)
+    'notice.label' => 'Notice',
+    'unavailable.title' => 'We will be back soon',
+    'unavailable.message' => 'We cannot show you this page right now. Please try again in a few minutes.',
+    'unavailable.contacts' => 'If you need us right away, you can reach us here:',
 
     // Legal texts (drafts)
     'legal.draft' => 'Draft: this text must be checked and completed by the owner or an advisor before publication.',
