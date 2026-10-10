@@ -38,6 +38,29 @@ final class HttpClient
         return $this->request('POST', $path, http_build_query($fields), $headers + ['Content-Type' => 'application/x-www-form-urlencoded']);
     }
 
+    /**
+     * A multipart/form-data POST, like a browser sending a form with files.
+     *
+     * @param array<string, string> $fields
+     * @param array<string, array{path: string, filename: string, type?: string}> $files field name => file to send
+     * @param array<string, string> $headers
+     */
+    public function postMultipart(string $path, array $fields, array $files, array $headers = []): HttpResponse
+    {
+        $boundary = '----lavolta' . bin2hex(random_bytes(8));
+        $body = '';
+        foreach ($fields as $name => $value) {
+            $body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$name}\"\r\n\r\n{$value}\r\n";
+        }
+        foreach ($files as $name => $file) {
+            $filename = str_replace('"', '%22', $file['filename']);
+            $body .= "--{$boundary}\r\nContent-Disposition: form-data; name=\"{$name}\"; filename=\"{$filename}\"\r\n"
+                . 'Content-Type: ' . ($file['type'] ?? 'application/octet-stream') . "\r\n\r\n" . file_get_contents($file['path']) . "\r\n";
+        }
+        $body .= "--{$boundary}--\r\n";
+        return $this->request('POST', $path, $body, $headers + ['Content-Type' => 'multipart/form-data; boundary=' . $boundary]);
+    }
+
     /** @param array<string, string> $headers */
     public function send(string $method, string $path, ?string $body = null, array $headers = []): HttpResponse
     {

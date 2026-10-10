@@ -17,6 +17,8 @@ final class Request
         private array $post = [],
         private array $server = [],
         private array $query = [],
+        /** @var array<string, mixed> the PHP $_FILES array */
+        private array $files = [],
     ) {
     }
 
@@ -30,7 +32,7 @@ final class Request
             $path = '/' . $path;
         }
 
-        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), $path, $_POST, $_SERVER, $_GET);
+        return new self(strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')), $path, $_POST, $_SERVER, $_GET, $_FILES);
     }
 
     /**
@@ -61,6 +63,27 @@ final class Request
     public function queryIsArray(string $key): bool
     {
         return is_array($this->query[$key] ?? null);
+    }
+
+    /**
+     * One uploaded file (name, type, tmp_name, error, size), or null when the field is missing or is not a single file
+     * (a field sent as an array of files is ignored).
+     *
+     * @return array{name: string, type: string, tmp_name: string, error: int, size: int}|null
+     */
+    public function file(string $key): ?array
+    {
+        $file = $this->files[$key] ?? null;
+        if (!is_array($file) || !is_string($file['tmp_name'] ?? null) || !is_int($file['error'] ?? null)) {
+            return null;
+        }
+        return [
+            'name' => is_string($file['name'] ?? null) ? $file['name'] : '',
+            'type' => is_string($file['type'] ?? null) ? $file['type'] : '',
+            'tmp_name' => $file['tmp_name'],
+            'error' => $file['error'],
+            'size' => is_int($file['size'] ?? null) ? $file['size'] : 0,
+        ];
     }
 
     public function header(string $name): string

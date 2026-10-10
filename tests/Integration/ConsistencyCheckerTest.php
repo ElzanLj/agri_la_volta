@@ -161,15 +161,23 @@ final class ConsistencyCheckerTest extends DatabaseTestCase
             return [$code, implode("\n", $output)];
         };
         putenv('DB_NAME=' . (getenv('TEST_DB_NAME') ?: 'agriturismo_test'));
+        // The command looks at the photo folders too: point it at the test folders, never at the real photographs.
+        putenv('MEDIA_STORAGE_PATH=' . \App\Media\MediaPaths::storageRoot());
+        putenv('MEDIA_PUBLIC_PATH=' . \App\Media\MediaPaths::publicRoot());
 
-        [$ok, $text] = $run();
-        self::assertSame(0, $ok);
-        self::assertStringContainsString('Nessuna incoerenza trovata', $text);
+        try {
+            [$ok, $text] = $run();
+            self::assertSame(0, $ok);
+            self::assertStringContainsString('Nessuna incoerenza trovata', $text);
 
-        $this->insertBooking('2027-06-10', '2027-06-15');
-        $this->insertBooking('2027-06-12', '2027-06-16');
-        [$bad, $text] = $run();
-        self::assertSame(1, $bad);
-        self::assertStringContainsString('sovrapposte', $text);
+            $this->insertBooking('2027-06-10', '2027-06-15');
+            $this->insertBooking('2027-06-12', '2027-06-16');
+            [$bad, $text] = $run();
+            self::assertSame(1, $bad);
+            self::assertStringContainsString('sovrapposte', $text);
+        } finally {
+            putenv('MEDIA_STORAGE_PATH');
+            putenv('MEDIA_PUBLIC_PATH');
+        }
     }
 }

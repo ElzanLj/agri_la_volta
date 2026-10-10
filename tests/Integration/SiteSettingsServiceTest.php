@@ -181,6 +181,10 @@ final class SiteSettingsServiceTest extends DatabaseTestCase
             'link with credentials' => [['tripadvisor_url' => 'https://u:p@www.tripadvisor.it/x'], 'tripadvisor_url', 'invalid_url'],
             'link with space' => [['google_reviews_url' => 'https://www.google.com/a b'], 'google_reviews_url', 'invalid_url'],
             'link too long' => [['maps_url' => 'https://www.example.com/' . $long(500)], 'maps_url', 'invalid_url'],
+            'photo space too small' => [['media_quota_mb' => '199'], 'media_quota_mb', 'invalid_media_quota'],
+            'photo space too big' => [['media_quota_mb' => '20001'], 'media_quota_mb', 'invalid_media_quota'],
+            'photo space with letters' => [['media_quota_mb' => 'abc'], 'media_quota_mb', 'invalid_media_quota'],
+            'photo space with decimals' => [['media_quota_mb' => '500.5'], 'media_quota_mb', 'invalid_media_quota'],
             'bad time' => [['default_check_in_from' => '25:00'], 'default_check_in_from', 'invalid_time'],
             'arrival window reversed' => [['default_check_in_from' => '19:00', 'default_check_in_until' => '15:00'], 'default_check_in_until', 'check_in_order'],
             'arrival window empty' => [['default_check_in_from' => '15:00', 'default_check_in_until' => '15:00'], 'default_check_in_until', 'check_in_order'],
@@ -203,6 +207,17 @@ final class SiteSettingsServiceTest extends DatabaseTestCase
     {
         $this->save(['notice_active' => '0', 'notice_text_it' => 'Vecchio avviso', 'notice_until' => '2027-01-09']);
         self::assertSame('2027-01-09', $this->settings->load()['values']['notice_until']);
+    }
+
+    public function testThePhotoSpaceAcceptsItsLimitsAndCanBeEmptied(): void
+    {
+        foreach (['200', '1500', '20000'] as $mb) {
+            $this->save(['media_quota_mb' => $mb]);
+            self::assertSame($mb, $this->settings->load()['values']['media_quota_mb']);
+            self::assertSame($mb . '', (string) $this->scalar('SELECT media_quota_mb FROM site_settings WHERE id = 1'));
+        }
+        $this->save(['media_quota_mb' => '']);
+        self::assertNull($this->scalar('SELECT media_quota_mb FROM site_settings WHERE id = 1'), 'empty means the default');
     }
 
     public function testBoundaryValuesAreAccepted(): void

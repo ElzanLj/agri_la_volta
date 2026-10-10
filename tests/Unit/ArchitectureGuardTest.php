@@ -24,7 +24,9 @@ final class ArchitectureGuardTest extends TestCase
         '/^e\(/', '/^url\(/', '/^lurl\(/', '/^asset\(/', '/^csrf_field\(\)$/', '/^field_error\(/', '/^invalid_attrs\(/',
         // hidden field with the integer version of a record (prompt 18)
         '/^row_version_field\(\$version\)$/',
-        '/^(\\\\App\\\\Http\\\\)?View::capture\(/', '/^ImageSet::picture\(/', '/^nl2br\(e\(/',
+        '/^(\\\\App\\\\Http\\\\)?View::capture\(/', '/^ImageSet::picture(FromMedia)?\(/',
+        // an integer taken from an array, e.g. (int) $row['id']
+        '/^\(int\) \$[a-zA-Z_]+\[\'[a-z_]+\'\]$/', '/^nl2br\(e\(/',
         // closures defined in the same template; each one escapes what it prints
         // ($field in admin/settings/index.php escapes label, value, hint and error; its last argument is a literal attribute string)
         '/^\$(input|area|form|field)\(/',

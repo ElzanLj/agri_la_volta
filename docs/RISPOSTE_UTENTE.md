@@ -336,56 +336,56 @@ File: `prompts/19_MEDIA_LIBRARY.md`
 ### D1 — Dimensione massima di una foto caricata [tecnica]
 
 - [ ] A. 5 MB
-- [ ] B. Fino al limite del server (il minore tra `upload_max_filesize` e `post_max_size`), con un massimo di 10 MB; l'admin mostra il valore reale e, se una foto lo supera, spiega come ridurla *(consigliata)*
+- [x] B. Fino al limite del server (il minore tra `upload_max_filesize` e `post_max_size`), con un massimo di 10 MB; l'admin mostra il valore reale e, se una foto lo supera, spiega come ridurla *(consigliata)*
 - [ ] C. 20 MB
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D2 — Se il server non ha GD (la libreria PHP per le immagini) [tecnica]
 
-- [ ] A. Caricamento rifiutato con messaggio chiaro *(consigliata)*
+- [x] A. Caricamento rifiutato con messaggio chiaro *(consigliata)*
 - [ ] B. Salvare l'originale senza varianti
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D3 — Dichiarazione di provenienza [titolare]
 
-- [ ] A. Casella obbligatoria ("foto nostra o con licenza") + campo credito facoltativo *(consigliata)*
+- [x] A. Casella obbligatoria ("foto nostra o con licenza") + campo credito facoltativo *(consigliata)*
 - [ ] B. Solo il campo credito
 - [ ] C. Nulla
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D4 — Prova con le foto del legacy, solo in locale [titolare]
 
 - [ ] A. No
-- [ ] B. Sì, a fine fase, caricandole dall'admin nel DB locale e segnando il credito "LEGACY – NON PUBBLICARE" *(consigliata)*
+- [x] B. Sì, a fine fase, caricandole dall'admin nel DB locale e segnando il credito "LEGACY – NON PUBBLICARE" *(consigliata)*
 - [ ] C. Sì, su un ramo Git temporaneo con template modificati a mano
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D5 — Spazio massimo per le foto [tecnica]
 
 - [ ] A. 500 MB
-- [ ] B. 1,5 GB, con avviso in admin all'80% *(consigliata)*
+- [x] B. 1,5 GB, con avviso in admin all'80% *(consigliata)*
 - [ ] C. Nessun limite
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D6 — Formati particolari [tecnica]
 
-- [ ] A. Rifiutati con un messaggio che spiega cosa fare (per l'iPhone: Impostazioni › Fotocamera › Formati › "Più compatibile", oppure condividere la foto come JPEG) *(consigliata)*
+- [x] A. Rifiutati con un messaggio che spiega cosa fare (per l'iPhone: Impostazioni › Fotocamera › Formati › "Più compatibile", oppure condividere la foto come JPEG) *(consigliata)*
 - [ ] B. Si convertono quelli che GD sa gestire (CMYK, 16 bit) e si rifiutano HEIC e animati
 - [ ] C. Si accettano solo JPEG/PNG/WebP "normali" senza spiegare il motivo degli altri
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D7 — Testo alternativo [tecnica]
 
-- [ ] A. Italiano obbligatorio, 5–150 caratteri; rifiutati i valori generici (uguale al nome del file, "foto", "immagine", "IMG_1234") *(consigliata)*
+- [x] A. Italiano obbligatorio, 5–150 caratteri; rifiutati i valori generici (uguale al nome del file, "foto", "immagine", "IMG_1234") *(consigliata)*
 - [ ] B. Solo la lunghezza minima
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D7 del prompt 19 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ## Prompt 20 — Foto, servizi e dettagli degli appartamenti
 

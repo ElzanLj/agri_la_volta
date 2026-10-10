@@ -20,6 +20,16 @@ Legenda impatto: **A** = dati personali o credenziali esposti · **B** = sito co
 | U8 | Il limite di 1 MB del corpo viene tolto e un POST gigante arriva a rotte che non lo prevedono | C | Il limite alto vale per Apache; PHP mantiene 1 MB su tutte le rotte tranne il caricamento; prova con `.htaccess` ridotto | 19, 28 |
 | U9 | Foto di provenienza incerta pubblicata (diritti di terzi) | B | Casella di dichiarazione obbligatoria; credito facoltativo; la checklist segnala le foto con credito "LEGACY"; il titolare resta responsabile | 19, 25 |
 
+Realizzazione (prompt 19, 2026-10-10): U1–U9 sono coperti come descritto, con prove in `MediaServiceTest`, `MediaAdminTest`, `MediaUnitTest`. Aggiunti durante la realizzazione:
+
+| # | Attacco | Impatto | Controllo | Fase |
+|---|---|---|---|---|
+| U10 | Percorso costruito da un valore del browser (nome del file, chiave nell'URL) | B | `MediaPaths` costruisce ogni percorso solo da una chiave di 32 cifre esadecimali (altrimenti eccezione); l'id nelle rotte è un intero positivo; il nome caricato non entra mai in un percorso | 19 |
+| U11 | Cartella di lavoro dei caricamenti dimenticata (processo interrotto) che riempie il disco o espone un file in lavorazione | C | Le cartelle di lavoro sono sotto `storage/media/tmp/` (non pubblica, con `.htaccess` di negazione), si cancellano sempre in un `finally`; il controllo di coerenza segnala quelle più vecchie di un'ora | 19, 26 |
+| U12 | Un corpo di richiesta enorme su `POST /admin/foto` (limite più alto) usato per esaurire memoria o disco senza essere autenticati | C | Il limite alto vale per quella sola rotta e mai oltre 12 MB (o `post_max_size`); il limite di frequenza (30/ora) conta anche i tentativi non validi; sopra il limite risposta 413 prima di leggere il corpo | 19 |
+| U13 | Orientamento EXIF malformato (offset fuori dai dati, blocco troncato) che manda in errore il lettore | C | `ExifOrientation` legge i byte con ogni offset controllato; qualunque anomalia vale «nessuna rotazione» | 19 |
+| U14 | Estensione maiuscola (`.PHP`) o doppia (`x.php.jpg`) per aggirare il blocco dei file di script | B | `FilesMatch (?i)`; i nomi li scrive solo l'applicazione; prova su Apache con cinque varianti | 19 |
+
 ## 2. Testi e link amministrabili — prompt 18, 20, 21
 
 | # | Attacco | Impatto | Controllo | Fase |

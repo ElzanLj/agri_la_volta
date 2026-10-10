@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\ExportController;
+use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\RequestController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -47,6 +48,7 @@ return static function (Router $router, App $app): void {
     $email = new EmailController($app);
     $account = new AccountController($app);
     $settings = new SettingsController($app);
+    $media = new MediaController($app);
 
     $router->get('/admin', [$home, 'dashboard']);
     $router->get('/admin/login', [$home, 'loginForm']);
@@ -87,6 +89,14 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/appartamenti', [$apartments, 'index']);
     $router->get('/admin/appartamenti/{id}', [$apartments, 'edit']);
     $router->post('/admin/appartamenti/{id}', [$apartments, 'update']);
+
+    $router->get('/admin/foto', [$media, 'index']);
+    $router->post('/admin/foto', [$media, 'upload']); // multipart; the only route with a larger body limit (public/index.php)
+    $router->get('/admin/foto/{id}', [$media, 'edit']);
+    $router->post('/admin/foto/{id}', [$media, 'update']);
+    $router->post('/admin/foto/{id}/rigenera', [$media, 'regenerate']);
+    $router->get('/admin/foto/{id}/elimina', [$media, 'deleteForm']); // confirmation page, writes nothing
+    $router->post('/admin/foto/{id}/elimina', [$media, 'delete']);
 
     $router->get('/admin/impostazioni', [$settings, 'index']);
     $router->post('/admin/impostazioni', [$settings, 'update']);

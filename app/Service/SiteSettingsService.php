@@ -211,6 +211,12 @@ final class SiteSettingsService
             $errors['default_check_in_until'] = 'check_in_order';
         }
 
+        $quota = $singleLine($text('media_quota_mb'));
+        if ($quota !== '' && (preg_match('/^\d{3,5}\z/', $quota) !== 1 || (int) $quota < 200 || (int) $quota > 20000)) {
+            $errors['media_quota_mb'] = 'invalid_media_quota';
+        }
+        $values['media_quota_mb'] = $quota === '' ? '' : (string) (int) $quota;
+
         $active = filter_var($input['notice_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $values['notice_active'] = $active ? '1' : '0';
         $until = $text('notice_until');

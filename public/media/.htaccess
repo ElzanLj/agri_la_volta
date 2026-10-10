@@ -1,0 +1,18 @@
+# Photo variants (prompt 19). Only images live here; nothing in this folder may ever run as a script, even if
+# a file with a script extension got in. Compatible with PHP-FPM: no PHP configuration directives here (they make
+# the server answer 500 under PHP-FPM); the protection is "deny these extensions" plus "no CGI".
+Options -ExecCGI -Indexes
+
+<FilesMatch "(?i)\.(php\d?|phtml|phar|cgi|pl|py|sh|htm|html|svg)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

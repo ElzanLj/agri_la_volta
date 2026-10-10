@@ -294,6 +294,19 @@ La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pag
 - **Database non raggiungibile:** le pagine che lo richiedono (home, appartamenti, richiesta) rispondono **503** con `Retry-After: 120`, `noindex` e i contatti dalla cache (o da `.env`); Contatti, Privacy e Cookie rispondono normalmente dalla cache; l'admin mostra un 503 chiaro. Solo gli errori di connessione diventano 503: ogni altro errore resta un 500 registrato. Nessun dettaglio tecnico compare nella pagina.
 - **Blocco ottimistico:** il modulo porta `_version` (campo nascosto, `row_version_field()`); se qualcuno ha salvato nel frattempo il salvataggio è rifiutato (409) e il modulo riappare con ciò che si era scritto. Per i moduli dei prossimi prompt: `App\Database\RowVersion::update()` (un `UPDATE … WHERE id = ? AND row_version = ?`) + `row_version_field($version)` nel template + `RowVersion::parse($request->rawInput(RowVersion::FIELD))` nel controller; la `StaleVersionException` diventa la risposta 409.
 
+## Libreria foto (prompt 19)
+
+**Admin → Foto** (`/admin/foto`): carica (JPEG, PNG, WebP), descrive (italiano obbligatorio, inglese e credito facoltativi, dichiarazione di provenienza obbligatoria), «Rigenera le versioni» ed «Elimina» (con pagina di conferma; una foto in uso non si elimina). La pagina mostra lo spazio usato, `upload_max_filesize`, `post_max_size`, `memory_limit`, il peso massimo accettato e i megapixel massimi. Dettagli e regole in `docs/IMAGES.md`.
+
+- **Dove stanno i file:** master (JPEG senza metadati) in `storage/media/<chiave>.jpg`, mai raggiungibile dal web; versioni in `public/media/<aa>/<chiave>-<larghezza>.webp|jpg`; lavoro temporaneo in `storage/media/tmp/`. Le due cartelle sono ignorate da Git (`.gitignore`) e devono essere **scrivibili dal server web** (nel container: comandi con `-u www-data`). `public/media/.htaccess` impedisce l'esecuzione di script (nessuna direttiva `php_*`: compatibile con PHP-FPM).
+- **Spazio:** 1500 MB per default, modificabile in Impostazioni → Foto (200–20000 MB). Conta master e versioni.
+- **Estensioni PHP necessarie** (anche sull'hosting): `gd` con JPEG (e WebP per le versioni WebP), `fileinfo`. Non richiesta: `exif` (l'orientamento si legge dai byte), `zip` serve al backup (prompt 27).
+- **Immagine Docker di sviluppo (prompt 19):** `docker/php/Dockerfile` ora installa GD (JPEG, PNG, WebP), exif e zip e carica `docker/php/uploads.ini` (`upload_max_filesize = 12M`, `post_max_size = 13M`, `memory_limit = 128M`). Dopo aver aggiornato il repository: `docker compose build web && docker compose up -d`. Verifica: `docker compose exec web php -m | grep -E "gd|exif|zip|fileinfo"` e `php -r "var_dump(gd_info()['WebP Support']);"`.
+- **Da riga di comando:** `php bin/optimize-images.php <foto.jpg> <nome-base> [larghezze…]` scrive `public/assets/img/<nome-base>-<larghezza>.webp|jpg` con gli stessi controlli e senza metadati (non passa dal database: serve per immagini fisse del tema). `php bin/check-consistency.php` ora controlla anche foto senza file, file senza riga e cartelle di lavoro dimenticate; «Rigenera le versioni» ripara le versioni mancanti.
+- **Limite del corpo delle richieste:** 1 MB ovunque, tranne `POST /admin/foto` (12 MB, o `post_max_size` se minore). In `public/.htaccess`: `LimitRequestBody 12582912`; l'applicazione rifiuta con 413 il resto.
+- **Per i test:** `MediaPaths::override(storage, public)` e le variabili `MEDIA_STORAGE_PATH` / `MEDIA_PUBLIC_PATH` spostano le cartelle (i test non toccano le foto vere). Fixture generate al volo da `tests/Support/ImageFixtures.php` (nessun file binario nel repository).
+- **Prima di un rilascio:** eliminare le foto di prova (credito «LEGACY – NON PUBBLICARE»), controllare che `public/media/` e `storage/media/` siano vuote o contengano solo foto verificate, e provare con un vero `.htaccess` ridotto (prompt 28).
+
 ## Verifiche eseguite in Fase 1
 
 ```bash

@@ -45,11 +45,12 @@ final class View
         return Response::html($html, $status);
     }
 
-    public static function error(int $status, string $layout = 'layout'): Response
+    public static function error(int $status, string $layout = 'layout', ?string $message = null): Response
     {
         $english = $layout === 'layout' && \App\Site\Locale::current() === 'en';
+        $custom = $message;
         [$title, $message] = ($english ? self::ERROR_MESSAGES_EN : self::ERROR_MESSAGES)[$status] ?? ($english ? self::ERROR_MESSAGES_EN : self::ERROR_MESSAGES)[500];
-        return self::render('error', ['title' => $title, 'message' => $message, 'noindex' => true, 'loggedIn' => false, 'isAdminError' => $layout === 'admin/layout'], $status, $layout);
+        return self::render('error', ['title' => $title, 'message' => $custom ?? $message, 'noindex' => true, 'loggedIn' => false, 'isAdminError' => $layout === 'admin/layout'], $status, $layout);
     }
 
     /**

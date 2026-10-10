@@ -1,0 +1,10 @@
+# Masters and scratch folders of the photo library (prompt 19): never served to the web.
+# Partial protection only (it helps when the web server reads .htaccess files); the real protection is a document
+# root that points to public/ (see docs/RELEASE_GUIDE.md).
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

@@ -57,6 +57,13 @@ final class ErrorMessages
         'check_in_order' => '«Arrivo dalle» deve essere prima di «Arrivo entro le».',
         'notice_text_required' => 'Scrivi il testo dell\'avviso in italiano, oppure spegni l\'avviso.',
         'notice_ended' => 'La data di fine è già passata: scegli una data da oggi in poi, oppure spegni l\'avviso.',
+        // photos
+        'alt_required' => 'Descrivi la foto in italiano: serve a chi non la vede (per esempio «Soggiorno con camino e divano»).',
+        'alt_length' => 'La descrizione deve avere da 5 a 150 caratteri.',
+        'alt_generic' => 'Scrivi una descrizione vera di ciò che si vede, non il nome del file né una parola come «foto» o «IMG_1234».',
+        'credit_length' => 'Il credito può avere al massimo 150 caratteri.',
+        'provenance_required' => 'Conferma che la foto è tua o che hai il permesso di pubblicarla.',
+        'invalid_media_quota' => 'Spazio per le foto non valido: da 200 a 20000 MB.',
         // states
         'request_not_found' => 'Richiesta non trovata.',
         'request_not_pending' => 'La richiesta è già stata gestita.',

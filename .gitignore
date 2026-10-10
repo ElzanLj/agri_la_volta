@@ -45,3 +45,11 @@ dist-ssr
 # Public settings cache (rewritten from the database after every save in Admin > Impostazioni)
 /storage/cache/*
 !/storage/cache/.gitkeep
+
+# Photo library (prompt 19): uploaded photographs never go into the repository
+/storage/media/*
+!/storage/media/.gitkeep
+!/storage/media/.htaccess
+/public/media/*
+!/public/media/.gitkeep
+!/public/media/.htaccess

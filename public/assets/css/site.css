@@ -445,6 +445,65 @@ a.button {
     border-radius: 4px;
 }
 
+/* Photo library (Admin > Foto) */
+.media-list {
+    display: grid;
+    gap: 1rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.media-list li {
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) 1fr;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.media-thumb {
+    max-width: 24rem;
+}
+
+.media-photo,
+.media-thumb img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+progress {
+    width: 100%;
+    max-width: 20rem;
+    height: 1rem;
+    vertical-align: middle;
+}
+
+.tag {
+    display: inline-block;
+    padding: 0 0.4rem;
+    color: var(--color-muted);
+    border: 1px solid var(--color-muted);
+    border-radius: 3px;
+    font-size: 0.85rem;
+}
+
+.button-small {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 36rem) {
+    .media-list li {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Site-wide notice (Admin > Impostazioni): a plain line above the header, not a pop-up */
 .site-notice {
     background: var(--color-notice-bg);

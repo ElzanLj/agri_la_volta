@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Media\MediaPaths;
 use App\Repository\OutboxRepository;
 use PDO;
 
@@ -34,6 +35,9 @@ final class ConsistencyChecker
             'confirmed_request_without_booking' => ['Richieste "confermate" senza una prenotazione confermata', $this->confirmedRequestWithoutBooking()],
             'booking_of_unconfirmed_request' => ['Prenotazioni confermate collegate a una richiesta non confermata', $this->bookingOfUnconfirmedRequest()],
             'stuck_emails' => ['Email rimaste in invio oltre il tempo consentito', $this->stuckEmails()],
+            'media_missing_files' => ['Foto a cui manca un file sul server (versione principale o versioni ridimensionate)', $this->mediaMissingFiles()],
+            'media_orphan_files' => ['File di foto sul server senza la riga corrispondente nel database', $this->mediaOrphanFiles()],
+            'media_leftover_uploads' => ['Cartelle temporanee di caricamenti rimaste da più di un\'ora', $this->mediaLeftovers()],
         ];
 
         $problems = [];
@@ -102,6 +106,65 @@ final class ConsistencyChecker
               WHERE status = 'sending' AND locked_at < UTC_TIMESTAMP() - INTERVAL " . OutboxRepository::LEASE_MINUTES . " MINUTE
               ORDER BY id LIMIT 200"
         );
+    }
+
+    /**
+     * Photographs whose master or variants are not on disk (a folder deleted by FTP, a partial restore).
+     * "Rigenera le versioni" repairs missing variants; a missing master means the photo must be uploaded again.
+     *
+     * @return list<string>
+     */
+    private function mediaMissingFiles(): array
+    {
+        $problems = [];
+        foreach ($this->db->query('SELECT id, file_key, variant_widths, has_webp FROM media ORDER BY id LIMIT 2000')->fetchAll() as $row) {
+            if (!is_file(MediaPaths::master((string) $row['file_key']))) {
+                $problems[] = 'foto n. ' . $row['id'] . ': manca il file principale';
+            }
+            $missing = 0;
+            foreach (MediaService::variantFiles($row) as $file) {
+                if (!is_file($file)) {
+                    $missing++;
+                }
+            }
+            if ($missing > 0) {
+                $problems[] = 'foto n. ' . $row['id'] . ': mancano ' . $missing . ' versioni ridimensionate';
+            }
+        }
+        return array_slice($problems, 0, 200);
+    }
+
+    /** @return list<string> */
+    private function mediaOrphanFiles(): array
+    {
+        $known = array_flip(array_map('strval', $this->db->query('SELECT file_key FROM media')->fetchAll(PDO::FETCH_COLUMN)));
+        $orphans = [];
+
+        foreach (glob(MediaPaths::storageRoot() . '/*.jpg') ?: [] as $file) {
+            $key = basename($file, '.jpg');
+            if (MediaPaths::isKey($key) && !isset($known[$key])) {
+                $orphans[$key] = 'file principale ' . $key;
+            }
+        }
+        foreach (glob(MediaPaths::publicRoot() . '/??/*') ?: [] as $file) {
+            if (preg_match('/^([0-9a-f]{32})-\d+\.(?:jpg|webp)\z/', basename($file), $m) === 1 && !isset($known[$m[1]])) {
+                $orphans[basename($file)] = 'versione ' . basename($file);
+            }
+        }
+        ksort($orphans);
+        return array_slice(array_values($orphans), 0, 200);
+    }
+
+    /** @return list<string> */
+    private function mediaLeftovers(): array
+    {
+        $old = [];
+        foreach (glob(MediaPaths::scratchRoot() . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            if (filemtime($dir) < time() - 3600) {
+                $old[] = 'cartella ' . basename($dir);
+            }
+        }
+        return array_slice($old, 0, 200);
     }
 
     /** @return list<string> */

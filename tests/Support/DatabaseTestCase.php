@@ -23,9 +23,37 @@ abstract class DatabaseTestCase extends TestCase
 
     protected function setUp(): void
     {
+        [$storage, $public] = $this->mediaRoots();
+        foreach ([$storage, $public] as $dir) {
+            if ($dir !== null && !is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+        }
+        \App\Media\MediaPaths::override($storage, $public);
         $this->db = App::current()->db();
         $this->resetDatabase();
         $this->service = new BookingService($this->db, null, static fn (): string => self::TODAY);
+    }
+
+    /**
+     * Where the photo files of a test go: private temporary folders, so the tests never touch real photographs.
+     * [master folder, variants folder]; null = the real folder (HTTP tests share the public folder with the test server).
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    protected function mediaRoots(): array
+    {
+        static $base = null;
+        if ($base === null) {
+            $base = sys_get_temp_dir() . '/lavolta-test-media-' . getmypid();
+            register_shutdown_function(static fn () => \App\Service\MediaService::removeDir($base));
+        }
+        return [$base . '/storage', $base . '/public'];
+    }
+
+    protected function tearDown(): void
+    {
+        \App\Media\MediaPaths::override(null, null);
     }
 
     /** Empties all booking data and restores the apartments to their seeded state. */
@@ -34,6 +62,23 @@ abstract class DatabaseTestCase extends TestCase
         foreach (['email_outbox', 'audit_log', 'bookings', 'booking_requests', 'availability_blocks', 'seasonal_rates', 'pricing_rules', 'rate_limit_hits'] as $table) {
             $this->db->exec("DELETE FROM {$table}");
         }
+        // Photo library: the files of every row, the scratch folders, then the rows.
+        foreach ($this->db->query('SELECT file_key, variant_widths, has_webp FROM media')->fetchAll() as $row) {
+            foreach (\App\Service\MediaService::variantFiles($row) as $file) {
+                @unlink($file);
+            }
+            @unlink(\App\Media\MediaPaths::master($row['file_key']));
+        }
+        \App\Service\MediaService::removeDir(\App\Media\MediaPaths::scratchRoot());
+        // Private temporary roots are emptied completely (a test may have written files that have no row); the real
+        // public folder is never wiped: it may hold the photos of the local development site.
+        foreach ([\App\Media\MediaPaths::storageRoot(), \App\Media\MediaPaths::publicRoot()] as $root) {
+            if (str_starts_with($root, sys_get_temp_dir() . '/lavolta-test-media-')) {
+                \App\Service\MediaService::removeDir($root);
+                mkdir($root, 0775, true);
+            }
+        }
+        $this->db->exec('DELETE FROM media');
         // Site settings: the single row back to empty (migration 0009), and no leftover cache file from another test.
         $this->db->exec('DELETE FROM site_settings');
         $this->db->exec('INSERT INTO site_settings (id) VALUES (1)');

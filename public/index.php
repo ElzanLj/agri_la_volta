@@ -12,12 +12,26 @@ $app = require dirname(__DIR__) . '/app/bootstrap.php';
 
 const MAX_REQUEST_BYTES = 1048576;
 
+/** The photo upload is the only route that accepts a larger body (see App\Media\MediaLimits and public/.htaccess). */
+function request_byte_limit(string $method, string $path): int
+{
+    if ($method !== 'POST' || $path !== '/admin/foto') {
+        return MAX_REQUEST_BYTES;
+    }
+    // Above post_max_size PHP throws the whole body away (the form would then look like an expired token): say it plainly.
+    $server = App\Media\MediaLimits::iniBytes((string) ini_get('post_max_size'));
+    return $server > 0 ? min(App\Media\MediaLimits::REQUEST_MAX_BYTES, $server) : App\Media\MediaLimits::REQUEST_MAX_BYTES;
+}
+
 $request = Request::fromGlobals($app->basePath());
 App\Site\Locale::set(App\Site\Locale::fromPath($request->path));
 
 try {
-    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAX_REQUEST_BYTES) {
-        $response = View::error(413);
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > request_byte_limit($request->method, $request->path)) {
+        $tooBig = $request->method === 'POST' && $request->path === '/admin/foto';
+        $response = View::error(413, str_starts_with($request->path, '/admin') ? 'admin/layout' : 'layout', $tooBig
+            ? 'La foto è troppo grande per questo server (massimo ' . App\Media\MediaLimits::formatBytes(App\Media\MediaLimits::maxUploadBytes()) . '). Riducila (per esempio condividendola dal telefono con dimensione «Media») e riprova dalla pagina Foto.'
+            : null);
     } elseif (($canonical = App\Http\CanonicalHost::redirectTarget(
         $app->config->string('APP_URL'),
         $request->header('Host'),

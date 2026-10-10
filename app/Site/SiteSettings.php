@@ -25,6 +25,8 @@ final class SiteSettings
         'notice_active', 'notice_text_it', 'notice_text_en', 'notice_until',
         'default_check_in_from', 'default_check_in_until', 'default_check_out_until',
         'house_rules_it', 'house_rules_en',
+        // Space for the photo library, in MB (prompt 19). A plain number: not secret, kept with the other settings.
+        'media_quota_mb',
     ];
 
     private const TIME_FIELDS = ['default_check_in_from', 'default_check_in_until', 'default_check_out_until'];

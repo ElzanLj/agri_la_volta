@@ -67,6 +67,34 @@ Decisioni: D3 = A (nessun secondo fattore per ora, da riconsiderare se l'admin r
 3. **I `.htaccess` di negazione non sostituiscono il document root su `public/`** (A7).
 4. **Il motivo di un blocco resta nella tabella dei blocchi** (non è collegato a un ospite, quindi l'anonimizzazione non lo raggiunge): per questo c'è l'avviso sotto il campo.
 
+## Impostazioni del sito (prompt 18, 2026-10-10)
+
+| Controllo | Come funziona | Prova |
+|---|---|---|
+| Testi e link degli amministratori | ogni valore passa da `e()` (anche in JSON-LD con `JSON_HEX_*`); link solo `https://` con host, senza credenziali, spazi, virgolette, `<>`; nessun HTML interpretato | `SiteSettingsTest`, `SiteSettingsUnitTest` |
+| Cache delle impostazioni | file di dati («`<?php exit; ?>` + JSON»), letto come testo, mai incluso; scrittura atomica; solo campi pubblici | `SiteSettingsUnitTest` |
+| Database spento | 503 generico solo per errori di connessione temporanei, senza dettagli tecnici; gli altri errori restano 500 nel registro | `SiteSettingsTest`, `SecurityTest` |
+| Due schede | blocco ottimistico (`row_version`), 409 senza perdere ciò che si è scritto | `SiteSettingsTest` |
+
+## Libreria foto (prompt 19, 2026-10-10)
+
+La superficie di attacco più grande della roadmap: un file scelto dall'utente viene letto, decodificato e riscritto.
+
+| Controllo | Come funziona | Prova |
+|---|---|---|
+| Tipo di file | deciso dal **contenuto** (byte iniziali, `finfo`, `getimagesize`); estensione e `Content-Type` del browser ignorati; solo JPEG, PNG, WebP statici | `MediaServiceTest` (13 file ostili), `MediaUnitTest` |
+| Codice nascosto nell'immagine | GD decodifica e riscrive i soli pixel: commenti JPEG, chunk di testo PNG, EXIF e miniature non sopravvivono | `testCodeHiddenInACommentOrATextChunk…` (cerca `<?php` e `system(` in master e varianti) |
+| Esecuzione dalla cartella pubblica | `public/media/.htaccess`: nessun `php_*`, `Options -ExecCGI -Indexes`, `FilesMatch (?i)` su php/phtml/phar/cgi/pl/py/sh/htm/html/svg → 403; nomi e estensioni scritti solo dall'applicazione (`.jpg`/`.webp`) | `MediaAdminTest::testApacheDoesNotRunAScriptPlacedInThePhotoFolder` (5 varianti, anche `.PHP`) |
+| Bomba di decompressione | il numero di pixel dichiarato nell'intestazione è confrontato con la memoria disponibile **prima** di `imagecreatefrom*` (stima 5 byte/pixel + riserva); massimo 40 megapixel; lato massimo 30000; picco di memoria misurato nel test | `MediaServiceTest` (PNG 20000×20000 di 100 byte; `memory_limit` basso) |
+| Nomi e percorsi | solo `file_key` casuale di 128 bit; `MediaPaths` rifiuta ogni chiave non valida (`../`, byte nulli, maiuscole, lunghezza); il nome caricato non entra in percorsi, log, risposte né Storico | `MediaServiceTest::testOnlyTheFilesTheApplicationNamed…`, `MediaUnitTest` |
+| Privacy | nessun EXIF/GPS in master e varianti; il file grezzo non è conservato; il credito (può essere una persona) non entra nello Storico | `MediaServiceTest`, `MediaAdminTest` |
+| Disco e memoria | quota (1500 MB per default) con avviso all'80% e rifiuto; scrittura in una transazione con cancellazione di ciò che è già stato spostato; limite di frequenza (30/ora/indirizzo, risposta 429) | `MediaServiceTest`, `MediaAdminTest` |
+| Dimensione della richiesta | solo `POST /admin/foto` può superare 1 MB (12 MB, o `post_max_size` se minore); ogni altra rotta resta a 1 MB, anche `POST /admin/foto/{id}` | `MediaAdminTest::testEveryOtherRouteStillRefusesMoreThanOneMegabyte` |
+| Accesso | solo admin autenticato (303/401), CSRF su ogni POST (403), id non valido o inesistente → 404, l'eliminazione passa da una pagina di conferma | `MediaAdminTest`, `AdminAccessTest` |
+| Output | descrizioni e crediti con `e()` ovunque (pagina Foto, modifica, attributo `alt`) | `MediaAdminTest::testADescriptionWithHtmlIsShownAsText` |
+
+Limiti noti: nessuna scansione antivirus (C39: overkill, la ricodifica neutralizza i file poliglotti); non provato su un hosting reale né con PHP-FPM; `Options -ExecCGI` richiede che l'hosting consenta `AllowOverride Options` (come già fa `public/.htaccess` con `Options -Indexes`).
+
 ## Checklist minima
 
 - [x] **Query parametrizzate / SQL injection:** tutte le query con dati dell'utente usano `prepare`; le sole `exec`/`query` con testo variabile contengono costanti interne (verificato leggendo ogni occorrenza). 20 stringhe ostili (UNION, DROP, null byte, a capo, unicode, 5000 caratteri…) su ogni parametro pubblico: nessun errore 500, database invariato, tabelle intatte (`SecurityTest`); filtri admin già provati in Fase 3

@@ -35,6 +35,12 @@ abstract class HttpTestCase extends DatabaseTestCase
         self::$server = null;
     }
 
+    /** The test process and the test server must agree on where the photo masters are; the variants are in the real public folder. */
+    protected function mediaRoots(): array
+    {
+        return [self::$server?->mediaStorageDir() ?: null, null];
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

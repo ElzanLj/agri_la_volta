@@ -113,7 +113,10 @@ final class ScopeTest extends TestCase
         // Exactly these tables: a customer/user/account table must be a deliberate, reviewed change.
         self::assertSame([
             'admin', 'apartment_translations', 'apartments', 'audit_log', 'availability_blocks', 'booking_requests',
-            'bookings', 'email_outbox', 'pricing_rules', 'rate_limit_hits', 'schema_migrations', 'seasonal_rates',
+            'bookings', 'email_outbox',
+            // Prompt 19: the photo library (descriptions and file keys; no guest data).
+            'media',
+            'pricing_rules', 'rate_limit_hits', 'schema_migrations', 'seasonal_rates',
             // Prompt 18: the owner's own public details (one row, business data, no guest or account data).
             'site_settings',
         ], $tables);

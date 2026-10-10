@@ -14,8 +14,14 @@ final class TestServer
     public const APP_SECRET = 'test-only-secret-not-used-anywhere-else';
 
     /** @param resource $process */
-    private function __construct(private $process, public readonly int $port, private string $logFile)
+    private function __construct(private $process, public readonly int $port, private string $logFile, private string $mediaDir = '')
     {
+    }
+
+    /** Folder where this server keeps the photo masters. */
+    public function mediaStorageDir(): string
+    {
+        return $this->mediaDir;
     }
 
     /** @param array<string, string> $env overrides, e.g. ['APP_URL' => 'https://127.0.0.1:1234'] */
@@ -24,6 +30,7 @@ final class TestServer
         $root = dirname(__DIR__, 2);
         $port = self::freePort();
         $log = sys_get_temp_dir() . '/lavolta-test-server-' . $port . '.log';
+        $mediaDir = sys_get_temp_dir() . '/lavolta-test-server-media-' . $port;
 
         $environment = array_merge(getenv(), [
             'APP_ENV' => 'development',
@@ -42,6 +49,8 @@ final class TestServer
             'WHATSAPP_NUMBER' => '',
             'APP_SECRET' => self::APP_SECRET,
             'PUBLIC_FORM_MIN_SECONDS' => '0',
+            // Photo masters go to a throw-away folder (the variants go to public/media, which the tests clean).
+            'MEDIA_STORAGE_PATH' => $mediaDir,
         ], $env);
 
         $process = proc_open(
@@ -60,7 +69,7 @@ final class TestServer
             $socket = @fsockopen('127.0.0.1', $port, $errno, $error, 0.2);
             if ($socket !== false) {
                 fclose($socket);
-                return new self($process, $port, $log);
+                return new self($process, $port, $log, (string) $environment['MEDIA_STORAGE_PATH']);
             }
             usleep(50_000);
         }
@@ -80,6 +89,9 @@ final class TestServer
             proc_close($this->process);
         }
         @unlink($this->logFile);
+        if ($this->mediaDir !== '' && str_starts_with($this->mediaDir, sys_get_temp_dir())) {
+            \App\Service\MediaService::removeDir($this->mediaDir);
+        }
         $mailDir = sys_get_temp_dir() . '/lavolta-test-mail-' . $this->port;
         foreach (glob($mailDir . '/*') ?: [] as $file) {
             @unlink($file);

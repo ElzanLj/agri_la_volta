@@ -103,5 +103,10 @@ $field = static function (string $name, string $label, string $type = 'text', st
         <?= $field('house_rules_en', 'House rules (English)', 'text', 'Massimo 2000 caratteri. Se lo lasci vuoto, sulle pagine inglesi le regole comuni non compaiono.', 'maxlength="2000"', true) ?>
     </fieldset>
 
+    <fieldset>
+        <legend>Foto</legend>
+        <?= $field('media_quota_mb', 'Spazio massimo per le foto (MB)', 'number', 'Da 200 a 20000. Conta le foto e tutte le loro versioni. Se lo lasci vuoto vale 1500 MB (1,5 GB); a 80% compare un avviso nella pagina Foto e oltre il limite non si possono caricare altre foto.', 'min="200" max="20000" inputmode="numeric"') ?>
+    </fieldset>
+
     <button type="submit" class="button">Salva le impostazioni</button>
 </form>
