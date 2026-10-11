@@ -120,6 +120,16 @@ Limiti noti: nessuna scansione antivirus (C39: overkill, la ricodifica neutraliz
 | Integrità | foto in uso non eliminabile (chiavi esterne `RESTRICT` e controllo con l'elenco), massimo 30 sezioni per pagina, blocco ottimistico su pagina e sezione | `PageContentTest`, `PageContentHttpTest` |
 | Prestazioni (abuso) | tre query per pagina qualunque sia il numero di sezioni; testo di 5000 caratteri senza spazi non rompe il layout | `PageContentTest::testReadingAPageCostsThreeQueries…` |
 
+## Importazione dei contenuti e vecchio indirizzo (prompt 22, 2026-10-11)
+
+| Controllo | Come funziona | Prova |
+|---|---|---|
+| Nessuna sovrascrittura | la migrazione `0013` inserisce solo dove la riga non esiste e solo nelle pagine senza sezioni; rilanciata (anche tre volte) non cambia id, testi né ordine; non porta indietro una sezione eliminata | `ContentImportTest::testRunningTheImportAgainChangesNothing`, `…OwnersTextsAreNeverOverwritten`, `…APageThatAlreadyHasSectionsGetsNone`, `…ASectionTheOwnerDeleted…` |
+| Fedeltà dei testi | ogni testo riletto dal database è identico byte per byte a quello di partenza (apici, accenti, `;`, virgolette, `--`, a capo, anche con il file convertito in CRLF) | `ContentImportTest::testEveryImportedTextIsByteForByte…`, `…LegalSectionsBecomeVisible…`, `…LineEndingsOfTheCheckout…` |
+| Proposte mai pubbliche | sezioni «[DA VERIFICARE]» e «[DA SCRIVERE]» nascoste, solo italiano, nessuna foto; non possono essere mostrate finché il titolo le contiene (anche in minuscolo); assenti da pagine, sitemap e meta in IT/EN | `ContentImportTest::testAProposalCannotBeShown`, `…SavedAsVisible…`, `ContentImportHttpTest::testNoProposalAppearsAnywhereOnThePublicSite` |
+| Pagine invariate | le 14 pagine IT/EN prima e dopo l'import: 10 identiche, 4 legali identiche tranne l'elemento `<section>` e gli `id` dei titoli | `ContentImportHttpTest::testAfterTheImportEveryPageInBothLanguagesIsTheSameAsBefore` |
+| Redirect | `/dovesiamo`, `/dovesiamo/`, `/DoveSiamo`, con query: 301 → `/dintorni` in un passaggio, l'arrivo risponde 200; `/en/dovesiamo`, `/dove-siamo`, `/dovesiamo/altro` → 404; solo GET; tabella fissa, nessun redirect aperto | `ContentImportHttpTest::testTheOldAddressGoesToTheNewPageInOneStep`, `…OnlyTheOldAddressIsRedirected` |
+| Contenuto come dato | nei testi del vecchio sito e di `content/*.php` non è stata trovata nessuna frase rivolta a un agente | lettura dei testi importati |
 ## Checklist minima
 
 - [x] **Query parametrizzate / SQL injection:** tutte le query con dati dell'utente usano `prepare`; le sole `exec`/`query` con testo variabile contengono costanti interne (verificato leggendo ogni occorrenza). 20 stringhe ostili (UNION, DROP, null byte, a capo, unicode, 5000 caratteri…) su ogni parametro pubblico: nessun errore 500, database invariato, tabelle intatte (`SecurityTest`); filtri admin già provati in Fase 3

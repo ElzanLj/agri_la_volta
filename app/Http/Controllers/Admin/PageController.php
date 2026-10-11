@@ -27,7 +27,7 @@ final class PageController extends BasePage
 
     public function index(Request $request): Response
     {
-        return $this->render('admin/pages/index', ['title' => 'Pagine', 'pages' => $this->service()->pages()]);
+        return $this->render('admin/pages/index', ['title' => 'Pagine', 'pages' => $this->service()->pages(), 'proposals' => $this->service()->proposals()]);
     }
 
     /** @param array<string, string> $params */

@@ -802,3 +802,31 @@ Quando possibile registra:
 - per test manuali: browser/device e passaggi minimi.
 
 Non incollare segreti, credenziali o dati personali reali nel report.
+
+## Prompt 22 — migrazione dei contenuti (2026-10-11)
+
+Ramo `fase-22-content-migration` (da `main` = prompt 21, `bae4242`), PHP 8.2.34, MariaDB 10.11. Comandi nel container come `www-data`.
+
+**Baseline prima delle modifiche:** vale la suite completa del prompt 21 (**1436 test, 14882 asserzioni, PASS**) su codice identico (`bae4242`).
+
+**Dopo le modifiche:**
+
+| Comando | Esito |
+|---|---|
+| `composer test` (unit, integration, http, concurrency) | **1465 test, 15506 asserzioni, PASS** (13 min 54 s). Per suite: unit 501, integration 600, http 350, concurrency 14 |
+| `phpunit --filter ContentImport` (nuovi: `Integration/ContentImportTest`, `Http/ContentImportHttpTest`) | **29 test, 628 asserzioni, PASS** |
+
+**Confronto delle pagine (sviluppo, 14 pagine IT/EN, HTML con gli spazi normalizzati):** prima = tabelle delle pagine vuote; dopo = migrazione `0013` applicata. **10 pagine identiche; privacy e cookie (IT/EN) identiche dopo aver tolto l'elemento `<section class="page-section" aria-labelledby="sec-N">` e l'attributo `id="sec-N"` dei titoli**, che il modello delle sezioni aggiunge (differenza dichiarata in `DECISIONS`). Lo stesso confronto è ripetuto dal test HTTP.
+
+**Prove di sensibilità** (guasti inseriti di proposito, file ripristinati e confrontati con `cmp`; 6 su 6 rilevate):
+
+| Guasto | Rilevato da |
+|---|---|
+| tolto il blocco «proposta» alla visibilità (`isProposal`) | `ContentImportTest` (2 test) |
+| sezioni dei cookie senza la protezione `@has_cookies = 0` (importazione ripetuta duplica) | `ContentImportTest` (2 test) |
+| una sezione di Dintorni importata come visibile | `ContentImportHttpTest` e `ContentImportTest` (7 test) |
+| redirect con 302 invece di 301 | `ContentImportHttpTest` |
+| redirect sensibile a maiuscole e barra finale | `ContentImportHttpTest` |
+| un testo importato diverso di uno spazio | `ContentImportTest` |
+
+**Non eseguito (NOT RUN):** MySQL 8; importazione da phpMyAdmin su un hosting reale; prove manuali del «Prova tu»; confronto visivo con le bozze; esecuzione in ordine casuale.

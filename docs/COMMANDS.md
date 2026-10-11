@@ -314,7 +314,15 @@ La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pag
 - **Admin → Servizi:** catalogo con nome italiano (unico) e inglese, attivo o no, ordine Su/Giù, modifica, eliminazione (solo se non assegnato). Un servizio compare sul sito **solo se è attivo e assegnato**.
 - **Avviso sulle conseguenze:** salvando un appartamento che viene disattivato, che spegne le richieste online o la cui capienza scende sotto un gruppo già in lista, la pagina elenca le richieste in attesa e le prenotazioni future toccate e chiede «Ho capito, salva comunque». Non cambia nulla di ciò che esiste.
 - **Sito pubblico:** galleria senza JavaScript (copertina `fetchpriority="high"`, le altre `lazy`, `width`/`height`), copertina nelle schede, descrizione breve, servizi attivi, piano e accessibilità (solo se indicati), tabella di confronto (da due appartamenti in su), `og:image` dalla copertina. Senza foto resta il segnaposto; una foto i cui file mancano non dà errore.
-- **Servizi in testo libero** (vecchio campo): usati solo se l'appartamento non ha servizi del catalogo; li migra il prompt 22.
+- **Servizi in testo libero** (vecchio campo): usati solo se l'appartamento non ha servizi del catalogo; la migrazione nel catalogo non è stata fatta dal prompt 22 (nessun dato da migrare): vedi `TODO`.
+
+## Importazione dei contenuti e vecchio indirizzo (prompt 22)
+
+- **Migrazione `0013_content_import`:** inserisce i testi di `content/*.php` (titoli, descrizioni, introduzione della home, privacy e cookie come sezioni visibili) e le sezioni nascoste «[DA VERIFICARE]» (vecchio sito) e «[DA SCRIVERE]» (da compilare). Solo `INSERT`: non cambia né cancella nulla di ciò che esiste già; una pagina che ha già sezioni non ne riceve. **È l'ultima migrazione che scrive contenuti.**
+- **Da phpMyAdmin:** importare il file **intero, in una sola importazione** (usa variabili `@has_<pagina>` che valgono solo nella stessa connessione), dopo la `0012`; l'ultima riga segna la migrazione come applicata.
+- **Se si interrompe a metà:** le tabelle di pagine potrebbero avere sezioni senza testi. In sviluppo: `DELETE FROM page_sections` (cancella anche i testi) e rilanciare; **in produzione, con testi del titolare già scritti, non farlo**: chiedere aiuto.
+- **`/dovesiamo`** (indirizzo del vecchio sito) risponde 301 verso `/dintorni`; la tabella è in `app/Site/LegacyRedirects.php`.
+- **Sezioni con titolo «[DA VERIFICARE]» o «[DA SCRIVERE]»:** non si possono mostrare finché il titolo le contiene; Admin → Pagine ne mostra il numero (rosso dopo 30 giorni).
 
 ## Pagine e sezioni amministrabili (prompt 21)
 

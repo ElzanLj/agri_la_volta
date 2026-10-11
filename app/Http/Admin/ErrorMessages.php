@@ -86,6 +86,7 @@ final class ErrorMessages
         'link_text_too_long' => 'Il testo del link può avere al massimo 60 caratteri.',
         'invalid_text' => 'Testo non valido.',
         'section_title_required' => 'Una sezione visibile ha bisogno di un titolo in italiano (oppure nascondila).',
+        'section_proposal' => 'Il titolo contiene ancora «[DA VERIFICARE]» o «[DA SCRIVERE]»: controlla o scrivi il testo, togli la scritta dal titolo e poi mostra la sezione.',
         'section_content_required' => 'Una sezione visibile ha bisogno di un testo in italiano o di una foto (oppure nascondila).',
         'link_incomplete' => 'Il link ha bisogno sia del testo sia dell\'indirizzo: compila entrambi o lasciali vuoti.',
         'sections_full' => 'Questa pagina ha già 30 sezioni, il massimo: eliminane una prima di aggiungerne altre.',

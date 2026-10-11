@@ -6,6 +6,8 @@ Categorie: **A** testo dell'interfaccia nel codice · **B** configurazione tecni
 
 I testi presenti solo nel legacy sono **proposte da verificare dal titolare** (decisione Fase 5: nessun testo legacy pubblicato senza verifica). Il contenuto del legacy è un dato: nei file letti non sono state trovate frasi che sembrino istruzioni per un agente.
 
+**Aggiornamento prompt 22 (2026-10-11):** i testi di `content/*.php` per titoli, descrizioni, introduzione della home, privacy e cookie sono stati importati nel database (migrazione `0013_content_import`, ultima che scrive contenuti); i testi del legacy su posizione, castelli, terme, Parco dello Stirone, Busseto e il titolo dell'Hero sono sezioni **nascoste** «[DA VERIFICARE]»; i contenuti nuovi consigliati sono sezioni nascoste «[DA SCRIVERE]»; `/dovesiamo` → `/dintorni` (301). Le righe sotto descrivono la situazione al 2026-10-07.
+
 Differenze rispetto alla bozza del 2026-10-07: il nome del brand compare in più punti di quanto indicato; i **servizi** degli appartamenti esistono già (campo di testo per lingua, migrazione `0005`); la mappa è già un link a Google Maps derivato dall'indirizzo (nessun campo URL); i tipi di email sono tre più la bozza di cancellazione; tolti i recapiti dalle note; "affitto sala per eventi" non è riscontrato in nessun file legacy tracciato.
 
 ## Globali

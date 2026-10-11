@@ -474,41 +474,41 @@ File: `prompts/22_CONTENT_MIGRATION_LEGACY.md`
 
 ### D1 — Come portare i testi attuali nel database [tecnica]
 
-- [ ] A. Migrazione SQL idempotente (inserisce solo dove è vuoto) *(consigliata)*
+- [x] A. Migrazione SQL idempotente (inserisce solo dove è vuoto) *(consigliata)*
 - [ ] B. Comando `bin/` con simulazione e `--apply`
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D2 — Testi del vecchio sito (presentazione, castelli, terme, Parco dello Stirone, Busseto) [titolare]
 
 - [ ] A. Non usarli
-- [ ] B. Inserirli come sezioni nascoste con titolo "[DA VERIFICARE]" *(consigliata)*
+- [x] B. Inserirli come sezioni nascoste con titolo "[DA VERIFICARE]" *(consigliata)*
 - [ ] C. Solo elencarli in un documento
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D3 — Contenuti nuovi consigliati, da far scrivere al titolare [titolare]
 
-- [ ] A. Creare sezioni nascoste e vuote con titolo e una traccia di cosa scrivere *(consigliata)*
+- [x] A. Creare sezioni nascoste e vuote con titolo e una traccia di cosa scrivere *(consigliata)*
 - [ ] B. Solo un elenco per il titolare in `MISSING_DATA`
 - [ ] C. Niente
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D4 — Chiavi in `content/*.php` non più usate dopo il passaggio [tecnica]
 
-- [ ] A. Rimuovere solo quelle dimostrate inutilizzate; tenere i testi di riserva *(consigliata)*
+- [x] A. Rimuovere solo quelle dimostrate inutilizzate; tenere i testi di riserva *(consigliata)*
 - [ ] B. Tenere tutto
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D5 — Proposte non verificate [titolare]
 
-- [ ] A. Restano nascoste e la checklist del prompt 25 le conta; dopo 30 giorni la voce diventa rossa *(consigliata)*
+- [x] A. Restano nascoste e la checklist del prompt 25 le conta; dopo 30 giorni la voce diventa rossa *(consigliata)*
 - [ ] B. Cancellate automaticamente dopo 30 giorni
 - [ ] C. Nessun promemoria
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ## Prompt 23 — Regole di prenotazione e strumenti per il listino
 

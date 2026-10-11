@@ -32,6 +32,15 @@ final class PageAdminService
     public const DRAFT_PAGES = ['privacy', 'cookies'];
     public const MAX_SECTIONS = 30;
 
+    /**
+     * Text the importer of migration 0013 puts at the start of a title: a proposal nobody has checked ("[DA VERIFICARE]", from the
+     * old site) or a place to fill ("[DA SCRIVERE]"). A section whose Italian title still holds one can NOT be made visible, so
+     * a proposal never reaches the public site by a forgotten click (prompt 22, D5). Writing the real title removes the block.
+     */
+    public const PROPOSAL_MARKERS = ['[DA VERIFICARE]', '[DA SCRIVERE]'];
+    /** After this many days without a change a proposal is shown in red (the checklist of prompt 25 reuses the count). */
+    public const PROPOSAL_OVERDUE_DAYS = 30;
+
     public const TITLE_MAX = 120;
     public const INTRO_MAX = 1000;
     public const META_TITLE_MAX = 120;
@@ -53,6 +62,37 @@ final class PageAdminService
     }
 
     // === Reading ================================================================
+
+    /** True when a title still holds a proposal marker (any letter case; the same match as the LIKE in proposals()). */
+    public static function isProposal(string $title): bool
+    {
+        foreach (self::PROPOSAL_MARKERS as $marker) {
+            if (mb_stripos($title, $marker) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The proposals still to check or to write (sections whose Italian title holds a marker), shown or not: how many, and for how
+     * many days the oldest has been left untouched. Nothing is ever deleted or changed because of the age.
+     *
+     * @return array{count: int, oldest_days: int, overdue: bool}
+     */
+    public function proposals(): array
+    {
+        $where = implode(' OR ', array_fill(0, count(self::PROPOSAL_MARKERS), 't.title LIKE ?'));
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS c, COALESCE(MAX(DATEDIFF(NOW(), s.updated_at)), 0) AS days
+               FROM page_sections s JOIN page_section_translations t ON t.section_id = s.id AND t.locale = 'it'
+              WHERE $where"
+        );
+        $stmt->execute(array_map(static fn (string $marker): string => '%' . $marker . '%', self::PROPOSAL_MARKERS));
+        $row = $stmt->fetch();
+        $days = (int) ($row['days'] ?? 0);
+        return ['count' => (int) ($row['c'] ?? 0), 'oldest_days' => $days, 'overdue' => $days >= self::PROPOSAL_OVERDUE_DAYS];
+    }
 
     /** @return list<array<string, mixed>> the seven pages in site order, with the Italian title written (if any) and the section counts */
     public function pages(): array
@@ -583,6 +623,8 @@ final class PageAdminService
         $errors = [];
         if ($titleIt === '') {
             $errors['title_it'] = 'section_title_required';
+        } elseif (self::isProposal($titleIt)) {
+            $errors['title_it'] = 'section_proposal';
         }
         if ($bodyIt === '' && $mediaId === null) {
             $errors['body_it'] = 'section_content_required';

@@ -1,6 +1,7 @@
 <?php
 /**
  * @var list<array<string, mixed>> $pages
+ * @var array{count: int, oldest_days: int, overdue: bool} $proposals
  */
 $labels = ['home' => 'Home', 'farm' => 'L\'agriturismo', 'apartments' => 'Appartamenti', 'around' => 'Dintorni', 'contact' => 'Contatti', 'privacy' => 'Privacy', 'cookies' => 'Cookie'];
 $kinds = [
@@ -15,6 +16,15 @@ $kinds = [
 ?>
 <h1>Pagine</h1>
 <p>Qui scrivi i testi delle pagine del sito. Le pagine e i loro indirizzi sono fissi: non si creano e non si rinominano. <strong>Se non scrivi nulla, il sito continua a mostrare i testi di prima.</strong></p>
+
+<?php if ($proposals['count'] > 0): ?>
+<p class="<?= e($proposals['overdue'] ? 'alert alert-error' : 'notice') ?>"<?= $proposals['overdue'] ? ' role="alert"' : '' ?>>
+    <?= e((string) $proposals['count']) ?> <?= e($proposals['count'] === 1 ? 'sezione da verificare o da scrivere' : 'sezioni da verificare o da scrivere') ?> (titolo con «[DA VERIFICARE]» o «[DA SCRIVERE]»). Restano nascoste e non si possono mostrare finché non togli la scritta dal titolo.
+<?php if ($proposals['overdue']): ?>
+    La più vecchia non viene toccata da <?= e((string) $proposals['oldest_days']) ?> giorni: controllala o eliminala. Nessuna sezione viene cancellata da sola.
+<?php endif; ?>
+</p>
+<?php endif; ?>
 
 <div class="table-wrap">
 <table>

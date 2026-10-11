@@ -41,6 +41,9 @@ try {
     )) !== null) {
         // The site answers on another host name than the one in APP_URL: one address for everyone.
         $response = Response::redirect($canonical, 301);
+    } elseif ($request->method === 'GET' && ($legacy = App\Site\LegacyRedirects::target($request->path)) !== null) {
+        // An address of the old site: straight to the current page (also with a trailing slash), in one step.
+        $response = Response::redirect(url($legacy), 301);
     } elseif ($request->method === 'GET' && $request->path !== '/' && str_ends_with($request->path, '/')) {
         // One canonical URL per page: no trailing slash.
         $response = Response::redirect(url(rtrim($request->path, '/')), 301);
