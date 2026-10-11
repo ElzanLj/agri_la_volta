@@ -792,3 +792,44 @@ picture.photo img {
 .compare table {
     min-width: 42rem;
 }
+
+/* Text sections of the pages (Admin > Pagine). Very long words never push the layout wider than the screen. */
+.page-section,
+.lead {
+    overflow-wrap: anywhere;
+}
+
+.page-section {
+    margin: 2rem 0;
+}
+
+.page-section img {
+    max-width: 100%;
+    height: auto;
+}
+
+.photo-section {
+    margin-bottom: 1rem;
+}
+
+.admin td,
+.admin .section-list li {
+    overflow-wrap: anywhere;
+}
+
+.section-list {
+    list-style: none;
+    padding: 0;
+}
+
+.section-list li {
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.section-list .is-hidden {
+    opacity: 0.75;
+    border-style: dashed;
+}

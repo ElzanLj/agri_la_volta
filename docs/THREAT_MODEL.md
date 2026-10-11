@@ -41,6 +41,18 @@ Aggiunti dal prompt 20 (galleria e servizi degli appartamenti):
 | T11 | Id di servizi inventati nel modulo (`0`, `-1`, `1e3`, liste annidate) o più di 30 servizi per riempire la tabella | C | Ogni id è un intero positivo che deve esistere; massimo 30; elenco assente = nessuna modifica | 20 |
 | T12 | Descrizione breve, piano o nomi dei servizi con HTML che arrivano in schede, tabella di confronto, JSON-LD e attributi `alt` | B | Tutto con `e()`; nel JSON-LD solo campi tipizzati; prove con payload nelle pagine IT ed EN | 20 |
 
+Aggiunti dal prompt 21 (pagine e sezioni amministrabili):
+
+| # | Attacco | Impatto | Controllo | Fase |
+|---|---|---|---|---|
+| U18 | **IDOR:** cambiare nell'indirizzo l'id della sezione per modificare, spostare, nascondere o eliminare la sezione di un'altra pagina | B | Ogni azione nomina la pagina **e** la sezione; una sezione di un'altra pagina è «non trovata» e non cambia nulla; chiave o id non validi → 404 | 21 |
+| U19 | Link `javascript:`, `data:`, `http:` o con credenziali in una sezione (XSS o phishing dal sito del titolare) | B | `SafeUrl::isValidHttps` nel servizio; link sempre con `rel="noopener noreferrer"`; prove con otto indirizzi ostili | 21 |
+| U20 | Eliminare una foto usata come foto principale o in una sezione (pagine senza immagine) | B, D | `ON DELETE RESTRICT` su `pages.hero_media_id` e `page_sections.media_id`; `MediaService::usages()` con l'elenco delle pagine | 21 |
+| U21 | Superare 30 sezioni per pagina con salvataggi paralleli o un modulo costruito a mano | C | Tetto nel servizio con la pagina bloccata (`FOR UPDATE`); il 31° è rifiutato | 21 |
+| T13 | Testo di una sezione nascosta (offerta non ancora pubblica, bozza) che compare nel sorgente, nella sitemap, nella descrizione, in Open Graph o nel JSON-LD | B | Le sezioni nascoste non vengono mai lette dalla resa pubblica; la descrizione di riserva usa solo l'introduzione; provato in IT ed EN con testo-esca | 21 |
+| T14 | HTML, `<script>` o testi lunghissimi senza spazi in titolo, introduzione, testo, link, testo del link e testi per Google che arrivano in `<title>`, meta, Open Graph, JSON-LD (percorso di navigazione), pagina e admin | B | Tutto con `e()`; il JSON-LD usa `JSON_HEX_TAG`; `overflow-wrap`; prove con payload e con 5000 caratteri | 21 |
+| T15 | Due persone che salvano insieme la stessa pagina o sezione (una sovrascrive l'altra) | D | `row_version`: la seconda è avvisata (409) e ciò che ha scritto resta visibile | 21 |
+
 ## 2. Testi e link amministrabili — prompt 18, 20, 21
 
 | # | Attacco | Impatto | Controllo | Fase |

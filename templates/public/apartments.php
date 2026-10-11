@@ -1,8 +1,15 @@
 <?php
-/** @var list<array<string, mixed>> $apartments */
+/**
+ * @var list<array<string, mixed>> $apartments
+ * @var array<string, mixed> $page what the owner wrote for this page (App\Site\PageContent)
+ * @var string $pageTitle
+ */
 use App\Http\View;
 ?>
-<h1><?= e(t('apartments.title')) ?></h1>
+<h1><?= e($pageTitle) ?></h1>
+<?php if ($page['intro'] !== ''): ?>
+<p class="lead"><?= e($page['intro']) ?></p>
+<?php endif; ?>
 <?php if ($apartments === []): ?>
 <p class="notice"><?= e(t('apartments.none')) ?></p>
 <?php else: ?>

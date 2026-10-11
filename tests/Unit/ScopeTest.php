@@ -117,6 +117,8 @@ final class ScopeTest extends TestCase
             'availability_blocks', 'booking_requests', 'bookings', 'email_outbox',
             // Prompt 19: the photo library (descriptions and file keys; no guest data).
             'media',
+            // Prompt 21: the fixed pages of the site and their text sections (texts of the owner; no guest or account data).
+            'page_section_translations', 'page_sections', 'page_translations', 'pages',
             'pricing_rules', 'rate_limit_hits', 'schema_migrations', 'seasonal_rates',
             // Prompt 18: the owner's own public details (one row, business data, no guest or account data).
             'site_settings',

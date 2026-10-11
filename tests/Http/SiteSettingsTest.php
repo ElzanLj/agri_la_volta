@@ -440,12 +440,21 @@ final class SiteSettingsTest extends PublicSiteTestCase
         try {
             $client = new HttpClient($server->baseUrl());
 
-            // Pages that need no database answer normally, with the contacts from the cache.
-            foreach (['contact', 'privacy', 'cookies'] as $route) {
+            // The contact page answers normally with the contacts from the cache and the texts of before (prompt 21: its title and
+            // introduction are editable, but a phone number must stay reachable during an outage).
+            $contact = $client->get(self::path('contact'));
+            self::assertSame(200, $contact->status);
+            self::assertStringContainsString('+39 0524 111111', $contact->body);
+            self::assertStringContainsString('Avviso di prova', $contact->body);
+            self::assertStringContainsString('<h1>Contatti</h1>', $contact->body);
+
+            // The pages that may hold the owner's sections need the database (prompt 21): short 503 page, contacts from the cache.
+            foreach (['farm', 'around', 'privacy', 'cookies'] as $route) {
                 $page = $client->get(self::path($route));
-                self::assertSame(200, $page->status, $route);
+                self::assertSame(503, $page->status, $route);
+                self::assertStringContainsString('noindex', $page->body, $route);
                 self::assertStringContainsString('+39 0524 111111', $page->body, $route);
-                self::assertStringContainsString('Avviso di prova', $page->body, $route);
+                $this->assertNoTechnicalDetail($page->body);
             }
             self::assertStringContainsString('+39 0524 111111', $client->get(self::path('contact', 'en'))->body);
 

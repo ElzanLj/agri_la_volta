@@ -1,17 +1,26 @@
 <?php
-/** @var list<array<string, mixed>> $apartments */
+/**
+ * @var list<array<string, mixed>> $apartments
+ * @var array<string, mixed> $page what the owner wrote for the home page (App\Site\PageContent)
+ * @var string $pageTitle
+ * @var string $lead
+ */
 use App\Http\View;
 ?>
 <section class="hero">
-    <?= View::capture('public/_photo', ['label' => 'Agriturismo La Volta', 'class' => 'photo-hero']) ?>
+    <?= View::capture('public/_photo', ['label' => 'Agriturismo La Volta', 'class' => 'photo-hero', 'media' => $page['hero'], 'eager' => true, 'sizes' => '100vw']) ?>
     <div class="hero-text">
-        <h1>Agriturismo La Volta</h1>
-        <p class="lead"><?= e(t('home.lead')) ?></p>
+        <h1><?= e($pageTitle) ?></h1>
+        <p class="lead"><?= e($lead) ?></p>
         <p><a class="button" href="<?= e(lurl('request')) ?>"><?= e(t('nav.request')) ?></a>
            <a class="button button-secondary" href="<?= e(lurl('apartments')) ?>"><?= e(t('home.see_apartments')) ?></a></p>
     </div>
 </section>
 
+<?php if ($page['sections'] !== []): ?>
+<?= View::capture('public/_sections', ['sections' => $page['sections'], 'eagerFirst' => $page['hero'] === null]) ?>
+
+<?php endif; ?>
 <?php if ($apartments !== []): ?>
 <section aria-labelledby="home-apartments">
     <h2 id="home-apartments"><?= e(t('apartments.title')) ?></h2>

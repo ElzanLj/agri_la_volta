@@ -19,7 +19,8 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [x] 18 — impostazioni del sito (ramo `fase-18-site-settings`; D1–D9 «consigliate» dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato né unito a `main`**)
 - [x] 19 — libreria foto (ramo `fase-19-media-library`, partito dal ramo 18; D1–D7 «consigliate» e consenso Docker dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato**)
 - [x] 20 — foto, servizi e dettagli degli appartamenti (ramo `fase-20-apartment-content`, partito da `main` dopo l'unione delle fasi 18 e 19; D1–D6 «consigliate» dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato né unito a `main`**)
-- [ ] 21 — pagine amministrabili (**prossimo passo**) · 22–30 · 31 (ex 14) · 32 (dopo un deploy autorizzato)
+- [x] 21 — pagine amministrabili (ramo `fase-21-page-content`, partito da `main` dopo l'unione dei prompt 18–20; D1–D4 «consigliate» scelte dall'utente il 2026-10-11; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato né unito a `main`**)
+- [ ] 22 — migrazione dei contenuti, legacy e contenuti nuovi (**prossimo passo**) · 22b · 23–30 · 31 (ex 14) · 32 (dopo un deploy autorizzato)
 
 ### Promemoria per le fasi 17–27 (dal design del prompt 16)
 
@@ -27,7 +28,11 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [ ] **Prompt 26, prima di iniziare:** se si sceglie la password SMTP nel database (opzioni B o C) scrivere in `AGENTS.md` l'eccezione a "SMTP tramite variabili d'ambiente", con il consenso dell'utente (finding A13)
 - [x] Prompt 18 e 19: `.gitignore` per `/storage/cache/*` **fatto nel 18**, e per `/storage/media/*` e `/public/media/*` **fatto nel 19** (con `.gitkeep` e `.htaccess` di negazione; vedi sotto la nota originale). Nota originale: `.gitignore` per `/storage/cache/*` **fatto nel 18** (con `.gitkeep`; la cartella eredita il `.htaccess` di negazione di `storage/`); restano da fare nel **19**: `/storage/media/*` e `/public/media/*` (con `.gitkeep`) e un `.htaccess` di negazione nelle cartelle nuove di `storage/`
 - [x] **Prompt 20 (fatto):** foto negli appartamenti (`apartment_photos` con `ON DELETE RESTRICT`, `MediaService::usages()` legge le gallerie), `ImageSet::pictureFromMedia`, `og:image` dalla copertina, descrizione inglese mancante → italiana
-- [ ] **Prompt 21 (usa la libreria foto):** aggiungere `pages.hero_media_id` e `page_sections.media_id` con `ON DELETE RESTRICT`, estendere `MediaService::usages()` con la ricerca nelle pagine e nelle sezioni (parametro `usageLookup` solo per i test), `og:image` della home dalla foto principale; mostrare con `ImageSet::pictureFromMedia($media, $locale, $eager, $class, $sizes)`; la prima immagine di ogni pagina `eager`
+- [x] **Prompt 21 (fatto):** `pages.hero_media_id` e `page_sections.media_id` con `ON DELETE RESTRICT`, `MediaService::usages()` legge pagine e sezioni, `og:image` della home dalla foto principale, prima immagine di ogni pagina `fetchpriority="high"`
+- [ ] **Prompt 22 (usa le pagine del 21):** portare nel database i testi di `content/*.php` (titoli, introduzioni, privacy e cookie come sezioni) **senza** rimuovere le chiavi di riserva; ora privacy e cookie senza sezioni mostrano ancora il testo del codice, con l'avviso «Bozza» guidato dal flag (che nasce acceso)
+- [ ] Prompt 22 (offerta del momento): D3 = A del 21: una sezione normale della home da mostrare o nascondere; se il titolare dimentica di togliere le offerte scadute, riconsiderare la data di fine automatica (B)
+- [ ] Prompt 25: nella checklist, pagine senza titolo o descrizione per Google scritti, sezioni con «manca EN», privacy e cookie ancora in bozza, home senza foto principale, sezioni nascoste da tempo; ripristino dei testi dallo Storico (ora lo Storico registra i valori vecchi e nuovi di pagine e sezioni)
+- [ ] Prompt 28: provare `Admin > Pagine` con testi molto lunghi su telefono e la resa di 30 sezioni con foto sotto carico
 - [ ] **Prompt 26:** in «Stato del sistema» controllare GD con JPEG (e WebP), `fileinfo`, `memory_limit` e il massimo in megapixel, scrivibilità di `storage/media/` e `public/media/`, spazio usato (soglia 80%), cartelle di lavoro dimenticate, e che `storage/media/` non sia raggiungibile dal web
 - [ ] **Prompt 27:** il backup delle foto contiene i **master** (`storage/media/*.jpg`) e le righe di `media`; le varianti si rigenerano da «Rigenera le versioni»; provare il ripristino con una cartella `public/media/` vuota
 - [ ] **Prompt 28:** provare l'upload (limite 12 MB, 413, messaggio sopra `post_max_size`) e `public/media/.htaccess` (403 sugli script, `Options -ExecCGI`) su Apache con un `.htaccess` ridotto e con PHP-FPM; verificare che `AllowOverride Options` sia concesso
@@ -296,7 +301,7 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [ ] B11 Blocco/avviso su richieste scadute → **23**
 - [x] B12 Pagina 503 quando il DB non risponde → **18** — **chiuso nel prompt 18** (solo errori di connessione temporanei; vedi `DECISIONS`)
 - [x] B13 Cache su file delle impostazioni → **18** — **chiuso nel prompt 18** (`storage/cache/settings.php`, JSON dopo `<?php exit; ?>`)
-- [~] B14 Blocco ottimistico sui moduli admin → **18** (poi 20, 21, 23) — fatto in 18 (Impostazioni), 19 (Foto) e 20 (appartamenti e servizi); restano 21 e 23
+- [~] B14 Blocco ottimistico sui moduli admin → **18** (poi 20, 21, 23) — fatto in 18 (Impostazioni), 19 (Foto), 20 (appartamenti e servizi) e 21 (pagine e sezioni); resta il 23
 - [x] B15 Supporto LiteSpeed + `ignore_user_abort` → **15** — **chiuso nel prompt 15**
 - [x] B16 Whitelist di `APP_ENV` → **15** — **chiuso nel prompt 15**
 - [x] B17 Sanificazione delle eccezioni PDO nei log → **15** — **chiuso nel prompt 15**

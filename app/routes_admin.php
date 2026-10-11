@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\CalendarController;
 use App\Http\Controllers\Admin\EmailController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\RequestController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -51,6 +52,7 @@ return static function (Router $router, App $app): void {
     $settings = new SettingsController($app);
     $media = new MediaController($app);
     $amenities = new AmenityController($app);
+    $pages = new PageController($app);
 
     $router->get('/admin', [$home, 'dashboard']);
     $router->get('/admin/login', [$home, 'loginForm']);
@@ -104,6 +106,20 @@ return static function (Router $router, App $app): void {
     $router->post('/admin/servizi/{id}/giu', [$amenities, 'moveDown']);
     $router->get('/admin/servizi/{id}/elimina', [$amenities, 'deleteForm']); // confirmation page, writes nothing
     $router->post('/admin/servizi/{id}/elimina', [$amenities, 'delete']);
+
+    $router->get('/admin/pagine', [$pages, 'index']);
+    $router->get('/admin/pagine/{key}', [$pages, 'edit']);
+    $router->post('/admin/pagine/{key}', [$pages, 'update']);
+    $router->get('/admin/pagine/{key}/sezioni/nuova', [$pages, 'newSection']);
+    $router->post('/admin/pagine/{key}/sezioni', [$pages, 'createSection']);
+    $router->get('/admin/pagine/{key}/sezioni/{id}', [$pages, 'editSection']);
+    $router->post('/admin/pagine/{key}/sezioni/{id}', [$pages, 'updateSection']);
+    $router->post('/admin/pagine/{key}/sezioni/{id}/su', [$pages, 'moveUp']);
+    $router->post('/admin/pagine/{key}/sezioni/{id}/giu', [$pages, 'moveDown']);
+    $router->post('/admin/pagine/{key}/sezioni/{id}/mostra', [$pages, 'show']);
+    $router->post('/admin/pagine/{key}/sezioni/{id}/nascondi', [$pages, 'hide']);
+    $router->get('/admin/pagine/{key}/sezioni/{id}/elimina', [$pages, 'deleteForm']); // confirmation page, writes nothing
+    $router->post('/admin/pagine/{key}/sezioni/{id}/elimina', [$pages, 'deleteSection']);
 
     $router->get('/admin/foto', [$media, 'index']);
     $router->post('/admin/foto', [$media, 'upload']); // multipart; the only route with a larger body limit (public/index.php)

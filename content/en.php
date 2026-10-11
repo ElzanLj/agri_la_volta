@@ -31,6 +31,7 @@ return [
 
     // Information pages
     'page.pending' => 'The text of this page will be added by the owner.',
+    'page.preparing' => 'The text of this page is being prepared.',
     'farm.title' => 'The farm',
     'farm.description' => 'The agriturismo La Volta.',
     'around.title' => 'Around us',

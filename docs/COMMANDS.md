@@ -316,6 +316,14 @@ La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pag
 - **Sito pubblico:** galleria senza JavaScript (copertina `fetchpriority="high"`, le altre `lazy`, `width`/`height`), copertina nelle schede, descrizione breve, servizi attivi, piano e accessibilità (solo se indicati), tabella di confronto (da due appartamenti in su), `og:image` dalla copertina. Senza foto resta il segnaposto; una foto i cui file mancano non dà errore.
 - **Servizi in testo libero** (vecchio campo): usati solo se l'appartamento non ha servizi del catalogo; li migra il prompt 22.
 
+## Pagine e sezioni amministrabili (prompt 21)
+
+- **Migrazione `0012_pages`:** `pages` (le sette pagine fisse, inserite dalla migrazione), `page_translations`, `page_sections`, `page_section_translations`. Nessun testo né sezione inseriti; privacy e cookie nascono in **bozza**.
+- **Admin → Pagine:** elenco delle sette pagine; per ognuna titolo, introduzione, titolo e descrizione per Google in italiano e inglese (se lasci vuoto, il sito usa il testo di prima); per la home la **foto principale**; per privacy e cookie la spunta **Bozza**.
+- **Sezioni** (home, agriturismo, dintorni, privacy, cookie; fino a 30 per pagina): titolo, testo (riga vuota = nuovo paragrafo, righe con «- » = elenco), una foto dalla libreria, un link (testo + indirizzo `https://`), italiano e inglese; Su/Giù, Mostra/Nascondi, Elimina con conferma. Una sezione nascosta non compare mai sul sito; in inglese compare solo se è scritta anche in inglese.
+- **Sito pubblico:** a tabelle vuote le pagine sono identiche a prima. La foto principale e le foto delle sezioni hanno `width`/`height`; la prima immagine di una pagina ha `fetchpriority="high"`. Una foto usata da una pagina non si elimina dalla libreria.
+- **Per i test:** `tests/fixtures/pages_before_prompt21/` contiene il confronto con le pagine di prima (titolo, descrizione e contenuto di otto pagine).
+
 ## Verifiche eseguite in Fase 1
 
 ```bash

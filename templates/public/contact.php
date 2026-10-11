@@ -10,7 +10,10 @@ $whatsapp = $contacts->whatsappLink(WhatsApp::businessMessage(\App\Site\Locale::
 $phoneHref = $contacts->phoneHref();
 $mobileHref = $contacts->mobileHref();
 ?>
-<h1><?= e(t('contact.title')) ?></h1>
+<h1><?= e($pageTitle) ?></h1>
+<?php if ($page['intro'] !== ''): ?>
+<p class="lead"><?= e($page['intro']) ?></p>
+<?php endif; ?>
 <?php if ($contacts->isEmpty() && $externalLinks === []): ?>
 <p class="notice"><?= e(t('contact.pending')) ?></p>
 <?php else: ?>

@@ -155,7 +155,7 @@ Una migrazione **per fase**, sempre il prossimo numero libero (da `0008`): `0008
 ## 6. Pagine pubbliche quando il database non risponde (D13 = A)
 
 - **Cache** `storage/cache/settings.php`: un array PHP con i soli dati **pubblici** (recapiti, dati aziendali, link, avviso, orari del telefono). Nessun segreto, nessun dato personale, nessuna password. Si riscrive **a ogni salvataggio** delle impostazioni, in modo atomico (file temporaneo + `rename`); se la scrittura fallisce si cancella la cache vecchia e si registra l'evento (mai una cache obsoleta).
-- **Lettura**: cache → altrimenti database. Le pagine con sezioni leggono sempre il database.
+- **Lettura**: cache → altrimenti database. Le pagine con sezioni leggono sempre il database. **Dal prompt 21:** con il database spento la pagina Contatti risponde ancora (testi di `content/*.php` e recapiti dalla cache); agriturismo, dintorni, privacy e cookie rispondono con il 503.
 - **503**: se la connessione al database fallisce su una pagina pubblica, risposta **503** con `Retry-After`, `noindex`, italiano o inglese secondo il percorso, e i contatti letti dalla cache (se manca, solo il testo generico). L'admin mostra un errore chiaro. Il 503 non rivela host, utenti né messaggi del database.
 - La pagina 503 serve anche per la modalità manutenzione (prompt 26) e per le migrazioni in attesa (prompt 27).
 

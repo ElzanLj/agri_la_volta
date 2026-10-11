@@ -87,7 +87,8 @@ final class MediaService
         }
         $stmt = $this->db->prepare('SELECT a.name FROM apartment_photos p JOIN apartments a ON a.id = p.apartment_id WHERE p.media_id = ? ORDER BY a.sort_order, a.id');
         $stmt->execute([$id]);
-        return array_map(static fn (string $name): string => 'Appartamento ' . $name, $stmt->fetchAll(PDO::FETCH_COLUMN));
+        $usages = array_map(static fn (string $name): string => 'Appartamento ' . $name, $stmt->fetchAll(PDO::FETCH_COLUMN));
+        return [...$usages, ...(new PageAdminService($this->db))->mediaUsages($id)];
     }
 
     /** @return array{usedBytes: int, limitBytes: int, percent: int, warning: bool, full: bool, count: int} */

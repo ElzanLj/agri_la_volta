@@ -71,6 +71,11 @@ abstract class DatabaseTestCase extends TestCase
         // Apartment galleries and amenities (prompt 20): assignments first (they reference the media rows below), then the
         // catalogue back to the seed of migration 0011 (seven INACTIVE entries of the old site).
         $this->db->exec('DELETE FROM apartment_photos');
+        // Pages (prompt 21): sections and texts away, the seven pages back to the seed of migration 0012 (the draft notice ON for the
+        // two legal pages). They reference the media rows below with RESTRICT, so they go first.
+        $this->db->exec('DELETE FROM page_sections');
+        $this->db->exec('DELETE FROM page_translations');
+        $this->db->exec("UPDATE pages SET hero_media_id = NULL, row_version = 1, is_draft = (page_key IN ('privacy', 'cookies'))");
         $this->db->exec('DELETE FROM apartment_amenities');
         $this->db->exec('DELETE FROM amenities');
         $this->db->exec('ALTER TABLE amenities AUTO_INCREMENT = 1');

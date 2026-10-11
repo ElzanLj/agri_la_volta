@@ -31,6 +31,7 @@ return [
 
     // Pagine informative
     'page.pending' => 'I testi di questa pagina saranno inseriti a cura del titolare.',
+    'page.preparing' => 'Il testo di questa pagina è in preparazione.',
     'farm.title' => 'L’agriturismo',
     'farm.description' => 'L’agriturismo La Volta.',
     'around.title' => 'Dintorni',

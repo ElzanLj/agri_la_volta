@@ -8,16 +8,24 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\ApartmentRepository;
 use App\Site\ApartmentContent;
+use App\Site\PageContent;
 
 /** Informational pages: the content comes from content/<lang>.php and from the apartments table. */
 final class SiteController extends SitePage
 {
     public function home(Request $request, string $locale): Response
     {
+        $page = $this->pageContent('home', $locale);
+        $pageTitle = $page['title'] !== '' ? $page['title'] : 'Agriturismo La Volta';
         return $this->render('home', $locale, 'home', [
-            'title' => 'Agriturismo La Volta',
-            'description' => \App\Site\Text::get('home.description', $locale),
+            'title' => $page['meta_title'] !== '' ? $page['meta_title'] : $pageTitle,
+            'description' => $this->pageDescription($page, 'home.description', $locale),
+            'ogImage' => $page['hero'] === null ? null : ApartmentContent::coverPath(['photos' => [$page['hero']]]), // only with a usable photograph
             'apartments' => $this->listWithContent($locale),
+            'page' => $page,
+            'pageTitle' => $pageTitle,
+            'lead' => $page['intro'] !== '' ? $page['intro'] : \App\Site\Text::get('home.lead', $locale),
+            'crumbLabel' => $pageTitle,
         ]);
     }
 
@@ -48,10 +56,15 @@ final class SiteController extends SitePage
 
     public function apartments(Request $request, string $locale): Response
     {
+        $page = $this->pageContent('apartments', $locale);
+        $pageTitle = $page['title'] !== '' ? $page['title'] : \App\Site\Text::get('apartments.title', $locale);
         return $this->render('apartments', $locale, 'apartments', [
-            'title' => \App\Site\Text::get('apartments.title', $locale),
-            'description' => \App\Site\Text::get('apartments.description', $locale),
+            'title' => $page['meta_title'] !== '' ? $page['meta_title'] : $pageTitle,
+            'description' => $this->pageDescription($page, 'apartments.description', $locale),
             'apartments' => $this->listWithContent($locale),
+            'page' => $page,
+            'pageTitle' => $pageTitle,
+            'crumbLabel' => $pageTitle,
         ]);
     }
 
@@ -128,9 +141,52 @@ final class SiteController extends SitePage
 
     private function staticPage(string $template, string $key, string $locale): Response
     {
+        $page = $this->pageContent($key, $locale);
+        $pageTitle = $page['title'] !== '' ? $page['title'] : \App\Site\Text::get($key . '.title', $locale);
         return $this->render($template, $locale, $key, [
-            'title' => \App\Site\Text::get($key . '.title', $locale),
-            'description' => \App\Site\Text::get($key . '.description', $locale),
+            'title' => $page['meta_title'] !== '' ? $page['meta_title'] : $pageTitle,
+            'description' => $this->pageDescription($page, $key . '.description', $locale),
+            'page' => $page,
+            'pageTitle' => $pageTitle,
+            'crumbLabel' => $pageTitle,
         ]);
+    }
+
+    /**
+     * What the owner wrote for a page. While the database does not answer, the CONTACT page still opens with the texts of
+     * content/<lang>.php (its contacts come from the settings cache, and a phone number is what a visitor needs most during
+     * an outage); every other page lets the failure through and the visitor gets the short 503 page (a page that may hold the
+     * owner's sections must not be answered with a placeholder that search engines would keep).
+     *
+     * @return array<string, mixed>
+     */
+    private function pageContent(string $key, string $locale): array
+    {
+        try {
+            return (new PageContent($this->app->db()))->load($key, $locale);
+        } catch (\PDOException $e) {
+            if ($key === 'contact' && \App\Database\Connection::isUnavailable($e)) {
+                return PageContent::blank();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Description for search engines: the one written for them, else the start of the introduction, else the text of
+     * content/<lang>.php. Sections are NOT used (a hidden section must never reach the meta tags).
+     *
+     * @param array<string, mixed> $page
+     */
+    private function pageDescription(array $page, string $fallbackKey, string $locale): string
+    {
+        if ($page['meta_description'] !== '') {
+            return $page['meta_description'];
+        }
+        $intro = trim((string) preg_replace('/\s+/u', ' ', (string) $page['intro']));
+        if ($intro !== '') {
+            return mb_strlen($intro) > 155 ? rtrim(mb_substr($intro, 0, 154)) . '…' : $intro;
+        }
+        return \App\Site\Text::get($fallbackKey, $locale);
     }
 }

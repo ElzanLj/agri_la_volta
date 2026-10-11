@@ -22,6 +22,7 @@ final class Labels
         'booking_request' => 'Richiesta', 'booking' => 'Prenotazione', 'availability_block' => 'Blocco',
         'seasonal_rate' => 'Tariffa', 'pricing_rule' => 'Regola di prezzo', 'apartment' => 'Appartamento', 'admin' => 'Amministratore',
         'media' => 'Foto', 'amenity' => 'Servizio', 'site_settings' => 'Impostazioni',
+        'page' => 'Pagina', 'page_section' => 'Sezione di pagina',
     ];
 
     public const EMAIL_TYPES = [

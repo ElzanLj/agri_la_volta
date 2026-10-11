@@ -441,32 +441,32 @@ File: `prompts/21_PAGE_CONTENT.md`
 
 ### D1 — Foto per sezione [tecnica]
 
-- [ ] A. Al massimo una foto per sezione *(consigliata)*
+- [x] A. Al massimo una foto per sezione *(consigliata)*
 - [ ] B. Una piccola galleria per sezione
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D2 — Link esterno in una sezione (es. sito delle terme o di un castello) [titolare]
 
 - [ ] A. Nessun link
-- [ ] B. Un link facoltativo per sezione (testo + indirizzo `https://`) *(consigliata)*
+- [x] B. Un link facoltativo per sezione (testo + indirizzo `https://`) *(consigliata)*
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D3 — "Offerta del momento" in home [titolare]
 
-- [ ] A. Una sezione normale che il titolare mostra o nasconde *(consigliata)*
+- [x] A. Una sezione normale che il titolare mostra o nasconde *(consigliata)*
 - [ ] B. Sezione con data di fine visibilità automatica
 - [ ] C. Nessuna offerta
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ### D4 — Galleria (più foto insieme) [tecnica]
 
-- [ ] A. No per ora: più foto = più sezioni *(consigliata)*
+- [x] A. No per ora: più foto = più sezioni *(consigliata)*
 - [ ] B. Un secondo tipo di sezione "Galleria" (foto dalla libreria, ordinabili, senza slider)
 
-Note: 
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
 
 ## Prompt 22 — Migrazione dei contenuti, legacy e contenuti nuovi
 

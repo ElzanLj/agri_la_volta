@@ -107,6 +107,19 @@ Limiti noti: nessuna scansione antivirus (C39: overkill, la ricodifica neutraliz
 | Output | descrizione breve, piano, nomi dei servizi e `alt` con `e()` in tutte le pagine IT/EN, schede, tabella e JSON-LD | `ApartmentContentHttpTest::testTextsOfTheAdminAreEscaped…` |
 | Prestazioni (abuso) | due query per foto e servizi qualunque sia il numero di appartamenti; galleria al massimo 20 foto, servizi al massimo 30 | `ApartmentContentTest::testPhotosAndAmenities…` |
 
+## Pagine e sezioni amministrabili (prompt 21, 2026-10-11)
+
+| Controllo | Come funziona | Prova |
+|---|---|---|
+| IDOR sulle sezioni | modifica, Su/Giù, mostra/nascondi ed elimina richiedono la pagina **e** la sezione; una sezione di un'altra pagina → «non trovata», nulla cambia; chiavi e id non validi → 404 | `PageContentTest::testASectionOfAnotherPageIsNeverTouched`, `PageContentHttpTest::testChangingTheIdsInAnAddress…` |
+| Pagine fisse | le sette pagine le inserisce la migrazione; il database rifiuta una pagina diversa, una bozza fuori da privacy e cookie, una foto principale fuori dalla home, sezioni su contatti e appartamenti | `PageContentTest::testTheDatabaseRefusesRowsThatBreakTheRules` |
+| Link | solo `https://` con host, senza credenziali né spazi; si apre con `rel="noopener noreferrer"`; indirizzo e testo insieme | `PageContentTest::testInvalidSectionsAreRefused…`, `PageContentHttpTest::testEverySectionLinkIsHttpsAndOpensSafely` |
+| Sezioni nascoste | non vengono mai lette dalla resa pubblica: assenti da HTML, sitemap, descrizione, Open Graph e JSON-LD in IT ed EN | `PageContentTest::testHiddenSectionsAreNeverRead`, `PageContentHttpTest` (2 test) |
+| Output | HTML e `<script>` in ogni campo mostrati come testo in `<title>`, meta, Open Graph, JSON-LD, pagina e admin; JSON-LD sempre valido | `PageContentHttpTest::testMarkupInEveryFieldIsShownAsTextEverywhere` |
+| Accesso | admin autenticato (303/401) e CSRF su ogni POST (403); la conferma di eliminazione con GET non scrive | `PageContentHttpTest::testEveryPagesActionNeedsLoginAndAToken` |
+| Integrità | foto in uso non eliminabile (chiavi esterne `RESTRICT` e controllo con l'elenco), massimo 30 sezioni per pagina, blocco ottimistico su pagina e sezione | `PageContentTest`, `PageContentHttpTest` |
+| Prestazioni (abuso) | tre query per pagina qualunque sia il numero di sezioni; testo di 5000 caratteri senza spazi non rompe il layout | `PageContentTest::testReadingAPageCostsThreeQueries…` |
+
 ## Checklist minima
 
 - [x] **Query parametrizzate / SQL injection:** tutte le query con dati dell'utente usano `prepare`; le sole `exec`/`query` con testo variabile contengono costanti interne (verificato leggendo ogni occorrenza). 20 stringhe ostili (UNION, DROP, null byte, a capo, unicode, 5000 caratteri…) su ogni parametro pubblico: nessun errore 500, database invariato, tabelle intatte (`SecurityTest`); filtri admin già provati in Fase 3
