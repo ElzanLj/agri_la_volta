@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin La Volta – Calendario (bozza grafica)</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1d2a24;background:#f4f1ea}
+*{box-sizing:border-box}
+a{color:#7a3f08}a:hover{color:#5a2d05}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b5651d;outline-offset:2px}
+h1{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:600}
+h2{margin:0;font-size:20px}
+.nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#e6efe9;text-decoration:none;font-size:15px}
+.nav a:hover{background:#2d5240;color:#fff}
+.nav a[aria-current="page"]{background:#f4f1ea;color:#1f3a2e;font-weight:600}
+.nav .grp{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9dbbab;padding:0 14px 6px}
+.card{background:#fff;border:1px solid #e1dccf;border-radius:12px}
+.pad{padding:20px}
+.field{width:100%;min-height:44px;padding:0 12px;border:1px solid #8a948e;border-radius:8px;background:#fff;font:inherit;color:#1d2a24}
+textarea.field{padding:10px 12px;min-height:96px}
+.field.err{border-color:#a32020;border-width:2px}
+.lbl{font-size:14px;font-weight:600}
+.hint{font-size:13px;color:#55625b}
+.ex{font-size:13px;color:#3d4a43}
+.errmsg{font-size:14px;color:#7a1414;font-weight:600}
+.row{display:flex;flex-direction:column;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--m,240px),1fr));gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;border:1px solid #8a948e;background:#fff;color:#1d2a24}
+.btn.main{background:#9c540f;color:#fff;border:0}
+.btn.green{background:#1f3a2e;color:#fff;border:0}
+.btn.danger{background:#a32020;color:#fff;border:0}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;font-weight:600;color:#55625b;padding:10px 16px;border-bottom:1px solid #e1dccf;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.tbl td{padding:10px 16px;border-bottom:1px solid #efeade;vertical-align:middle}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.b-new{background:#fbe9d2;color:#7a3f08}.b-wait{background:#e3ebf7;color:#1e3f73}.b-ok{background:#dcefe2;color:#1b5232}.b-no{background:#f8dede;color:#7a1414}.b-off{background:#eceae6;color:#44504a}
+.alert{padding:14px 16px;border-radius:8px;font-weight:500}
+.a-err{background:#f8dede;color:#7a1414}.a-ok{background:#dcefe2;color:#143f27}.a-warn{background:#fbe9d2;color:#5a2d05}.a-info{background:#e3ebf7;color:#1e3f73}
+.why{background:#fff;border-left:4px solid #2d5240;padding:12px 16px;border-radius:0 8px 8px 0;color:#44504a}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #e1dccf}
+.tab{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px 8px 0 0;text-decoration:none;color:#1d2a24;font-weight:500;border:1px solid transparent}
+.tab[aria-current="page"]{background:#fff;border-color:#e1dccf;border-bottom-color:#fff;font-weight:600;color:#1f3a2e}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;z-index:9}
+.layout{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 248px;max-width:300px;background:#1f3a2e;padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+.main{flex:999 1 560px;min-width:0;padding:32px 40px;display:flex;flex-direction:column;gap:24px}
+.cal{border-collapse:collapse;font-size:13px;min-width:900px}
+.cal th,.cal td{border:1px solid #e1dccf;text-align:center;padding:0;min-width:34px;height:44px}
+.cal th.name{text-align:left;padding:0 12px;min-width:150px;background:#fff;position:sticky;left:0}
+.cal th{background:#faf8f3;font-weight:600;color:#55625b}
+.cal td a{display:flex;align-items:center;justify-content:center;height:44px;font-weight:700;text-decoration:none}
+.cal .p a{background:#dcefe2;color:#1b5232}.cal .p2 a{background:#e3ebf7;color:#1e3f73}.cal .b a{background:#e8e3d6;color:#44504a;background-image:repeating-linear-gradient(135deg,#e8e3d6 0 6px,#efeade 6px 12px)}
+@media (max-width:700px){.main{padding:20px 16px}h1{font-size:28px}.side{max-width:none;flex-basis:100%;padding:16px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="layout">
+<aside class="side"><div style="display:flex;flex-direction:column;gap:2px;padding:0 14px"><span style="font-family:Georgia,serif;font-size:24px;color:#fff">La Volta</span><span style="font-size:13px;color:#b9cfc2">Pannello di gestione</span></div><nav class="nav" aria-label="Menu principale" style="display:flex;flex-direction:column;gap:20px"><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Prenotazioni</span><a href="home.html">Home</a><a href="richieste.html">Richieste</a><a href="prenotazioni.html">Prenotazioni</a><a href="arrivi-ricerca.html">Arrivi e ricerca</a><a href="calendario.html" aria-current="page">Calendario</a></div><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Struttura</span><a href="appartamento.html">Appartamenti</a><a href="listino.html">Listino</a><a href="servizi-foto.html">Servizi e foto</a></div><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Contenuti</span><a href="pagine.html">Pagine</a></div><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Sistema</span><a href="impostazioni.html">Impostazioni</a><a href="email.html">Email</a><a href="storico-esporta.html">Storico ed esportazione</a><a href="stato-sistema.html">Stato del sistema</a></div></nav></aside>
+<main id="contenuto" class="main">
+<header style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div><h1>Calendario</h1><p style="margin:4px 0 0;color:#55625b">Occupazione mese per mese</p></div></header>
+<p class="why" style="margin:0"><strong>Bozza da approvare.</strong> Dati inventati. Le schermate corrispondono a pagine che esistono già nel gestionale.</p><p class="why" style="margin:0"><strong>A cosa serve:</strong> vedi a colpo d’occhio quali notti sono occupate. Ogni casella è la notte che inizia in quel giorno.</p><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><a href="#" class="btn">← Settembre</a><strong style="font-size:18px">Ottobre 2026</strong><a href="#" class="btn">Novembre →</a></div><section class="card" style="overflow:hidden"><div style="overflow-x:auto"><table class="cal"><caption style="position:absolute;left:-9999px">Occupazione di ottobre 2026</caption><thead><tr><th class="name" scope="col">Appartamento</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th><th scope="col">14</th><th scope="col">15</th><th scope="col">16</th><th scope="col">17</th><th scope="col">18</th><th scope="col">19</th><th scope="col">20</th><th scope="col">21</th><th scope="col">22</th><th scope="col">23</th><th scope="col">24</th><th scope="col">25</th><th scope="col">26</th><th scope="col">27</th><th scope="col">28</th><th scope="col">29</th><th scope="col">30</th><th scope="col">31</th></tr></thead><tbody><tr><th class="name" scope="row">Il Fienile</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="b"><a href="calendario.html#blocchi" aria-label="Blocco">B</a></td><td class="b"><a href="calendario.html#blocchi" aria-label="Blocco">B</a></td><td></td><td></td></tr><tr><th class="name" scope="row">La Colombaia</th><td></td><td></td><td class="p2"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p2"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p2"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th class="name" scope="row">La Vigna</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="b"><a href="calendario.html#blocchi" aria-label="Blocco">B</a></td><td class="b"><a href="calendario.html#blocchi" aria-label="Blocco">B</a></td><td class="b"><a href="calendario.html#blocchi" aria-label="Blocco">B</a></td><td class="b"><a href="calendario.html#blocchi" aria-label="Blocco">B</a></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="p"><a href="prenotazione-dettaglio.html" aria-label="Prenotazione">P</a></td></tr></tbody></table></div></section><div style="display:flex;flex-wrap:wrap;gap:16px;font-size:14px"><span><span class="badge b-ok">P</span> prenotato (sito)</span><span><span class="badge b-wait">P</span> prenotato (altro canale)</span><span><span class="badge b-off">B</span> bloccato</span><span class="hint">Vuoto = libero. Su telefono la tabella scorre da sinistra a destra, il nome dell’appartamento resta fermo.</span></div><section id="blocchi" class="card pad" style="display:flex;flex-direction:column;gap:16px"><h2>Blocchi di disponibilità</h2><p class="why" style="margin:0"><strong>A cosa serve:</strong> un blocco chiude alcune date di un appartamento (manutenzione, uso privato). Non si può creare su date già prenotate.</p><div class="grid" style="--m:180px;align-items:end"><div class="row"><label class="lbl" for="bp">Appartamento</label><select id="bp" class="field"><option selected>Scegli…</option><option>Il Fienile</option><option>La Colombaia</option><option>La Vigna</option></select></div><div class="row"><label class="lbl" for="bi">Dal</label><input id="bi" class="field" type="date" value=""></div><div class="row"><label class="lbl" for="bf">Al (escluso)</label><input id="bf" class="field" type="date" value=""></div><div class="row"><label class="lbl" for="bm">Motivo</label><input id="bm" class="field" type="text" value="" aria-describedby="bm-e"><span id="bm-e" class="ex"><strong>Esempio:</strong> Imbiancatura</span></div><a href="#" class="btn main">Aggiungi il blocco</a></div><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Appartamento</th><th>Dal</th><th>Al</th><th>Motivo</th><th><span style="position:absolute;left:-9999px">Azioni</span></th></tr></thead><tbody><tr><td>Il Fienile</td><td>28 ott</td><td>30 ott</td><td>Imbiancatura</td><td><a href="conferme.html#blocco" style="color:#a32020;font-weight:600">Elimina</a></td></tr><tr><td>La Vigna</td><td>9 ott</td><td>13 ott</td><td>Uso privato</td><td><a href="conferme.html#blocco" style="color:#a32020;font-weight:600">Elimina</a></td></tr></tbody></table></div></section>
+</main>
+</div>
+</body>
+</html>

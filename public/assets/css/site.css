@@ -146,22 +146,8 @@ a {
 }
 
 /* Irreversible actions (e.g. rejecting a request): a different colour from the main button. */
-.button-danger {
-    color: #fff;
-    background: var(--color-error);
-    border-color: var(--color-error);
-}
-
-.button-danger:hover {
-    background: #6b1717;
-}
 
 /* Keeps the destructive choice well away from the main action. */
-.decision-reject {
-    margin-top: 2.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-border);
-}
 
 .alert {
     padding: 0.75rem 1rem;
@@ -175,31 +161,6 @@ a {
 }
 
 /* Admin */
-
-.stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding: 0;
-}
-
-.stats div {
-    min-width: 12rem;
-    padding: 1rem;
-    background: #fff;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-}
-
-.stats dt {
-    color: var(--color-muted);
-}
-
-.stats dd {
-    margin: 0;
-    font-size: 2rem;
-    font-weight: 700;
-}
 
 @media (prefers-reduced-motion: reduce) {
     *,
@@ -225,20 +186,6 @@ a {
     border: 0;
 }
 
-.admin-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin: 0.5rem auto 0;
-    padding: 0;
-    list-style: none;
-}
-
-.admin-nav a {
-    display: inline-block;
-    padding: 0.25rem 0;
-}
-
 .table-wrap {
     overflow-x: auto;
     margin-bottom: 1rem;
@@ -260,18 +207,6 @@ td {
 
 thead th {
     background: #f1ede2;
-}
-
-.filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    align-items: flex-end;
-    margin-bottom: 1rem;
-}
-
-.filters .field {
-    margin-bottom: 0;
 }
 
 select,
@@ -306,20 +241,6 @@ textarea {
     border: 1px solid currentColor;
 }
 
-.badge {
-    display: inline-block;
-    padding: 0.1rem 0.5rem;
-    border-radius: 999px;
-    border: 1px solid currentColor;
-    font-size: 0.875rem;
-    background: #fff;
-}
-
-.badge-pending { color: #7a4b00; }
-.badge-confirmed { color: #1f4d12; }
-.badge-rejected,
-.badge-cancelled { color: #8a1f1f; }
-
 .details {
     display: grid;
     grid-template-columns: max-content 1fr;
@@ -332,51 +253,6 @@ textarea {
 
 .details dd {
     margin: 0;
-}
-
-.actions,
-.row-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    align-items: center;
-}
-
-.row-actions form,
-.actions form {
-    margin: 0;
-}
-
-.calendar td,
-.calendar th {
-    text-align: center;
-    padding: 0.2rem 0.3rem;
-    min-width: 1.8rem;
-}
-
-.calendar th[scope="row"] {
-    text-align: left;
-    white-space: nowrap;
-}
-
-.cell-booking { background: #cfe3c0; }
-.cell-block { background: #e3d3b8; }
-
-.calendar a {
-    display: block;
-    color: var(--color-text);
-    font-weight: 700;
-    text-decoration: none;
-}
-
-pre {
-    white-space: pre-wrap;
-    word-break: break-word;
-    max-width: 40rem;
-}
-
-.pagination {
-    color: var(--color-muted);
 }
 
 a.button {
@@ -446,63 +322,6 @@ a.button {
 }
 
 /* Photo library (Admin > Foto) */
-.media-list {
-    display: grid;
-    gap: 1rem;
-    margin: 0 0 1rem;
-    padding: 0;
-    list-style: none;
-}
-
-.media-list li {
-    display: grid;
-    grid-template-columns: minmax(8rem, 12rem) 1fr;
-    gap: 0.75rem 1rem;
-    padding: 0.75rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-}
-
-.media-thumb {
-    max-width: 24rem;
-}
-
-.media-photo,
-.media-thumb img {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    border-radius: 4px;
-}
-
-progress {
-    width: 100%;
-    max-width: 20rem;
-    height: 1rem;
-    vertical-align: middle;
-}
-
-.tag {
-    display: inline-block;
-    padding: 0 0.4rem;
-    color: var(--color-muted);
-    border: 1px solid var(--color-muted);
-    border-radius: 3px;
-    font-size: 0.85rem;
-}
-
-.button-small {
-    min-height: 2rem;
-    padding: 0.25rem 0.75rem;
-    font-size: 0.9rem;
-}
-
-@media (max-width: 36rem) {
-    .media-list li {
-        grid-template-columns: 1fr;
-    }
-}
 
 /* Site-wide notice (Admin > Impostazioni): a plain line above the header, not a pop-up */
 .site-notice {
@@ -812,24 +631,3 @@ picture.photo img {
     margin-bottom: 1rem;
 }
 
-.admin td,
-.admin .section-list li {
-    overflow-wrap: anywhere;
-}
-
-.section-list {
-    list-style: none;
-    padding: 0;
-}
-
-.section-list li {
-    border: 1px solid var(--color-border);
-    border-radius: 0.5rem;
-    padding: 0.75rem 1rem;
-    margin-bottom: 0.75rem;
-}
-
-.section-list .is-hidden {
-    opacity: 0.75;
-    border-style: dashed;
-}

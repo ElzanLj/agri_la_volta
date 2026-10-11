@@ -528,7 +528,10 @@ final class PageContentHttpTest extends PublicSiteTestCase
         }
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/site.css');
         self::assertMatchesRegularExpression('/\.page-section,\s*\.lead\s*\{\s*overflow-wrap:\s*anywhere;/', $css);
-        self::assertMatchesRegularExpression('/\.admin td,\s*\.admin \.section-list li\s*\{\s*overflow-wrap:\s*anywhere;/', $css);
+        // The admin rules moved to admin.css in prompt 22b (same guarantee: a very long word never widens the table or the list).
+        $adminCss = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/admin.css');
+        self::assertMatchesRegularExpression('/\ntd\s*\{\s*overflow-wrap:\s*anywhere;/', $adminCss);
+        self::assertMatchesRegularExpression('/\.section-list li\s*\{[^}]*overflow-wrap:\s*anywhere;/', $adminCss);
 
         $client = $this->loggedInClient();
         self::assertSame(200, $client->get('/admin/pagine/around')->status);

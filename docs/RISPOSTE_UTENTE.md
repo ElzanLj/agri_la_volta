@@ -1065,3 +1065,25 @@ Note:
 - [ ] B. Si segna NOT RUN
 
 Note: 
+
+## Prompt 22b — Identità visiva dell'area di amministrazione
+
+File: `prompts/22b_ADMIN_VISUAL_IDENTITY.md`
+
+### D1 — Direzione dello stile [titolare]
+
+- [ ] A. Tenere l'aspetto attuale (condiviso col sito) e rifinire
+- [x] B. Stile dedicato, come nelle bozze di `docs/mockup-admin-grafica/` *(consigliata)*
+- [ ] C. Stile molto personalizzato, con illustrazioni e identità forte
+
+Note: risposta data in chat il 2026-10-11 (opzione consigliata scelta nella domanda dell'agente).
+
+### D2–D6 — Scelte tecniche [tecnica]
+
+- [x] D2 A: barra laterale (blocco in alto su telefono, solo HTML e CSS) *(consigliata)*
+- [x] D3 A: righe comode; schede su telefono predisposte nello stile, adottate dal prompt 25 *(consigliata)*
+- [x] D4 A: caratteri di sistema, al massimo dieci simboli SVG, nessuna libreria *(consigliata)*
+- [x] D5 A: un solo tema *(consigliata)*
+- [x] D6 A: bozze già fornite come punto di partenza; si disegnano solo le schermate mancanti e si attende l'approvazione *(consigliata)*
+
+Note: risposta data in chat il 2026-10-11 («Sì, consigliate»).

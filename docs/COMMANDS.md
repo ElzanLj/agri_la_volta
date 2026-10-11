@@ -316,6 +316,31 @@ La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pag
 - **Sito pubblico:** galleria senza JavaScript (copertina `fetchpriority="high"`, le altre `lazy`, `width`/`height`), copertina nelle schede, descrizione breve, servizi attivi, piano e accessibilità (solo se indicati), tabella di confronto (da due appartamenti in su), `og:image` dalla copertina. Senza foto resta il segnaposto; una foto i cui file mancano non dà errore.
 - **Servizi in testo libero** (vecchio campo): usati solo se l'appartamento non ha servizi del catalogo; la migrazione nel catalogo non è stata fatta dal prompt 22 (nessun dato da migrare): vedi `TODO`.
 
+## Componenti dell'admin (prompt 22b)
+
+Foglio di stile: `public/assets/css/admin.css`, caricato **solo** da `templates/admin/layout.php`. **Regola per ogni nuova schermata (prompt 23–27):** usare questi componenti e le variabili `--a-*`; niente colori, niente `style=""`, niente `<script>` nei template (un test lo controlla). Se manca un componente, aggiungerlo a `admin.css` e a questo elenco.
+
+| Componente | Come si scrive |
+|---|---|
+| Struttura | il layout mette menu e `<main>`; il modello scrive solo il contenuto: un `<h1>` e poi blocchi |
+| Intestazione con azione | `<div class="a-page-head"><h1>Titolo</h1><a class="button" href="…">Azione principale</a></div>` |
+| Pulsanti | principale `class="button"` (ocra, **uno per schermata**); secondario `button button-secondary`; distruttivo `button button-danger`, in una zona separata (`<div class="decision-reject">`) e mai accanto al principale; piccolo `button-small` |
+| Avvisi | `<p class="alert alert-error" role="alert">`, `<p class="alert alert-ok" role="status">`, `<p class="notice">` (attenzione), `<p class="alert a-info">` (informazione) |
+| A cosa serve | `<p class="a-why"><strong>A cosa serve:</strong> una frase semplice.</p>` in cima alla pagina o alla scheda |
+| Modulo | `<div class="field"><label for="x">Nome</label><input id="x" …><p class="hint" id="hint-x">Aiuto</p><p class="a-example" id="ex-x"><strong>Esempio:</strong> …</p><p class="field-error" id="err-x">Errore</p></div>`, con `aria-describedby` che elenca aiuto, esempio ed errore, e `aria-invalid="true"` sul campo sbagliato (bordo rosso). Casella: `field field-check`. Righe affiancate: `field-row` |
+| Schede (tab) | `<ul class="a-tabs"><li><a href="?scheda=dati" aria-current="page">Dati</a></li><li><a href="?scheda=foto">Foto</a></li></ul>`: sono **link**, la corrente ha `aria-current="page"`, nessun JavaScript |
+| Riquadro | `<section class="a-card">…</section>`; più riquadri affiancati: `<div class="a-grid">…</div>` |
+| Tabella | `<div class="table-wrap"><table><caption class="visually-hidden">…</caption><thead>…</thead><tbody>…</tbody></table></div>`. Su telefono: `<table class="a-cards">` con `data-label="Colonna"` su ogni `<td>` (lo adotta il prompt 25) |
+| Etichette di stato | `<span class="badge badge-confirmed">` (anche `badge-pending`/`badge-new` ocra, `badge-waiting`/`badge-sending` blu, `badge-rejected`/`badge-cancelled`/`badge-failed` rosso, `badge-skipped` grigio); il testo dice sempre lo stato, il colore non basta |
+| Barra dei filtri | `<form method="get" class="filters">` con `field` e un `button` |
+| Impaginazione | `<p class="pagination">…</p>` (vedi `_pagination.php`) |
+| Elenco di dettaglio | `<dl class="details"><dt>Nome</dt><dd>Valore</dd>…</dl>` |
+| Riquadri del cruscotto | `<dl class="stats"><div><dt>Etichetta</dt><dd>5</dd></div>…</dl>` |
+| Stato vuoto | `<p class="a-empty">Nessuna prenotazione. <a href="…">Aggiungine una</a>.</p>` |
+| Calendario e foto | `table.calendar` con `td.cell-booking` / `td.cell-block`; `ul.media-list`; `ul.section-list` (`li.is-hidden` per le nascoste) |
+| Testo nascosto per gli screen reader | `visually-hidden` |
+
+**Variabili:** colori `--a-bg`, `--a-surface`, `--a-text`, `--a-muted`, `--a-ochre`, `--a-forest`, `--a-danger`, `--a-*-bg`/`--a-*-fg` (stati); scala `--a-fs-*`, spazi `--a-space-1…4`, raggi `--a-radius`, `--a-radius-lg`, bersaglio `--a-target` (2,75 rem = 44 px). Una nuova coppia di colori entra in `:root` **e** in `tests/Unit/AdminStyleTest::pairs()`.
 ## Importazione dei contenuti e vecchio indirizzo (prompt 22)
 
 - **Migrazione `0013_content_import`:** inserisce i testi di `content/*.php` (titoli, descrizioni, introduzione della home, privacy e cookie come sezioni visibili) e le sezioni nascoste «[DA VERIFICARE]» (vecchio sito) e «[DA SCRIVERE]» (da compilare). Solo `INSERT`: non cambia né cancella nulla di ciò che esiste già; una pagina che ha già sezioni non ne riceve. **È l'ultima migrazione che scrive contenuti.**

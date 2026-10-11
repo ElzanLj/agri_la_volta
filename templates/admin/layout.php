@@ -1,6 +1,8 @@
 <?php
 /**
  * Admin layout: never indexed, not linked from the public navigation. No JavaScript.
+ * Styled by public/assets/css/admin.css ONLY (the public stylesheet is not loaded here). Signed in: side menu + page;
+ * not signed in (login, session errors): a single centred card.
  *
  * @var string $content
  * @var string $title
@@ -26,6 +28,11 @@ $nav = [
     '/admin/export' => 'Export',
     '/admin/account' => 'Account',
 ];
+// The entry of the page being shown (an exact match for Home, the section for the others).
+$requestPath = rtrim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/');
+$isCurrent = static fn (string $path): bool => $path === '/admin'
+    ? $requestPath === rtrim(url($path), '/')
+    : $requestPath === url($path) || str_starts_with($requestPath, url($path) . '/');
 ?>
 <!doctype html>
 <html lang="it">
@@ -34,35 +41,44 @@ $nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= e($title ?? 'Amministrazione') ?> · La Volta</title>
-    <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/admin.css')) ?>">
 </head>
+<?php if ($loggedIn): ?>
 <body class="admin">
     <a class="skip-link" href="#main">Salta al contenuto</a>
-    <header class="site-header">
-        <div class="container header-row">
-            <span class="brand">La Volta · Amministrazione</span>
-<?php if ($loggedIn): ?>
+    <div class="a-shell">
+        <aside class="a-side">
+            <div class="a-brand"><strong>La Volta</strong><span>Amministrazione</span></div>
+            <nav class="a-nav" aria-label="Amministrazione">
+                <ul>
+<?php foreach ($nav as $path => $label): ?>
+                    <li><a href="<?= e(url($path)) ?>"<?= $isCurrent($path) ? ' aria-current="page"' : '' ?>><?= e($label) ?></a></li>
+<?php endforeach; ?>
+                </ul>
+            </nav>
             <form method="post" action="<?= e(url('/admin/logout')) ?>">
                 <?= csrf_field() ?>
                 <button type="submit" class="button button-secondary">Esci</button>
             </form>
-<?php endif; ?>
-        </div>
-<?php if ($loggedIn): ?>
-        <nav class="admin-nav" aria-label="Amministrazione">
-            <ul class="container">
-<?php foreach ($nav as $path => $label): ?>
-                <li><a href="<?= e(url($path)) ?>"><?= e($label) ?></a></li>
+        </aside>
+        <main id="main" class="a-main" tabindex="-1">
+<?php foreach ($flash as $message): ?>
+            <p class="alert <?= $message['type'] === 'error' ? 'alert-error' : 'alert-ok' ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($message['message']) ?></p>
 <?php endforeach; ?>
-            </ul>
-        </nav>
-<?php endif; ?>
-    </header>
-    <main id="main" class="container" tabindex="-1">
+<?= $content ?>
+        </main>
+    </div>
+</body>
+<?php else: ?>
+<body class="admin a-login">
+    <a class="skip-link" href="#main">Salta al contenuto</a>
+    <main id="main" class="a-login-card" tabindex="-1">
+        <div class="a-brand"><strong>La Volta</strong><span>Amministrazione</span></div>
 <?php foreach ($flash as $message): ?>
         <p class="alert <?= $message['type'] === 'error' ? 'alert-error' : 'alert-ok' ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($message['message']) ?></p>
 <?php endforeach; ?>
 <?= $content ?>
     </main>
 </body>
+<?php endif; ?>
 </html>

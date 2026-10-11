@@ -26,3 +26,20 @@ Apri i file con un browser (nessun server): partire da `home.html`.
 - **Voci che dipendono da risposte del titolare** (se la risposta è «no», la scheda si toglie): calendario iCal, statistiche, anonimizzazione dall'admin, email di pre-arrivo.
 - Le **schede** (tab) sono pulsanti con un piccolo script solo per la bozza. Nel prodotto vero sono link (`?scheda=…`) o sezioni, **senza JavaScript**.
 - I caratteri sono quelli di sistema (serif per i titoli, sans per il testo): nessun font esterno.
+
+## Bozze aggiunte dal prompt 22b (da approvare)
+
+Schermate che esistono già nel gestionale e non avevano una bozza. Stesso stile, dati inventati, nessuno script. **Da approvare dall'utente prima di scrivere il codice.**
+
+| File | Mostra |
+|---|---|
+| `accesso.html` | accesso (normale, password errata, troppi tentativi) e «Conferma la tua password» |
+| `prenotazioni.html` | elenco prenotazioni con filtri, impaginazione e stato vuoto |
+| `prenotazione-nuova.html` | nuova prenotazione manuale, con errori accanto ai campi e avviso di date occupate |
+| `prenotazione-dettaglio.html` | dettaglio di una prenotazione e azioni |
+| `calendario.html` | calendario del mese (P = prenotato, B = bloccato) e blocchi di disponibilità |
+| `conferme.html` | pagine di conferma distruttiva: rifiuta richiesta, cancella prenotazione, elimina blocco, sezione, foto in uso |
+| `storico-esporta.html` | storico delle modifiche ed esportazione CSV |
+| `telefono-prenotazioni.html` | le schermate nuove a 360 px: schede al posto della tabella, accesso, calendario, conferma |
+
+Non esistono (e non sono state disegnate) una «modifica» di una prenotazione già inserita e un iCal: il gestionale non li ha.

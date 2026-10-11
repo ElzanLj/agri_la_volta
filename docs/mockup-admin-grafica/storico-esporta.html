@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin La Volta – Storico ed esportazione (bozza grafica)</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1d2a24;background:#f4f1ea}
+*{box-sizing:border-box}
+a{color:#7a3f08}a:hover{color:#5a2d05}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #b5651d;outline-offset:2px}
+h1{margin:0;font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:600}
+h2{margin:0;font-size:20px}
+.nav a{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:#e6efe9;text-decoration:none;font-size:15px}
+.nav a:hover{background:#2d5240;color:#fff}
+.nav a[aria-current="page"]{background:#f4f1ea;color:#1f3a2e;font-weight:600}
+.nav .grp{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9dbbab;padding:0 14px 6px}
+.card{background:#fff;border:1px solid #e1dccf;border-radius:12px}
+.pad{padding:20px}
+.field{width:100%;min-height:44px;padding:0 12px;border:1px solid #8a948e;border-radius:8px;background:#fff;font:inherit;color:#1d2a24}
+textarea.field{padding:10px 12px;min-height:96px}
+.field.err{border-color:#a32020;border-width:2px}
+.lbl{font-size:14px;font-weight:600}
+.hint{font-size:13px;color:#55625b}
+.ex{font-size:13px;color:#3d4a43}
+.errmsg{font-size:14px;color:#7a1414;font-weight:600}
+.row{display:flex;flex-direction:column;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--m,240px),1fr));gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;border:1px solid #8a948e;background:#fff;color:#1d2a24}
+.btn.main{background:#9c540f;color:#fff;border:0}
+.btn.green{background:#1f3a2e;color:#fff;border:0}
+.btn.danger{background:#a32020;color:#fff;border:0}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;font-size:13px;font-weight:600;color:#55625b;padding:10px 16px;border-bottom:1px solid #e1dccf;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.tbl td{padding:10px 16px;border-bottom:1px solid #efeade;vertical-align:middle}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.b-new{background:#fbe9d2;color:#7a3f08}.b-wait{background:#e3ebf7;color:#1e3f73}.b-ok{background:#dcefe2;color:#1b5232}.b-no{background:#f8dede;color:#7a1414}.b-off{background:#eceae6;color:#44504a}
+.alert{padding:14px 16px;border-radius:8px;font-weight:500}
+.a-err{background:#f8dede;color:#7a1414}.a-ok{background:#dcefe2;color:#143f27}.a-warn{background:#fbe9d2;color:#5a2d05}.a-info{background:#e3ebf7;color:#1e3f73}
+.why{background:#fff;border-left:4px solid #2d5240;padding:12px 16px;border-radius:0 8px 8px 0;color:#44504a}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #e1dccf}
+.tab{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px 8px 0 0;text-decoration:none;color:#1d2a24;font-weight:500;border:1px solid transparent}
+.tab[aria-current="page"]{background:#fff;border-color:#e1dccf;border-bottom-color:#fff;font-weight:600;color:#1f3a2e}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;z-index:9}
+.layout{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 248px;max-width:300px;background:#1f3a2e;padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+.main{flex:999 1 560px;min-width:0;padding:32px 40px;display:flex;flex-direction:column;gap:24px}
+.cal{border-collapse:collapse;font-size:13px;min-width:900px}
+.cal th,.cal td{border:1px solid #e1dccf;text-align:center;padding:0;min-width:34px;height:44px}
+.cal th.name{text-align:left;padding:0 12px;min-width:150px;background:#fff;position:sticky;left:0}
+.cal th{background:#faf8f3;font-weight:600;color:#55625b}
+.cal td a{display:flex;align-items:center;justify-content:center;height:44px;font-weight:700;text-decoration:none}
+.cal .p a{background:#dcefe2;color:#1b5232}.cal .p2 a{background:#e3ebf7;color:#1e3f73}.cal .b a{background:#e8e3d6;color:#44504a;background-image:repeating-linear-gradient(135deg,#e8e3d6 0 6px,#efeade 6px 12px)}
+@media (max-width:700px){.main{padding:20px 16px}h1{font-size:28px}.side{max-width:none;flex-basis:100%;padding:16px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="layout">
+<aside class="side"><div style="display:flex;flex-direction:column;gap:2px;padding:0 14px"><span style="font-family:Georgia,serif;font-size:24px;color:#fff">La Volta</span><span style="font-size:13px;color:#b9cfc2">Pannello di gestione</span></div><nav class="nav" aria-label="Menu principale" style="display:flex;flex-direction:column;gap:20px"><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Prenotazioni</span><a href="home.html">Home</a><a href="richieste.html">Richieste</a><a href="prenotazioni.html">Prenotazioni</a><a href="arrivi-ricerca.html">Arrivi e ricerca</a><a href="calendario.html">Calendario</a></div><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Struttura</span><a href="appartamento.html">Appartamenti</a><a href="listino.html">Listino</a><a href="servizi-foto.html">Servizi e foto</a></div><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Contenuti</span><a href="pagine.html">Pagine</a></div><div style="display:flex;flex-direction:column;gap:2px"><span class="grp">Sistema</span><a href="impostazioni.html">Impostazioni</a><a href="email.html">Email</a><a href="storico-esporta.html" aria-current="page">Storico ed esportazione</a><a href="stato-sistema.html">Stato del sistema</a></div></nav></aside>
+<main id="contenuto" class="main">
+<header style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div><h1>Storico ed esportazione</h1><p style="margin:4px 0 0;color:#55625b">Cosa è cambiato, e come portarne una copia fuori</p></div></header>
+<p class="why" style="margin:0"><strong>Bozza da approvare.</strong> Dati inventati. Le schermate corrispondono a pagine che esistono già nel gestionale.</p><section class="card" style="overflow:hidden"><div style="padding:16px 16px 4px"><h2>Storico delle modifiche</h2><p class="why" style="margin:8px 0 0"><strong>A cosa serve:</strong> chi ha cambiato che cosa e quando. Non contiene password né dati personali degli ospiti.</p></div><form style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end;padding:16px"><div class="row"><label class="lbl" for="ae">Oggetto</label><select id="ae" class="field"><option selected>Tutti</option><option>Prenotazione</option><option>Richiesta</option><option>Pagina</option><option>Impostazioni</option><option>Listino</option></select></div><div class="row"><label class="lbl" for="ad">Dal</label><input id="ad" class="field" type="date" value=""></div><div class="row"><label class="lbl" for="af">Al</label><input id="af" class="field" type="date" value=""></div><div style="display:flex;gap:8px"><a href="#" class="btn green">Filtra</a><a href="#" class="btn">Azzera</a></div></form><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Quando</th><th>Chi</th><th>Oggetto</th><th>Azione</th><th>Riepilogo</th></tr></thead><tbody><tr><td>9 ott 10:42</td><td>titolare</td><td>Pagina</td><td>Modificata</td><td>Pagina Dintorni: titolo</td></tr><tr><td>9 ott 10:15</td><td>titolare</td><td>Prenotazione</td><td>Cancellata</td><td>Prenotazione n. 38</td></tr><tr><td>8 ott 18:02</td><td>titolare</td><td>Impostazioni</td><td>Modificate</td><td>Contatti: telefono</td></tr></tbody></table></div></section><section class="card pad" style="display:flex;flex-direction:column;gap:14px;max-width:720px"><h2>Esporta in CSV</h2><p class="why" style="margin:0"><strong>A cosa serve:</strong> scarica un elenco da aprire in Excel o conservare. Contiene dati personali degli ospiti: tienilo al sicuro.</p><div class="alert a-warn">Il file contiene nomi, email e telefoni. Lo scarico viene registrato nello Storico.</div><div class="grid" style="--m:200px;align-items:end"><div class="row"><label class="lbl" for="xe">Che cosa esportare</label><select id="xe" class="field"><option selected>Prenotazioni</option><option>Richieste</option></select></div><div class="row"><label class="lbl" for="xs">Periodo</label><select id="xs" class="field"><option selected>Ultimi 12 mesi</option><option>Quest’anno</option><option>Tutto</option></select></div></div><div><a href="#" class="btn green">Scarica il CSV</a></div></section>
+</main>
+</div>
+</body>
+</html>

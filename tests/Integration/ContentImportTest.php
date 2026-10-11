@@ -353,6 +353,12 @@ final class ContentImportTest extends DatabaseTestCase
         self::assertStringContainsString('LAST MIGRATION ALLOWED TO WRITE CONTENT', $sql);
         self::assertStringContainsString("INSERT IGNORE INTO schema_migrations (version) VALUES ('0013_content_import');", $sql);
         self::assertDoesNotMatchRegularExpression('/\b(UPDATE|DELETE|DROP|TRUNCATE|ALTER)\b/i', preg_replace("/'(?:[^']|'')*'/", "''", (string) preg_replace('/^--.*$/m', '', $sql)), 'it only inserts');
-        self::assertStringNotContainsString("\r", $sql);
+        // No literal line break inside a text: a checkout with CRLF (Windows) must not be able to change one. Breaks are CHAR(10).
+        foreach (\App\Database\Migrator::splitStatements($sql) as $statement) {
+            preg_match_all("/'(?:[^']|'')*'/", $statement, $texts);
+            foreach ($texts[0] as $text) {
+                self::assertDoesNotMatchRegularExpression('/[\r\n]/', $text, 'a text in the file contains a real line break');
+            }
+        }
     }
 }

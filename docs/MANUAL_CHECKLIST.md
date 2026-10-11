@@ -59,6 +59,15 @@ Usa Tab / Maiusc+Tab / Invio / Spazio / frecce. Ripeti almeno su Chrome o Edge *
 | 5.2 | Finestra stretta e finestra larga: layout ordinato | | |
 | 5.3 | Stampa o anteprima di stampa del riepilogo: leggibile | | |
 
+## 5b. Aspetto dell'admin (prompt 22b) — prove visive, NOT RUN finché non eseguite
+
+- [ ] Su un **telefono reale** (o una finestra stretta di 360 px): il menu in alto va a capo e si raggiunge ogni voce; nessuno scorrimento orizzontale della pagina (le tabelle scorrono dentro il loro riquadro); i moduli sono leggibili; i pulsanti si toccano senza sbagliare.
+- [ ] Zoom al 200% su desktop: nessun elemento tagliato o sovrapposto.
+- [ ] Solo tastiera (Tab, Maiusc+Tab): ogni link, pulsante e campo mostra un contorno ben visibile, anche sul menu verde; il primo Tab porta a «Salta al contenuto».
+- [ ] Confronto con le bozze approvate di `docs/mockup-admin-grafica/`: cruscotto, richieste, prenotazioni, listino, impostazioni, accesso. Stessa gerarchia e stessi colori.
+- [ ] Il pulsante distruttivo (per esempio «Rifiuta») è rosso e **lontano** da quello principale.
+- [ ] Il sito pubblico ha lo stesso aspetto di prima.
+- [ ] Con un lettore di schermo (se disponibile): la voce di menu corrente è annunciata come pagina corrente.
 ## 6. Italiano e inglese (SPEC §20)
 
 | # | Controllo | Esito | Note |
