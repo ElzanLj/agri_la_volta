@@ -307,6 +307,15 @@ La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pag
 - **Per i test:** `MediaPaths::override(storage, public)` e le variabili `MEDIA_STORAGE_PATH` / `MEDIA_PUBLIC_PATH` spostano le cartelle (i test non toccano le foto vere). Fixture generate al volo da `tests/Support/ImageFixtures.php` (nessun file binario nel repository).
 - **Prima di un rilascio:** eliminare le foto di prova (credito «LEGACY – NON PUBBLICARE»), controllare che `public/media/` e `storage/media/` siano vuote o contengano solo foto verificate, e provare con un vero `.htaccess` ridotto (prompt 28).
 
+## Foto, servizi e dettagli degli appartamenti (prompt 20)
+
+- **Migrazione `0011_apartment_content`:** `apartment_photos`, `amenities`, `apartment_amenities`; `apartments.floor`, `step_free`, `row_version`; `apartment_translations.short_description`. Il catalogo parte con 7 servizi **non attivi** (vecchio sito) e nessuna assegnazione.
+- **Admin → Appartamenti → Modifica:** sezione **Foto** (aggiungi dalla libreria, Su/Giù/Togli, la prima è la copertina, massimo 20), **Servizi** (caselle del catalogo, massimo 30), piano e «accessibile senza scale» (non indicato / sì / no), descrizione breve IT/EN (160 caratteri). Le foto si caricano da **Admin → Foto**.
+- **Admin → Servizi:** catalogo con nome italiano (unico) e inglese, attivo o no, ordine Su/Giù, modifica, eliminazione (solo se non assegnato). Un servizio compare sul sito **solo se è attivo e assegnato**.
+- **Avviso sulle conseguenze:** salvando un appartamento che viene disattivato, che spegne le richieste online o la cui capienza scende sotto un gruppo già in lista, la pagina elenca le richieste in attesa e le prenotazioni future toccate e chiede «Ho capito, salva comunque». Non cambia nulla di ciò che esiste.
+- **Sito pubblico:** galleria senza JavaScript (copertina `fetchpriority="high"`, le altre `lazy`, `width`/`height`), copertina nelle schede, descrizione breve, servizi attivi, piano e accessibilità (solo se indicati), tabella di confronto (da due appartamenti in su), `og:image` dalla copertina. Senza foto resta il segnaposto; una foto i cui file mancano non dà errore.
+- **Servizi in testo libero** (vecchio campo): usati solo se l'appartamento non ha servizi del catalogo; li migra il prompt 22.
+
 ## Verifiche eseguite in Fase 1
 
 ```bash

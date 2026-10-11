@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\App;
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\AmenityController;
 use App\Http\Controllers\Admin\ApartmentController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\BlockController;
@@ -49,6 +50,7 @@ return static function (Router $router, App $app): void {
     $account = new AccountController($app);
     $settings = new SettingsController($app);
     $media = new MediaController($app);
+    $amenities = new AmenityController($app);
 
     $router->get('/admin', [$home, 'dashboard']);
     $router->get('/admin/login', [$home, 'loginForm']);
@@ -89,6 +91,19 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/appartamenti', [$apartments, 'index']);
     $router->get('/admin/appartamenti/{id}', [$apartments, 'edit']);
     $router->post('/admin/appartamenti/{id}', [$apartments, 'update']);
+    $router->post('/admin/appartamenti/{id}/foto', [$apartments, 'addPhoto']);
+    $router->post('/admin/appartamenti/{id}/foto/{entry}/su', [$apartments, 'movePhotoUp']);
+    $router->post('/admin/appartamenti/{id}/foto/{entry}/giu', [$apartments, 'movePhotoDown']);
+    $router->post('/admin/appartamenti/{id}/foto/{entry}/togli', [$apartments, 'removePhoto']);
+
+    $router->get('/admin/servizi', [$amenities, 'index']);
+    $router->post('/admin/servizi', [$amenities, 'create']);
+    $router->get('/admin/servizi/{id}', [$amenities, 'edit']);
+    $router->post('/admin/servizi/{id}', [$amenities, 'update']);
+    $router->post('/admin/servizi/{id}/su', [$amenities, 'moveUp']);
+    $router->post('/admin/servizi/{id}/giu', [$amenities, 'moveDown']);
+    $router->get('/admin/servizi/{id}/elimina', [$amenities, 'deleteForm']); // confirmation page, writes nothing
+    $router->post('/admin/servizi/{id}/elimina', [$amenities, 'delete']);
 
     $router->get('/admin/foto', [$media, 'index']);
     $router->post('/admin/foto', [$media, 'upload']); // multipart; the only route with a larger body limit (public/index.php)

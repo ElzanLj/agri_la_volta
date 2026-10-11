@@ -29,7 +29,7 @@ final class ArchitectureGuardTest extends TestCase
         '/^\(int\) \$[a-zA-Z_]+\[\'[a-z_]+\'\]$/', '/^nl2br\(e\(/',
         // closures defined in the same template; each one escapes what it prints
         // ($field in admin/settings/index.php escapes label, value, hint and error; its last argument is a literal attribute string)
-        '/^\$(input|area|form|field)\(/',
+        '/^\$(input|area|form|field|cell)\(/',
         // literal choices between fixed strings
         '/^\(int\) \$r\[\'[a-z_]+\'\] === 1 \? \'[^\'<>&"]*\' : \'[^\'<>&"]*\'$/',
         '/^old\(\$values, \'[a-z_]+\'(, \'[a-z]+\')?\) === \'[^\'<>&"]*\' \? \' (checked|selected)\' : \'\'$/',

@@ -18,14 +18,16 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [x] 17 — account admin senza SSH (ramo `fase-17-admin-account`; **nel working tree, non committato**)
 - [x] 18 — impostazioni del sito (ramo `fase-18-site-settings`; D1–D9 «consigliate» dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato né unito a `main`**)
 - [x] 19 — libreria foto (ramo `fase-19-media-library`, partito dal ramo 18; D1–D7 «consigliate» e consenso Docker dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato**)
-- [ ] 20 — foto, servizi e dettagli degli appartamenti (**prossimo passo**) · 21–30 · 31 (ex 14) · 32 (dopo un deploy autorizzato)
+- [x] 20 — foto, servizi e dettagli degli appartamenti (ramo `fase-20-apartment-content`, partito da `main` dopo l'unione delle fasi 18 e 19; D1–D6 «consigliate» dell'utente il 2026-10-10; vedi `TEST_REPORT`; **l'utente deve ancora eseguire il suo «Prova tu»**; **nel working tree, non committato né unito a `main`**)
+- [ ] 21 — pagine amministrabili (**prossimo passo**) · 22–30 · 31 (ex 14) · 32 (dopo un deploy autorizzato)
 
 ### Promemoria per le fasi 17–27 (dal design del prompt 16)
 
 - [x] **Prompt 19, prima di iniziare (fatto il 2026-10-10):** chiedere il consenso a modificare l'immagine Docker di sviluppo (`gd` con jpeg/webp, `exif`, `zip`, limiti di upload) e **riconfermare** che la copia delle foto è un master senza metadati e non il file originale (SPEC §23; `MISSING_DATA`)
 - [ ] **Prompt 26, prima di iniziare:** se si sceglie la password SMTP nel database (opzioni B o C) scrivere in `AGENTS.md` l'eccezione a "SMTP tramite variabili d'ambiente", con il consenso dell'utente (finding A13)
 - [x] Prompt 18 e 19: `.gitignore` per `/storage/cache/*` **fatto nel 18**, e per `/storage/media/*` e `/public/media/*` **fatto nel 19** (con `.gitkeep` e `.htaccess` di negazione; vedi sotto la nota originale). Nota originale: `.gitignore` per `/storage/cache/*` **fatto nel 18** (con `.gitkeep`; la cartella eredita il `.htaccess` di negazione di `storage/`); restano da fare nel **19**: `/storage/media/*` e `/public/media/*` (con `.gitkeep`) e un `.htaccess` di negazione nelle cartelle nuove di `storage/`
-- [ ] **Prompt 20 e 21 (usano la libreria foto del 19):** collegare le foto con tabelle `apartment_photos` / `pages.hero_media_id` / `page_sections.media_id` con `ON DELETE RESTRICT` e riempire `MediaService::usages()` (oggi restituisce un elenco vuoto: la prova «foto in uso non eliminabile» usa il parametro `usageLookup`); mostrare le foto con `ImageSet::pictureFromMedia($media, $locale, $eager, $class, $sizes)`; `og:image` solo con una foto che ha la dichiarazione di provenienza; copertina = prima foto; ricordare che la descrizione inglese manca → si usa l'italiana
+- [x] **Prompt 20 (fatto):** foto negli appartamenti (`apartment_photos` con `ON DELETE RESTRICT`, `MediaService::usages()` legge le gallerie), `ImageSet::pictureFromMedia`, `og:image` dalla copertina, descrizione inglese mancante → italiana
+- [ ] **Prompt 21 (usa la libreria foto):** aggiungere `pages.hero_media_id` e `page_sections.media_id` con `ON DELETE RESTRICT`, estendere `MediaService::usages()` con la ricerca nelle pagine e nelle sezioni (parametro `usageLookup` solo per i test), `og:image` della home dalla foto principale; mostrare con `ImageSet::pictureFromMedia($media, $locale, $eager, $class, $sizes)`; la prima immagine di ogni pagina `eager`
 - [ ] **Prompt 26:** in «Stato del sistema» controllare GD con JPEG (e WebP), `fileinfo`, `memory_limit` e il massimo in megapixel, scrivibilità di `storage/media/` e `public/media/`, spazio usato (soglia 80%), cartelle di lavoro dimenticate, e che `storage/media/` non sia raggiungibile dal web
 - [ ] **Prompt 27:** il backup delle foto contiene i **master** (`storage/media/*.jpg`) e le righe di `media`; le varianti si rigenerano da «Rigenera le versioni»; provare il ripristino con una cartella `public/media/` vuota
 - [ ] **Prompt 28:** provare l'upload (limite 12 MB, 413, messaggio sopra `post_max_size`) e `public/media/.htaccess` (403 sugli script, `Options -ExecCGI`) su Apache con un `.htaccess` ridotto e con PHP-FPM; verificare che `AllowOverride Options` sia concesso
@@ -34,6 +36,9 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [ ] Prompt 18 (dopo il lancio): quando i recapiti sono compilati in Impostazioni, valutare di togliere la riserva `.env` (`PUBLIC_*`, `WHATSAPP_NUMBER`): decisione D4 = A, riserva transitoria
 - [ ] Prompt 20, 21, 23: usare il blocco ottimistico del 18 (`RowVersion::update`, `row_version_field`, `StaleVersionException` → 409; vedi `COMMANDS`, «Impostazioni del sito»)
 - [ ] Prompt 24 e 26: applicare `ReauthGuard` anche a «Impostazioni»? **Non fatto nel 18** (non richiesto: recapiti falsi da una sessione rubata sono il caso C5 del threat model, coperto da Storico con valori vecchi e nuovi); da riconsiderare nel 24
+- [ ] **Prompt 22 (migrazione dei contenuti):** il vecchio testo libero dei servizi (`apartment_translations.amenities`) è ancora letto come ripiego se l'appartamento non ha servizi del catalogo: migrarlo nel catalogo (con conferma del titolare) e poi togliere campo, ripiego e `Amenities` (`ApartmentAdminService::validate`, form admin, `apartment.php`, `SiteController`); le etichette inglesi dei 7 servizi del catalogo sono provvisorie
+- [ ] Prompt 25 (in aggiunta): nella checklist, appartamenti senza foto, senza descrizione breve, con servizi assegnati tutti non attivi, voci «manca EN» (foto, servizi), piano e «accessibile senza scale» non indicati; la pagina Appartamenti mostra già «senza foto»
+- [ ] Prompt 23: il minimo di persone dell'appartamento si aggiunge al modulo (ora c'è il controllo bambini ≤ capienza) e entra nell'elenco delle conseguenze (`ApartmentAdminService::affected`)
 - [ ] Prompt 25: dashboard e checklist per i campi delle impostazioni (telefoni, email, indirizzo, WhatsApp, ragione sociale, P.IVA, orari comuni) e «avviso attivo da più di 60 giorni» (T9); l'indicatore «manca EN» per orari del telefono, regole comuni e avviso
 - [ ] Prompt 26: la pagina 503 serve anche alla manutenzione; controllare in «Stato del sistema» che `storage/cache/` sia scrivibile e non raggiungibile dal web (C3)
 - [ ] Prompt 28: provare `Retry-After` e la pagina 503 su Apache con `.htaccess` ridotto; il test sul contratto dei campi (ogni campo dei moduli admin ha la sua riga) include ora le Impostazioni
@@ -262,7 +267,7 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [x] A3 "Rifiuta richiesta" senza conferma, invia subito l'email → **15** — **chiuso nel prompt 15**
 - [ ] A4 Regole di prezzo "per tutti" e specifica si sommano senza avviso → **23**
 - [ ] A5 Conferma possibile con arrivo già passato → **23**
-- [ ] A6 Disattivare un appartamento con prenotazioni future senza avviso → **20**
+- [x] A6 Disattivare un appartamento con prenotazioni future senza avviso → **20** — **chiuso nel prompt 20** (elenco e conferma)
 - [~] A7 `.htaccess` unica barriera davanti a `.env`, sessioni, log → **15**, 26, 28, 32 — fatto in 15: `.htaccess` di negazione; restano 26, 28, 32
 - [ ] A8 `LimitRequestBody` può dare 500 con `AllowOverride` ridotto → **28**, 31
 - [x] A9 Nessun redirect all'host canonico (moduli in 403 su `www`) → **15** — **chiuso nel prompt 15**
@@ -287,11 +292,11 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [ ] B7 Avviso sulle regole di prezzo che si sommano → **23**
 - [ ] B8 Listino dei prossimi 12 mesi in dashboard → **25**
 - [x] B9 Redirect all'host canonico → **15** — **chiuso nel prompt 15**
-- [ ] B10 Avvisi quando una modifica tocca prenotazioni esistenti → **20**, 23
+- [~] B10 Avvisi quando una modifica tocca prenotazioni esistenti → **20**, 23 — fatto in 20 per l'appartamento (disattivazione, richieste online, capienza); resta il 23 (listino e regole)
 - [ ] B11 Blocco/avviso su richieste scadute → **23**
 - [x] B12 Pagina 503 quando il DB non risponde → **18** — **chiuso nel prompt 18** (solo errori di connessione temporanei; vedi `DECISIONS`)
 - [x] B13 Cache su file delle impostazioni → **18** — **chiuso nel prompt 18** (`storage/cache/settings.php`, JSON dopo `<?php exit; ?>`)
-- [~] B14 Blocco ottimistico sui moduli admin → **18** (poi 20, 21, 23) — fatto in 18: helper `RowVersion` e modulo Impostazioni; restano 20, 21, 23
+- [~] B14 Blocco ottimistico sui moduli admin → **18** (poi 20, 21, 23) — fatto in 18 (Impostazioni), 19 (Foto) e 20 (appartamenti e servizi); restano 21 e 23
 - [x] B15 Supporto LiteSpeed + `ignore_user_abort` → **15** — **chiuso nel prompt 15**
 - [x] B16 Whitelist di `APP_ENV` → **15** — **chiuso nel prompt 15**
 - [x] B17 Sanificazione delle eccezioni PDO nei log → **15** — **chiuso nel prompt 15**

@@ -16,10 +16,25 @@ $checkOut = $time($apartment['check_out_until']) ?? $shared->time('default_check
 $rules = ($apartment['rules'] ?? '') !== '' ? (string) $apartment['rules'] : $shared->houseRules(\App\Site\Locale::current());
 ?>
 <h1><?= e($name) ?></h1>
+<?php $photos = $apartment['photos'] ?? []; ?>
+<?php if ($photos === []): ?>
 <?= View::capture('public/_photo', ['label' => $name, 'class' => 'photo-wide']) ?>
+<?php else: ?>
+<section aria-labelledby="apt-gallery" class="gallery-section">
+    <h2 id="apt-gallery" class="visually-hidden"><?= e(t('gallery.title')) ?></h2>
+    <ul class="gallery">
+<?php foreach ($photos as $i => $photo): ?>
+        <li<?= $i === 0 ? ' class="gallery-cover"' : '' ?>><?= View::capture('public/_photo', ['label' => $name, 'media' => $photo, 'eager' => $i === 0, 'class' => 'gallery-photo', 'sizes' => $i === 0 ? '(min-width: 48rem) 44rem, 100vw' : '(min-width: 48rem) 22rem, 50vw']) ?></li>
+<?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
 <?= View::capture('public/_facts', ['apartment' => $apartment]) ?>
 
-<?php $amenities = \App\Site\Amenities::lines($apartment['amenities'] ?? null); ?>
+<?php
+// The amenities assigned from the catalogue; an apartment that has none keeps showing the old free-text list, if any.
+$amenities = ($apartment['amenity_names'] ?? []) !== [] ? $apartment['amenity_names'] : \App\Site\Amenities::lines($apartment['amenities'] ?? null);
+?>
 <?php if ($amenities !== []): ?>
 <section aria-labelledby="apt-amenities">
     <h2 id="apt-amenities"><?= e(t('apartment.amenities')) ?></h2>

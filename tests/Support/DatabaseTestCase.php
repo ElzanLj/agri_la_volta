@@ -18,6 +18,12 @@ abstract class DatabaseTestCase extends TestCase
     /** Fixed "today" for the public-request date rules. */
     protected const TODAY = '2027-01-10';
 
+    /** The catalogue that migration 0011 inserts (inactive): [Italian, English]. */
+    protected const SEEDED_AMENITIES = [
+        ['Piscina', 'Swimming pool'], ['Posto auto', 'Parking'], ['Terrazzo o portico', 'Terrace or porch'], ['Televisione', 'TV'],
+        ['Barbecue', 'Barbecue'], ['Animali ammessi', 'Pets allowed'], ['Ricarica auto elettriche', 'Electric car charging'],
+    ];
+
     protected PDO $db;
     protected BookingService $service;
 
@@ -62,6 +68,15 @@ abstract class DatabaseTestCase extends TestCase
         foreach (['email_outbox', 'audit_log', 'bookings', 'booking_requests', 'availability_blocks', 'seasonal_rates', 'pricing_rules', 'rate_limit_hits'] as $table) {
             $this->db->exec("DELETE FROM {$table}");
         }
+        // Apartment galleries and amenities (prompt 20): assignments first (they reference the media rows below), then the
+        // catalogue back to the seed of migration 0011 (seven INACTIVE entries of the old site).
+        $this->db->exec('DELETE FROM apartment_photos');
+        $this->db->exec('DELETE FROM apartment_amenities');
+        $this->db->exec('DELETE FROM amenities');
+        $this->db->exec('ALTER TABLE amenities AUTO_INCREMENT = 1');
+        foreach (self::SEEDED_AMENITIES as $i => [$nameIt, $nameEn]) {
+            $this->db->prepare('INSERT INTO amenities (name_it, name_en, is_active, sort_order) VALUES (?, ?, 0, ?)')->execute([$nameIt, $nameEn, ($i + 1) * 10]);
+        }
         // Photo library: the files of every row, the scratch folders, then the rows.
         foreach ($this->db->query('SELECT file_key, variant_widths, has_webp FROM media')->fetchAll() as $row) {
             foreach (\App\Service\MediaService::variantFiles($row) as $file) {
@@ -90,7 +105,7 @@ abstract class DatabaseTestCase extends TestCase
             "UPDATE apartments SET name = CONCAT(UPPER(LEFT(slug, 1)), SUBSTRING(slug, 2)), is_active = 1, accepts_online_requests = 1,
                     management_mode = 'direct', managing_agency = NULL, max_guests = NULL, max_children = NULL, max_pets = NULL,
                     bedrooms = NULL, beds = NULL, check_in_from = NULL, check_in_until = NULL, check_out_until = NULL,
-                    indicative_price_cents = NULL, sort_order = FIELD(slug, 'margherita', 'girasole', 'rosa', 'mimosa', 'ciclamino', 'viola')"
+                    indicative_price_cents = NULL, floor = NULL, step_free = NULL, row_version = 1, sort_order = FIELD(slug, 'margherita', 'girasole', 'rosa', 'mimosa', 'ciclamino', 'viola')"
         );
     }
 

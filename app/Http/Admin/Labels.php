@@ -21,6 +21,7 @@ final class Labels
     public const ENTITIES = [
         'booking_request' => 'Richiesta', 'booking' => 'Prenotazione', 'availability_block' => 'Blocco',
         'seasonal_rate' => 'Tariffa', 'pricing_rule' => 'Regola di prezzo', 'apartment' => 'Appartamento', 'admin' => 'Amministratore',
+        'media' => 'Foto', 'amenity' => 'Servizio', 'site_settings' => 'Impostazioni',
     ];
 
     public const EMAIL_TYPES = [

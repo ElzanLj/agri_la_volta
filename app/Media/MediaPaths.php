@@ -60,6 +60,22 @@ final class MediaPaths
         return self::variantDir($key) . '/' . $key . '-' . $width . '.' . $extension;
     }
 
+    /**
+     * True when the files a page needs for this photograph exist (the largest JPEG variant): a photograph whose files were
+     * deleted by hand must not break the page, which shows the placeholder instead.
+     *
+     * @param array<string, mixed> $media a media row
+     */
+    public static function hasFiles(array $media): bool
+    {
+        $key = (string) ($media['file_key'] ?? '');
+        $widths = array_filter(array_map('intval', explode(',', (string) ($media['variant_widths'] ?? ''))));
+        if (!self::isKey($key) || $widths === []) {
+            return false;
+        }
+        return is_file(self::variant($key, (int) max($widths), 'jpg'));
+    }
+
     public static function scratchRoot(): string
     {
         return self::storageRoot() . '/tmp';

@@ -95,6 +95,18 @@ La superficie di attacco più grande della roadmap: un file scelto dall'utente v
 
 Limiti noti: nessuna scansione antivirus (C39: overkill, la ricodifica neutralizza i file poliglotti); non provato su un hosting reale né con PHP-FPM; `Options -ExecCGI` richiede che l'hosting consenta `AllowOverride Options` (come già fa `public/.htaccess` con `Options -Indexes`).
 
+## Foto, servizi e dettagli degli appartamenti (prompt 20, 2026-10-10)
+
+| Controllo | Come funziona | Prova |
+|---|---|---|
+| IDOR sulla galleria | spostare, togliere o aggiungere una foto richiede l'appartamento **e** la voce; una voce di un altro appartamento → «non trovata», nulla cambia; id non validi → 404 | `ApartmentContentTest::testNothingCanBeDoneWithTheGalleryOfAnotherApartment`, `ApartmentContentHttpTest::testChangingTheIdsInAForm…` |
+| Integrità | chiavi esterne: foto in galleria non eliminabile (`RESTRICT`), servizio assegnato non eliminabile (`RESTRICT`), `CHECK` su `step_free`; il database rifiuta foto o servizi inesistenti | `ApartmentContentTest` (3 test sul database) |
+| Conseguenze di una modifica | disattivare, spegnere le richieste online o abbassare la capienza con richieste o prenotazioni future → rifiuto finché non c'è conferma; nulla di esistente viene modificato (`CHECKSUM TABLE` prima e dopo) | `ApartmentContentTest`, `ApartmentContentHttpTest` |
+| Blocco ottimistico | `row_version` su appartamenti e servizi; modulo senza versione rifiutato (409) | `ApartmentContentHttpTest` |
+| Accesso | solo admin autenticato (303/401), CSRF su ogni POST (403), conferma di eliminazione con GET che non scrive | `ApartmentContentHttpTest::testNewAdminActionsNeedLoginAndAToken` |
+| Output | descrizione breve, piano, nomi dei servizi e `alt` con `e()` in tutte le pagine IT/EN, schede, tabella e JSON-LD | `ApartmentContentHttpTest::testTextsOfTheAdminAreEscaped…` |
+| Prestazioni (abuso) | due query per foto e servizi qualunque sia il numero di appartamenti; galleria al massimo 20 foto, servizi al massimo 30 | `ApartmentContentTest::testPhotosAndAmenities…` |
+
 ## Checklist minima
 
 - [x] **Query parametrizzate / SQL injection:** tutte le query con dati dell'utente usano `prepare`; le sole `exec`/`query` con testo variabile contengono costanti interne (verificato leggendo ogni occorrenza). 20 stringhe ostili (UNION, DROP, null byte, a capo, unicode, 5000 caratteri…) su ogni parametro pubblico: nessun errore 500, database invariato, tabelle intatte (`SecurityTest`); filtri admin già provati in Fase 3

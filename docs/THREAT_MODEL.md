@@ -30,6 +30,17 @@ Realizzazione (prompt 19, 2026-10-10): U1–U9 sono coperti come descritto, con 
 | U13 | Orientamento EXIF malformato (offset fuori dai dati, blocco troncato) che manda in errore il lettore | C | `ExifOrientation` legge i byte con ogni offset controllato; qualunque anomalia vale «nessuna rotazione» | 19 |
 | U14 | Estensione maiuscola (`.PHP`) o doppia (`x.php.jpg`) per aggirare il blocco dei file di script | B | `FilesMatch (?i)`; i nomi li scrive solo l'applicazione; prova su Apache con cinque varianti | 19 |
 
+Aggiunti dal prompt 20 (galleria e servizi degli appartamenti):
+
+| # | Attacco | Impatto | Controllo | Fase |
+|---|---|---|---|---|
+| U15 | **IDOR:** cambiare nell'indirizzo l'id dell'appartamento o della voce di galleria per spostare o togliere le foto di un altro appartamento | B | Ogni azione nomina l'appartamento **e** la voce; una voce di un altro appartamento è «non trovata» e non cambia nulla; id non numerici o inesistenti → 404 | 20 |
+| U16 | Eliminare dalla libreria una foto che una galleria usa (pagine senza immagine) | B, D | `ON DELETE RESTRICT` su `apartment_photos.media_id` e controllo `MediaService::usages()` con l'elenco degli appartamenti | 20 |
+| U17 | Eliminare un servizio assegnato (appartamenti che perdono dati in silenzio) | D | `ON DELETE RESTRICT`, pagina di conferma, messaggio con i nomi degli appartamenti | 20 |
+| T10 | Disattivare un appartamento, spegnere le richieste online o abbassare la capienza per errore mentre ci sono richieste o prenotazioni future | D | Il servizio rifiuta finché l'admin non conferma l'elenco delle richieste e prenotazioni toccate (dentro la transazione, con l'appartamento bloccato); nulla di ciò che esiste viene modificato; la conferma è nello Storico | 20 |
+| T11 | Id di servizi inventati nel modulo (`0`, `-1`, `1e3`, liste annidate) o più di 30 servizi per riempire la tabella | C | Ogni id è un intero positivo che deve esistere; massimo 30; elenco assente = nessuna modifica | 20 |
+| T12 | Descrizione breve, piano o nomi dei servizi con HTML che arrivano in schede, tabella di confronto, JSON-LD e attributi `alt` | B | Tutto con `e()`; nel JSON-LD solo campi tipizzati; prove con payload nelle pagine IT ed EN | 20 |
+
 ## 2. Testi e link amministrabili — prompt 18, 20, 21
 
 | # | Attacco | Impatto | Controllo | Fase |

@@ -74,14 +74,20 @@ final class MediaService
     }
 
     /**
-     * Where a photograph is used. Empty for now: apartment galleries and page sections arrive in the next prompts,
-     * which add their lookups here (and foreign keys with ON DELETE RESTRICT).
+     * Where a photograph is used, in words: today the galleries of the apartments (prompt 20); the sections of the pages
+     * (prompt 21) add their lookup here. The tables that use a photograph also reference it with ON DELETE RESTRICT, so the
+     * database refuses to delete a photograph in use even if this check were skipped.
      *
      * @return list<string> human readable places, e.g. "Appartamento Rosa"
      */
     public function usages(int $id): array
     {
-        return $this->usageLookup === null ? [] : array_values(($this->usageLookup)($id));
+        if ($this->usageLookup !== null) {
+            return array_values(($this->usageLookup)($id));
+        }
+        $stmt = $this->db->prepare('SELECT a.name FROM apartment_photos p JOIN apartments a ON a.id = p.apartment_id WHERE p.media_id = ? ORDER BY a.sort_order, a.id');
+        $stmt->execute([$id]);
+        return array_map(static fn (string $name): string => 'Appartamento ' . $name, $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     /** @return array{usedBytes: int, limitBytes: int, percent: int, warning: bool, full: bool, count: int} */

@@ -16,6 +16,12 @@ if ($apartment['bedrooms'] !== null) {
 if ($apartment['beds'] !== null) {
     $facts[] = t((int) $apartment['beds'] === 1 ? 'fact.bed' : 'fact.beds', ['n' => (string) (int) $apartment['beds']]);
 }
+if ((string) ($apartment['floor'] ?? '') !== '') {
+    $facts[] = t('fact.floor', ['floor' => (string) $apartment['floor']]);
+}
+if ($apartment['step_free'] !== null) {
+    $facts[] = t((int) $apartment['step_free'] === 1 ? 'fact.step_free' : 'fact.not_step_free');
+}
 if ($apartment['indicative_price_cents'] !== null) {
     $facts[] = t('fact.price_from', ['price' => Money::format((int) $apartment['indicative_price_cents'], \App\Site\Locale::current())]);
 }

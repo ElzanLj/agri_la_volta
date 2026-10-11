@@ -43,6 +43,7 @@ final class PublicAdditionsTest extends PublicSiteTestCase
             'name' => 'Rosa', 'is_active' => '1', 'accepts_online_requests' => '1', 'management_mode' => 'direct', 'sort_order' => '3',
             'amenities_it' => "Piscina\nPosto auto\n<b>Barbecue</b>", 'amenities_en' => "Pool\nParking",
             '_csrf' => $admin->get('/admin/appartamenti/' . $id)->csrfToken(),
+            '_version' => (string) $this->scalar('SELECT row_version FROM apartments WHERE id = ?', [$id]),
         ];
         $response = $admin->post('/admin/appartamenti/' . $id, $fields);
         self::assertSame(303, $response->status);
@@ -79,6 +80,7 @@ final class PublicAdditionsTest extends PublicSiteTestCase
         $response = $admin->post('/admin/appartamenti/' . $id, [
             'name' => 'Rosa', 'is_active' => '1', 'accepts_online_requests' => '1', 'management_mode' => 'direct', 'sort_order' => '3',
             'amenities_it' => $long, '_csrf' => $admin->get('/admin/appartamenti/' . $id)->csrfToken(),
+            '_version' => (string) $this->scalar('SELECT row_version FROM apartments WHERE id = ?', [$id]),
         ]);
 
         self::assertSame(422, $response->status);

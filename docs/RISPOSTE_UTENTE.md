@@ -394,46 +394,46 @@ File: `prompts/20_APARTMENT_PHOTOS_SERVICES.md`
 ### D1 — Catalogo servizi del legacy [titolare]
 
 - [ ] A. Partire da un catalogo vuoto
-- [ ] B. Proporre il catalogo legacy (etichette IT/EN) inserito come non attivo, da confermare voce per voce *(consigliata)*
+- [x] B. Proporre il catalogo legacy (etichette IT/EN) inserito come non attivo, da confermare voce per voce *(consigliata)*
 - [ ] C. Inserirlo attivo
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D6 del prompt 20 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D2 — Icone per i servizi [tecnica]
 
-- [ ] A. Solo testo *(consigliata)*
+- [x] A. Solo testo *(consigliata)*
 - [ ] B. Piccole icone SVG disegnate nel progetto
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D6 del prompt 20 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D3 — Piano e accessibilità [titolare]
 
-- [ ] A. Due campi: "piano" e "accessibile senza scale" sì/no *(consigliata)*
+- [x] A. Due campi: "piano" e "accessibile senza scale" sì/no *(consigliata)*
 - [ ] B. Testo libero nelle regole della casa
 - [ ] C. Niente
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D6 del prompt 20 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D4 — Descrizione breve per le schede [titolare]
 
-- [ ] A. Sì, un campo IT/EN facoltativo (massimo ~160 caratteri) *(consigliata)*
+- [x] A. Sì, un campo IT/EN facoltativo (massimo ~160 caratteri) *(consigliata)*
 - [ ] B. No, le schede mostrano solo i dati numerici
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D6 del prompt 20 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D5 — Tabella di confronto nella pagina "Appartamenti" [tecnica]
 
-- [ ] A. Sì, generata dai dati: persone, camere, letti, animali, piano, servizi principali, prezzo da *(consigliata)*
+- [x] A. Sì, generata dai dati: persone, camere, letti, animali, piano, servizi principali, prezzo da *(consigliata)*
 - [ ] B. No
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D6 del prompt 20 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ### D6 — Eliminare un servizio assegnato a degli appartamenti [tecnica]
 
-- [ ] A. Bloccata, con l'elenco degli appartamenti che lo usano *(consigliata)*
+- [x] A. Bloccata, con l'elenco degli appartamenti che lo usano *(consigliata)*
 - [ ] B. Permessa, rimuove anche le assegnazioni
 
-Note: 
+Note: Risposta in chat il 2026-10-10: «consigliate» per tutte le domande D1–D6 del prompt 20 (scelta «Sì, consigliate per tutte» alla domanda dell'agente).
 
 ## Prompt 21 — Pagine amministrabili
 

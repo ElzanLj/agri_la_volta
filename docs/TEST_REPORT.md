@@ -98,6 +98,37 @@ Limiti noti:
 - Nessun vincolo di esclusione a livello DB (MariaDB/MySQL non li supportano): l'invariante regge perché ogni scrittura passa da `BookingService`. Scritture dirette via SQL possono violarla.
 - Il pricing è solo l'interfaccia `PriceQuoter` (implementazione nulla): `quoted_total_cents` resta NULL fino alla Fase 2B.
 
+## Prompt 20 — foto, servizi e dettagli degli appartamenti (2026-10-10)
+
+Ramo `fase-20-apartment-content` (partito da `main`, che contiene le fasi 18 e 19), PHP 8.2.34 con GD/exif/zip, MariaDB 10.11. Comandi nel container come `www-data`.
+
+**Baseline prima delle modifiche:** vale l'ultima suite completa del prompt 19 (**1255 test, PASS**) su codice identico (`main` = `72bacc0`).
+
+**Dopo le modifiche:**
+
+| Comando | Esito |
+|---|---|
+| `composer test` (unit, integration, http, concurrency) | **1342 test, 13936 asserzioni, PASS** (12 min 34 s). Per suite: unit 501, integration 514, http 313, concurrency 14 |
+| `composer test -- --order-by=random`, seme `1791632796` | **1342 test, 1 FAIL**: `Http\AdminMailTest::testRejectingInEnglishSendsAnEnglishMessage` → «Il server SMTP non ha risposto entro 2 secondi» (il server SMTP finto del test, a fine di una corsa di 13 minuti). **Intermittente e non legato alla fase**: l'intera classe `AdminMailTest` passa 3 volte su 3 da sola (21 test) e passa nel giro normale; non l'ho modificato |
+
+Nuovi: 87 test (integration 55, http 32). Non eseguiti (**NOT RUN**): MySQL 8; hosting reale; prove manuali del «Prova tu» e il confronto con `docs/mockup-admin/appartamento.html` e `servizi.html`; lettori di schermo sulla tabella di confronto e sulla galleria.
+
+**Un giro intermedio con 4 fallimenti, corretti (test esistenti che presumevano il vecchio modulo):** il primo giro completo ha avuto 4 fallimenti in `AdminActionsTest` e `PublicAdditionsTest`: inviavano il modulo dell'appartamento **senza `_version`**, che ora (blocco ottimistico, B14) viene rifiutato con 409. I test ora inviano la versione che il modulo ha al momento dell'apertura (`act()` la legge dal database); il comportamento nuovo è provato anche da test dedicati (versione vecchia o mancante → 409).
+
+**Un difetto trovato dai test e corretto:** quando un modulo aveva un errore nei dettagli **e** nell'elenco dei servizi, veniva mostrato solo il primo; ora si riportano insieme (`ApartmentAdminService::update`). Un'altra correzione: l'elenco delle conseguenze veniva in ordine di tipo e non di data; ora è in ordine di data.
+
+**Nuovi test per area:**
+
+| Area | File | Cosa prova |
+|---|---|---|
+| Galleria, servizi, dettagli, conseguenze (servizio e database) | `Integration/ApartmentContentTest` (55) | foto aggiunte in ordine, la prima è la copertina; Su/Giù con i bordi che non fanno nulla; «Togli» lascia la foto nella libreria; duplicati, id inesistenti e 21ª foto rifiutati; **nessuna azione sulla galleria di un altro appartamento** (Su, Giù, Togli); foto in galleria non eliminabile (applicazione **e** chiave esterna) e di nuovo eliminabile dopo averla tolta; catalogo iniziale = 7 servizi non attivi e nessuna assegnazione (né foto) inventata; creazione, modifica, ordine, 8 nomi non validi (vuoto, spazi, 1 lettera, 61, doppione anche in altra maiuscola, inglese corto o lungo), due schede su un servizio, servizio in uso non eliminabile con i nomi degli appartamenti (e chiave esterna), servizio libero eliminabile; assegnazione ai servizi con Storico dei nomi, elenco mancante = invariato, vuoto = tolti, **6 elenchi di id ostili** rifiutati senza salvare nulla, massimo 30; un servizio non attivo si assegna ma non si mostra, nome inglese con ripiego italiano; piano, «accessibile senza scale» a tre stati, descrizione breve (una riga, 160), 6 dettagli non validi, bambini = capienza ammessi, HTML come testo, Storico; due schede sull'appartamento; **conseguenze (A6, B10)**: disattivare con una prenotazione e una richiesta future → rifiuto, elenco (riferimento, date, persone, motivo, in ordine di data), nulla salvato e **`CHECKSUM TABLE` invariato**; con conferma salva, Storico `consequences_confirmed = 2`; richieste online spente → solo le richieste; capienza → solo i gruppi che non ci stanno più (4 rifiuta, 5 passa); modifiche che non toccano nessuno senza conferma; richieste rifiutate, prenotazioni cancellate e soggiorni finiti ieri non elencati; **query**: due query per foto e servizi con 1 o con 6 appartamenti (contatore `Questions`); file mancanti saltati; copertina; migrazione senza dati inventati; `CHECK` e chiavi esterne del database |
+| Admin e sito pubblico (HTTP reale) | `Http/ApartmentContentHttpTest` (32) | 9 POST nuovi e 3 GET richiedono login (401/303) e token (403); gestione completa delle foto dalla pagina dell'appartamento; **IDOR via indirizzo** (voce di Rosa da Mimosa: nulla cambia, messaggio, Rosa intatta); id non validi → 404; foto in uso non eliminabile dalla pagina Foto; il modulo con i campi nuovi, i limiti e l'avvertimento sull'accessibilità; salvataggio; errori accanto ai campi con tutto conservato (5 errori insieme); due schede (409 anche senza versione); **disattivazione con richiesta e prenotazione future: 409 con l'elenco, casella «Ho capito, salva comunque», valori conservati, poi salvataggio e Storico**; colonna Foto nell'elenco; catalogo con i 7 servizi non attivi, aggiunta, modifica, spostamento, eliminazione con conferma; doppione e nomi non validi; servizio in uso con i nomi; due schede su un servizio e 404; HTML mostrato come testo; **sito**: senza foto pagine come prima (segnaposto, nessun `og:image`); galleria con copertina `fetchpriority="high"` e le altre `lazy`, `width`/`height` su ogni immagine, descrizioni, WebP; inglese con ripiego italiano; varianti servite; **file mancanti → segnaposto e 200**; copertina nelle schede e nell'anteprima social (`og:image` assoluto ≤ 1200 px, `summary_large_image`, `image` nel JSON-LD) solo con foto; appartamento inattivo resta 404; descrizione breve per lingua; servizi del catalogo (attivi, inglese, ripiego), vecchio testo come ripiego e poi non più usato; piano e accessibilità solo se indicati (sì/no); **tabella di confronto** (scorrimento, `caption`, `th scope`, trattino con «non indicato», IT/EN, solo da due appartamenti); escape ovunque; descrizione per Google (dedicata → breve → 155 caratteri) |
+| Guardiani esistenti | `ScopeTest`, `AdminAccessTest`, `ArchitectureGuardTest` | 3 tabelle nell'elenco; 12 rotte nuove nella matrice; `$cell(...)` rivisto nelle uscite sicure |
+
+**Prove di sensibilità** (violazione introdotta di proposito, il test deve fallire; file ripristinati e verificati identici con `cmp`): azione di galleria che ignora l'appartamento (IDOR) · conseguenze mai chieste · soggiorni passati elencati · servizi non attivi mostrati · limite di 20 foto sbagliato di uno · blocco ottimistico tolto · file mancanti non rilevati · tutte le immagini `eager` → **8 su 8 rilevate**.
+
+**Altre verifiche:** migrazione `0011` applicata al database di sviluppo e a quello di test e aggiunta a `CHECKSUMS`; la pagina pubblica `/appartamenti` del sito locale risponde 200 con la tabella; scansione segreti del diff: solo nomi di campo e testi.
+
 ## Prompt 19 — libreria foto (2026-10-10)
 
 Ramo `fase-19-media-library` (partito dal ramo 18), PHP 8.2.34 **con GD (JPEG, PNG, WebP), exif, zip e fileinfo** (immagine Docker ricostruita con il consenso dell'utente), MariaDB 10.11. Comandi nel container come `www-data`.

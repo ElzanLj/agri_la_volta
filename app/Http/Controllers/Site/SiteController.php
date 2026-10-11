@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\ApartmentRepository;
+use App\Site\ApartmentContent;
 
 /** Informational pages: the content comes from content/<lang>.php and from the apartments table. */
 final class SiteController extends SitePage
@@ -16,7 +17,7 @@ final class SiteController extends SitePage
         return $this->render('home', $locale, 'home', [
             'title' => 'Agriturismo La Volta',
             'description' => \App\Site\Text::get('home.description', $locale),
-            'apartments' => (new ApartmentRepository($this->app->db()))->listPublic($locale),
+            'apartments' => $this->listWithContent($locale),
         ]);
     }
 
@@ -50,7 +51,7 @@ final class SiteController extends SitePage
         return $this->render('apartments', $locale, 'apartments', [
             'title' => \App\Site\Text::get('apartments.title', $locale),
             'description' => \App\Site\Text::get('apartments.description', $locale),
-            'apartments' => (new ApartmentRepository($this->app->db()))->listPublic($locale),
+            'apartments' => $this->listWithContent($locale),
         ]);
     }
 
@@ -61,9 +62,21 @@ final class SiteController extends SitePage
         if ($row === null) {
             return $this->notFound($locale);
         }
+        $row = (new ApartmentContent($this->app->db()))->attach([$row], $locale)[0];
+        // Description for search engines: the one written for them, else the short description, else the start of the description.
+        $description = trim((string) ($row['meta_description'] ?? ''));
+        if ($description === '') {
+            $description = trim((string) ($row['short_description'] ?? ''));
+        }
+        if ($description === '') {
+            $text = trim((string) preg_replace('/\s+/u', ' ', (string) ($row['description'] ?? '')));
+            $description = mb_strlen($text) > 155 ? rtrim(mb_substr($text, 0, 154)) . '…' : $text;
+        }
+        $cover = ApartmentContent::coverPath($row);
         return $this->render('apartment', $locale, 'apartment', [
             'title' => (string) (($row['meta_title'] ?? '') !== '' ? $row['meta_title'] : $row['name']),
-            'description' => (string) ($row['meta_description'] ?? ''),
+            'description' => $description,
+            'ogImage' => $cover, // only when the apartment has a usable photograph
             'apartment' => $row,
             'crumbLabel' => (string) $row['name'],
             'structuredData' => [$this->apartmentStructuredData($row, $locale)],
@@ -96,11 +109,21 @@ final class SiteController extends SitePage
         if ($row['bedrooms'] !== null) {
             $data['numberOfBedrooms'] = (int) $row['bedrooms'];
         }
-        $amenities = \App\Site\Amenities::lines($row['amenities'] ?? null);
+        if ($cover = ApartmentContent::coverPath($row)) {
+            $data['image'] = rtrim($this->app->config->string('APP_URL'), '/') . $cover;
+        }
+        $amenities = $row['amenity_names'] !== [] ? $row['amenity_names'] : \App\Site\Amenities::lines($row['amenities'] ?? null);
         if ($amenities !== []) {
             $data['amenityFeature'] = array_map(static fn (string $name): array => ['@type' => 'LocationFeatureSpecification', 'name' => $name, 'value' => true], $amenities);
         }
         return $data;
+    }
+
+    /** @return list<array<string, mixed>> the active apartments with their photos and amenities (two extra queries in total) */
+    private function listWithContent(string $locale): array
+    {
+        $db = $this->app->db();
+        return (new ApartmentContent($db))->attach((new ApartmentRepository($db))->listPublic($locale), $locale);
     }
 
     private function staticPage(string $template, string $key, string $locale): Response

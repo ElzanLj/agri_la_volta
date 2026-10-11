@@ -27,6 +27,10 @@ final class AdminActionsTest extends HttpTestCase
     /** POST with the session's CSRF token. @param array<string, mixed> $fields */
     private function act(string $path, array $fields = []): HttpResponse
     {
+        // The apartment form carries the version it was opened on (prompt 20): these tests open it and save it at once.
+        if (preg_match('#^/admin/appartamenti/(\d+)$#', $path, $m) === 1 && !isset($fields['_version'])) {
+            $fields['_version'] = (string) $this->scalar('SELECT row_version FROM apartments WHERE id = ?', [(int) $m[1]]);
+        }
         return $this->admin->post($path, $fields + ['_csrf' => $this->tokenFor($this->admin)]);
     }
 

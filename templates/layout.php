@@ -12,6 +12,7 @@
  * @var array<string, string>|null $alternates language => path (without installation prefix)
  * @var list<array<string, mixed>>|null $structuredData extra schema.org blocks built from real data
  * @var list<array{string, ?string}>|null $crumbs breadcrumb: [label, url or null for the current page]
+ * @var string|null $ogImage public path of a photograph for the social preview (only when a real photograph exists)
  */
 
 use App\Site\Contacts;
@@ -89,7 +90,12 @@ $structured = array_merge($structured, $structuredData ?? []);
 <?php endif; ?>
     <meta property="og:locale" content="<?= $lang === 'en' ? 'en_GB' : 'it_IT' ?>">
     <meta property="og:locale:alternate" content="<?= $lang === 'en' ? 'it_IT' : 'en_GB' ?>">
+<?php if (!empty($ogImage)): ?>
+    <meta property="og:image" content="<?= e($baseUrl . $ogImage) ?>">
+    <meta name="twitter:card" content="summary_large_image">
+<?php else: ?>
     <meta name="twitter:card" content="summary">
+<?php endif; ?>
     <link rel="icon" href="<?= e(asset('favicon.svg')) ?>" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e(asset('css/site.css')) ?>">
 <?php foreach ($structured as $data): ?>

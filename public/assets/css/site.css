@@ -762,3 +762,33 @@ picture.photo img {
     padding-left: 1.25rem;
     margin: 0 0 1rem;
 }
+
+/* Photo gallery of an apartment (public): no slider, no script */
+.gallery {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.gallery-cover {
+    grid-column: 1 / -1;
+}
+
+.gallery-photo img,
+.gallery img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+}
+
+.compare .table-wrap {
+    overflow-x: auto;
+}
+
+.compare table {
+    min-width: 42rem;
+}

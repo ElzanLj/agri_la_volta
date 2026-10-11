@@ -45,6 +45,27 @@ final class Request
         return InvisibleChars::strip($this->rawInput($key));
     }
 
+    /**
+     * A list of values sent as name[]=a&name[]=b (checkboxes), each one a string with invisible characters removed;
+     * anything that is not a list of strings gives an empty list.
+     *
+     * @return list<string>
+     */
+    public function inputList(string $key): array
+    {
+        $value = $this->post[$key] ?? null;
+        if (!is_array($value)) {
+            return [];
+        }
+        $list = [];
+        foreach (array_slice($value, 0, 200) as $item) {
+            if (is_string($item)) {
+                $list[] = InvisibleChars::strip($item);
+            }
+        }
+        return $list;
+    }
+
     /** The field exactly as submitted (passwords must not be altered). */
     public function rawInput(string $key): string
     {

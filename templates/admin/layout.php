@@ -17,6 +17,7 @@ $nav = [
     '/admin/blocchi' => 'Blocchi',
     '/admin/appartamenti' => 'Appartamenti',
     '/admin/foto' => 'Foto',
+    '/admin/servizi' => 'Servizi',
     '/admin/listino' => 'Listino',
     '/admin/impostazioni' => 'Impostazioni',
     '/admin/email' => 'Email',
