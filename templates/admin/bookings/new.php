@@ -4,6 +4,8 @@
  * @var array<string, string> $errors field => message
  * @var ?string $notice
  * @var list<array<string, mixed>> $apartments
+ * @var array<string, string> $warnings unusual but allowed (the box "save anyway")
+ * @var ?string $suggestion the total suggested by the price list (nothing was saved)
  */
 
 use App\Http\Admin\Labels;
@@ -21,7 +23,25 @@ $origins = array_diff_key(Labels::ORIGINS, ['website' => true]); // "website" is
 <p class="alert alert-error" role="alert">Controlla i campi evidenziati.</p>
 <?php endif; ?>
 
-<form method="post" action="<?= e(url('/admin/prenotazioni')) ?>" class="form-narrow">
+<?php if ($suggestion !== null): ?>
+<p class="alert a-info" role="status"><?= e($suggestion) ?></p>
+<?php endif; ?>
+<?php if ($warnings !== []): ?>
+<div class="notice" role="alert" id="warnings">
+    <p><strong>Attenzione, non è stato salvato nulla.</strong></p>
+    <ul>
+<?php foreach ($warnings as $message): ?>
+        <li><?= e($message) ?></li>
+<?php endforeach; ?>
+    </ul>
+    <div class="field field-check">
+        <input type="checkbox" id="confirm_warnings" name="confirm_warnings" value="1" form="manual-booking">
+        <label for="confirm_warnings">Ho capito, salva comunque</label>
+    </div>
+</div>
+<?php endif; ?>
+
+<form method="post" action="<?= e(url('/admin/prenotazioni')) ?>" class="form-narrow" id="manual-booking">
     <?= csrf_field() ?>
 
     <div class="field">
@@ -101,5 +121,9 @@ $origins = array_diff_key(Labels::ORIGINS, ['website' => true]); // "website" is
         <?= field_error($errors, 'notes', 'err-notes') ?>
     </div>
 
-    <button type="submit" class="button">Registra prenotazione</button>
+    <p class="hint" id="suggest-hint">Se non conosci il totale, il listino può suggerirlo (appartamento, date e persone devono essere già scritti). Poi puoi cambiare l'importo.</p>
+    <p class="actions">
+        <button type="submit" class="button">Registra prenotazione</button>
+        <button type="submit" class="button button-secondary" name="suggest" value="1" formnovalidate aria-describedby="suggest-hint">Calcola il totale dal listino</button>
+    </p>
 </form>

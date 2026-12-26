@@ -830,3 +830,44 @@ Ramo `fase-22-content-migration` (da `main` = prompt 21, `bae4242`), PHP 8.2.34,
 | un testo importato diverso di uno spazio | `ContentImportTest` |
 
 **Non eseguito (NOT RUN):** MySQL 8; importazione da phpMyAdmin su un hosting reale; prove manuali del «Prova tu»; confronto visivo con le bozze; esecuzione in ordine casuale.
+
+## Prompt 22b — identità visiva dell'admin (2026-10-11)
+
+Ramo `fase-22b-admin-visual-identity` (da `main` = prompt 22, `d9bbd7e`; commit `d82393f`, in `main`), PHP 8.2.34, MariaDB 10.11. Comandi nel container come `www-data`. *(Sezione aggiunta con il prompt 23: era rimasta fuori dal commit del 22b.)*
+
+**Baseline prima delle modifiche:** la suite completa del prompt 22 (**1465 test, 15506 asserzioni, PASS**) su codice identico (`d9bbd7e`).
+
+| Comando | Esito |
+|---|---|
+| `composer test` (ordine normale) | **1554 test, 16161 asserzioni, PASS** (14 min 52 s) |
+| `phpunit --order-by=random` (seme 1791729419) | **1554 test, 16157 asserzioni, PASS** (13 min 17 s) |
+| prime prove mirate (`AdminStyle`, `PageContentHttpTest`, `ArchitectureGuard`, `ContrastTest`, `PublicSeoTest`) | 170 test, 2201 asserzioni, PASS |
+
+Nuovi: `Unit/AdminStyleTest` (30 coppie di contrasto, nessun colore fuori da `:root`, nessuna risorsa esterna, budget di peso e regole, bersagli da 44 px, componenti presenti, nessun `<script>` né `style=""` nei template admin, regole tolte da `site.css`) e `Http/AdminStyleHttpTest` (17 pagine admin con solo `admin.css`, una sola voce di menu corrente, accesso senza menu, sito pubblico senza `admin.css`). Nel primo giro completo due test erano falliti: il guardiano dei pagamenti trovava la parola «stripe» nei nomi delle variabili dei colori (rinominate `--a-hatch-*`) e un test del prompt 22 supponeva il file senza CR (ora controlla che nessun testo contenga un a capo vero).
+
+**Prove visive eseguite (Microsoft Edge senza finestra, dati inventati):** cruscotto, elenco prenotazioni e accesso a 1280 px e dentro una finestra di 360 px: menu a capo, riquadri in colonna, nessuno scorrimento orizzontale.
+
+**Non eseguito (NOT RUN):** telefono reale; zoom al 200%; prova con la sola tastiera nel browser; lettori di schermo; axe e Lighthouse; confronto affiancato di tutte le schermate con le bozze; MySQL 8; hosting reale.
+
+## Prompt 23 — regole di prenotazione e strumenti del listino (2026-10-11)
+
+Ramo `fase-23-booking-pricing-rules` (da `main` = prompt 22b, `d82393f`), PHP 8.2.34, MariaDB 10.11. Comandi nel container come `www-data`.
+
+**Baseline prima delle modifiche:** vale la suite completa del prompt 22b (**1554 test, 16161 asserzioni, PASS**) su codice identico (`d82393f`).
+
+**Dopo le modifiche:**
+
+| Comando | Esito |
+|---|---|
+| `composer test` (ordine normale) | **1832 test, 25590 asserzioni, PASS** (17 min 53 s) |
+| `phpunit --order-by=random` (seme 1791739022) | **1832 test, 25588 asserzioni, PASS** (18 min 23 s) |
+
+**Test nuovi:** `Integration/MinimumGuestsTest` (37: minimo di persone, preavviso, avvisi manuali, conseguenze, seme della migrazione), `Integration/BookingSettingsTest` (campi nuovi, IBAN, email di conferma), `Integration/PricingWarningsTest` (importi anomali, regole che si sommano, blocco ottimistico, prezzo indicativo), `Integration/AlternativeDatesTest`, `Integration/BookingToolsTest` (43: modifica, ripristino, chiusura, copia, simulatore, totale suggerito), `Http/MinimumGuestsHttpTest`, `Http/AlternativeDatesHttpTest`, `Http/RulesAndPricesHttpTest`, `Http/BookingToolsHttpTest`, `Unit/PriceCalculatorPropertiesTest` (400 scenari generati, seme fisso), `Unit/DateEdgeCasesTest` (52 casi: mezzanotte a Roma con UTC al giorno prima, 29 febbraio, cambi d'ora, fine anno, 60 notti, due anni), `Concurrency/BookingToolsConcurrencyTest` (10 scenari × 6 giri, con controllo di coerenza dopo ogni giro), `Concurrency/ConnectionDropTest` (connessione uccisa a metà conferma, modifica, ripristino e chiusura).
+
+**Test esistenti cambiati perché descrivevano regole che l'utente ha cambiato (D6, D7) o i moduli che ora portano la versione:** `PriceCalculatorTest` (minimo = il più alto tra i periodi), `PricingIntegrationTest` (idem), `RequestFlowTest` (la richiesta non parte più oggi), `PricingConfigTest` (tariffa a 0 € va confermata), `AdminActionsTest` (i moduli di tariffa e regola inviano `_version`), `AdminAccessTest` (4 rotte nuove nella matrice).
+
+**Prove di sensibilità** (guasti inseriti di proposito, file ripristinati e confrontati con `cmp`; 11 su 11 rilevate): minimo di persone tolto dal controllo pubblico (3 fallimenti), preavviso disattivato (12), minimo di notti preso dal periodo più basso (2), ripristino senza controllo delle date (3), modifica che si conta due volte (6), date alternative senza preavviso (1), copia sopra un periodo attivo (2), regole che si sommano anche con base diversa (1), soglia dei 1.000 € spostata di un centesimo (2), richiesta scaduta confermabile (1), minimo di persone tolto da `GuestRules` (5).
+
+**Verifica del confronto dei prezzi:** il simulatore, il totale suggerito e il modulo pubblico danno lo stesso totale e le stesse righe (`BookingToolsTest::testTheSimulatorGivesTheSamePrice…`, `…TheSuggestedTotalIsWhatTheGuestWouldBeQuoted`).
+
+**Non eseguito (NOT RUN):** MySQL 8; il «Prova tu» manuale; prove da telefono reale; invio vero delle email di conferma con le condizioni (si prova il testo, non la consegna); hosting reale.

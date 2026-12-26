@@ -27,7 +27,12 @@ final class SiteSettings
         'house_rules_it', 'house_rules_en',
         // Space for the photo library, in MB (prompt 19). A plain number: not secret, kept with the other settings.
         'media_quota_mb',
+        // Booking (prompt 23): notice before the arrival, conditions and a tourist-tax note shown to the guest.
+        'min_notice_days', 'conditions_it', 'conditions_en', 'tourist_tax_note_it', 'tourist_tax_note_en',
     ];
+
+    /** Days of notice between today and the arrival when the owner has not chosen (prompt 23, D7 = B). */
+    public const DEFAULT_NOTICE_DAYS = 1;
 
     private const TIME_FIELDS = ['default_check_in_from', 'default_check_in_until', 'default_check_out_until'];
 
@@ -122,6 +127,25 @@ final class SiteSettings
     public function houseRules(string $locale): string
     {
         return $this->get($locale === 'en' ? 'house_rules_en' : 'house_rules_it');
+    }
+
+    /** Days of notice the farm needs before an arrival; empty = DEFAULT_NOTICE_DAYS, 0 = none. */
+    public function minNoticeDays(): int
+    {
+        $value = $this->get('min_notice_days');
+        return preg_match('/^\d{1,2}\z/', $value) === 1 ? (int) $value : self::DEFAULT_NOTICE_DAYS;
+    }
+
+    /** Cancellation and payment conditions in this language; "" when missing (never the other language). */
+    public function conditions(string $locale): string
+    {
+        return $this->get($locale === 'en' ? 'conditions_en' : 'conditions_it');
+    }
+
+    /** The note about the tourist tax in this language; "" when missing. */
+    public function touristTaxNote(string $locale): string
+    {
+        return $this->get($locale === 'en' ? 'tourist_tax_note_en' : 'tourist_tax_note_it');
     }
 
     /** Shared time as "HH:MM", or null. */

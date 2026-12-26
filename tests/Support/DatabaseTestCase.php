@@ -110,7 +110,7 @@ abstract class DatabaseTestCase extends TestCase
             "UPDATE apartments SET name = CONCAT(UPPER(LEFT(slug, 1)), SUBSTRING(slug, 2)), is_active = 1, accepts_online_requests = 1,
                     management_mode = 'direct', managing_agency = NULL, max_guests = NULL, max_children = NULL, max_pets = NULL,
                     bedrooms = NULL, beds = NULL, check_in_from = NULL, check_in_until = NULL, check_out_until = NULL,
-                    indicative_price_cents = NULL, floor = NULL, step_free = NULL, row_version = 1, sort_order = FIELD(slug, 'margherita', 'girasole', 'rosa', 'mimosa', 'ciclamino', 'viola')"
+                    indicative_price_cents = NULL, floor = NULL, step_free = NULL, min_guests_enabled = 0, min_guests = NULL, row_version = 1, sort_order = FIELD(slug, 'margherita', 'girasole', 'rosa', 'mimosa', 'ciclamino', 'viola')"
         );
     }
 

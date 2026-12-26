@@ -18,8 +18,10 @@ require dirname(__DIR__, 2) . '/tests/bootstrap.php';
 use App\App;
 use App\Domain\BusyException;
 use App\Domain\ConflictException;
+use App\Domain\StaleVersionException;
 use App\Domain\StateException;
 use App\Domain\ValidationException;
+use App\Domain\WarningsException;
 use App\Service\BookingService;
 
 $job = json_decode($argv[1] ?? '', true, 512, JSON_THROW_ON_ERROR);
@@ -40,6 +42,9 @@ try {
         'block' => $service->createBlock((int) $params['apartment_id'], $params['start'], $params['end'], $params['reason'] ?? null),
         'cancel' => $service->cancelBooking((int) $params['booking_id'], $params['reason'] ?? null),
         'request' => $service->createRequest($params['input']),
+        'update_booking' => $service->updateBooking((int) $params['booking_id'], $params['input'], (int) $params['version'], (bool) ($params['confirm'] ?? false)),
+        'restore' => $service->restoreBooking((int) $params['booking_id']),
+        'block_all' => $service->createBlockForAll($params['start'], $params['end'], $params['reason'] ?? null),
         'rate_attempt' => (new \App\Security\RateLimiter($db))->attempt($params['bucket'], $params['key'], (int) $params['max'], (int) $params['window']),
         default => throw new InvalidArgumentException('unknown action'),
     };
@@ -48,6 +53,12 @@ try {
     echo json_encode(['ok' => false, 'error' => 'conflict']), "\n";
 } catch (StateException $e) {
     echo json_encode(['ok' => false, 'error' => 'state', 'reason' => $e->reason]), "\n";
+} catch (StaleVersionException) {
+    echo json_encode(['ok' => false, 'error' => 'stale']), "
+";
+} catch (WarningsException) {
+    echo json_encode(['ok' => false, 'error' => 'warning']), "
+";
 } catch (BusyException) {
     echo json_encode(['ok' => false, 'error' => 'busy']), "\n";
 } catch (ValidationException $e) {

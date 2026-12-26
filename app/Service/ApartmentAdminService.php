@@ -24,8 +24,8 @@ use PDO;
  *
  * Two safeguards protect the people who already wrote to the farm:
  *  - optimistic lock: the form carries the row_version it was opened on; a stale form is refused;
- *  - consequences: a change that deactivates the apartment, switches online requests off, or lowers the capacity below a
- *    group that already asked, is refused until the admin confirms the list of requests and bookings it touches.
+ *  - consequences: a change that deactivates the apartment, switches online requests off, lowers the capacity below a
+ *    group that already asked, or raises the minimum number of people above a group that already asked, is refused until the admin confirms the list of requests and bookings it touches.
  *    Nothing that exists is ever modified by that change.
  */
 final class ApartmentAdminService
@@ -112,13 +112,13 @@ final class ApartmentAdminService
 
             $this->db->prepare(
                 'UPDATE apartments SET name = ?, is_active = ?, accepts_online_requests = ?, management_mode = ?, managing_agency = ?,
-                        max_guests = ?, max_children = ?, max_pets = ?, bedrooms = ?, beds = ?, floor = ?, step_free = ?,
+                        max_guests = ?, min_guests_enabled = ?, min_guests = ?, max_children = ?, max_pets = ?, bedrooms = ?, beds = ?, floor = ?, step_free = ?,
                         check_in_from = ?, check_in_until = ?, check_out_until = ?, indicative_price_cents = ?, sort_order = ?,
                         row_version = row_version + 1
                  WHERE id = ?'
             )->execute([
                 $apartment['name'], $apartment['is_active'], $apartment['accepts_online_requests'], $apartment['management_mode'], $apartment['managing_agency'],
-                $apartment['max_guests'], $apartment['max_children'], $apartment['max_pets'], $apartment['bedrooms'], $apartment['beds'], $apartment['floor'], $apartment['step_free'],
+                $apartment['max_guests'], $apartment['min_guests_enabled'], $apartment['min_guests'], $apartment['max_children'], $apartment['max_pets'], $apartment['bedrooms'], $apartment['beds'], $apartment['floor'], $apartment['step_free'],
                 $apartment['check_in_from'], $apartment['check_in_until'], $apartment['check_out_until'], $apartment['indicative_price_cents'], $apartment['sort_order'], $id,
             ]);
 
@@ -166,6 +166,26 @@ final class ApartmentAdminService
     }
 
     /**
+     * A note when the "from X a night" price of the apartment is LOWER than its lowest active nightly rate in the price list
+     * (prompt 23, D10 = B): it is only said, the value stays as the owner wrote it. Null when there is nothing to say.
+     */
+    public function indicativePriceNote(int $id): ?string
+    {
+        $row = $this->queries->apartment($id);
+        if ($row === null || $row['indicative_price_cents'] === null) {
+            return null;
+        }
+        $stmt = $this->db->prepare('SELECT MIN(nightly_rate_cents) FROM seasonal_rates WHERE apartment_id = ? AND is_active = 1');
+        $stmt->execute([$id]);
+        $min = $stmt->fetchColumn();
+        if ($min === null || $min === false || (int) $row['indicative_price_cents'] >= (int) $min) {
+            return null;
+        }
+        return 'Il prezzo «da ' . Money::format((int) $row['indicative_price_cents'], 'it') . ' a notte» è più basso della tariffa più bassa attiva nel listino (' . Money::format((int) $min, 'it')
+            . ' a notte): chi lo legge sul sito si aspetta un prezzo che nel listino non c\'è. Il valore è stato salvato come l\'hai scritto: controllalo.';
+    }
+
+    /**
      * What the new values would do to requests and bookings that already exist. Read only.
      *
      * @param array<string, mixed> $oldRow the apartments row
@@ -179,13 +199,17 @@ final class ApartmentAdminService
         $oldMax = $oldRow['max_guests'] === null ? null : (int) $oldRow['max_guests'];
         $newMax = $new['max_guests'];
         $capacityDown = $newMax !== null && ($oldMax === null || $newMax < $oldMax);
-        if (!$deactivated && !$onlineOff && !$capacityDown) {
+        // The minimum of people: switched on, or raised. Existing groups below it are NOT changed, only listed (B10).
+        $oldMin = BookingService::minGuests($oldRow);
+        $newMin = (int) $new['min_guests_enabled'] === 1 ? $new['min_guests'] : null;
+        $minUp = $newMin !== null && ($oldMin === null || $newMin > $oldMin);
+        if (!$deactivated && !$onlineOff && !$capacityDown && !$minUp) {
             return [];
         }
 
         $today = $this->today !== null ? ($this->today)() : date('Y-m-d');
         $found = [];
-        $add = function (string $type, string $key, string $ref, array $row) use (&$found, $deactivated, $onlineOff, $capacityDown, $newMax): void {
+        $add = function (string $type, string $key, string $ref, array $row) use (&$found, $deactivated, $onlineOff, $capacityDown, $newMax, $minUp, $newMin): void {
             $guests = (int) $row['adults'] + (int) $row['children'];
             $reasons = [];
             if ($deactivated) {
@@ -196,6 +220,9 @@ final class ApartmentAdminService
             }
             if ($capacityDown && $guests > (int) $newMax) {
                 $reasons[] = 'la capienza scende a ' . (int) $newMax;
+            }
+            if ($minUp && $guests < (int) $newMin) {
+                $reasons[] = 'sotto il nuovo minimo di ' . (int) $newMin . ' persone (la prenotazione resta com\'è)';
             }
             if ($reasons !== []) {
                 $found[$key] = ['type' => $type, 'ref' => $ref, 'check_in' => (string) $row['check_in'], 'check_out' => (string) $row['check_out'], 'guests' => $guests, 'reasons' => $reasons];
@@ -304,6 +331,27 @@ final class ApartmentAdminService
             && $apartment['max_children'] !== null && $apartment['max_guests'] !== null && $apartment['max_children'] > $apartment['max_guests']) {
             $errors['max_children'] = 'children_over_capacity';
         }
+
+        // Minimum number of people (adults + children), switched on or off per apartment; switched off it keeps its number.
+        $minRaw = $str('min_guests');
+        $minGuests = null;
+        if ($minRaw !== '') {
+            if (preg_match('/^\d{1,2}$/', $minRaw) === 1 && (int) $minRaw >= 1 && (int) $minRaw <= 50) {
+                $minGuests = (int) $minRaw;
+            } else {
+                $errors['min_guests'] = 'invalid_number';
+            }
+        }
+        $minEnabled = (int) filter_var($input['min_guests_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if (!isset($errors['min_guests'])) {
+            if ($minEnabled === 1 && $minGuests === null) {
+                $errors['min_guests'] = 'min_guests_required';
+            } elseif ($minGuests !== null && !isset($errors['max_guests']) && $apartment['max_guests'] !== null && $minGuests > $apartment['max_guests']) {
+                $errors['min_guests'] = 'min_over_capacity';
+            }
+        }
+        $apartment['min_guests_enabled'] = $minEnabled;
+        $apartment['min_guests'] = $minGuests;
 
         $floor = $str('floor');
         if (mb_strlen($floor) > 50) {

@@ -23,7 +23,7 @@ use App\Service\ApartmentGalleryService;
 final class ApartmentController extends BasePage
 {
     private const FIELDS = [
-        'name', 'management_mode', 'managing_agency', 'max_guests', 'max_children', 'max_pets', 'bedrooms', 'beds', 'floor', 'step_free',
+        'name', 'management_mode', 'managing_agency', 'max_guests', 'min_guests', 'max_children', 'max_pets', 'bedrooms', 'beds', 'floor', 'step_free',
         'check_in_from', 'check_in_until', 'check_out_until', 'indicative_price', 'sort_order',
     ];
     private const TEXTS = ['description', 'short_description', 'rules', 'amenities', 'meta_title', 'meta_description'];
@@ -68,6 +68,7 @@ final class ApartmentController extends BasePage
         }
         $values['is_active'] = $request->input('is_active') === '1' ? '1' : '0';
         $values['accepts_online_requests'] = $request->input('accepts_online_requests') === '1' ? '1' : '0';
+        $values['min_guests_enabled'] = $request->input('min_guests_enabled') === '1' ? '1' : '0';
         $selected = $request->inputList('amenity_ids');
         $version = RowVersion::parse($request->rawInput(RowVersion::FIELD));
         $confirmed = $request->input('confirm_consequences') === '1';
@@ -89,6 +90,9 @@ final class ApartmentController extends BasePage
         }
 
         Flash::ok('Appartamento aggiornato.');
+        if (($note = (new ApartmentAdminService($this->app->db()))->indicativePriceNote((int) $row['id'])) !== null) {
+            Flash::warning($note);
+        }
         return $this->redirect('/admin/appartamenti');
     }
 
@@ -205,7 +209,7 @@ final class ApartmentController extends BasePage
     private function valuesFromDatabase(array $row, array $translations): array
     {
         $values = [];
-        foreach (['name', 'management_mode', 'managing_agency', 'max_guests', 'max_children', 'max_pets', 'bedrooms', 'beds', 'floor', 'sort_order'] as $field) {
+        foreach (['name', 'management_mode', 'managing_agency', 'max_guests', 'min_guests', 'max_children', 'max_pets', 'bedrooms', 'beds', 'floor', 'sort_order'] as $field) {
             $values[$field] = $row[$field] === null ? '' : (string) $row[$field];
         }
         $values['step_free'] = $row['step_free'] === null ? '' : (string) (int) $row['step_free'];
@@ -215,6 +219,7 @@ final class ApartmentController extends BasePage
         $values['indicative_price'] = $row['indicative_price_cents'] === null ? '' : Money::plain((int) $row['indicative_price_cents']);
         $values['is_active'] = (string) (int) $row['is_active'];
         $values['accepts_online_requests'] = (string) (int) $row['accepts_online_requests'];
+        $values['min_guests_enabled'] = (string) (int) $row['min_guests_enabled'];
         foreach (['it', 'en'] as $locale) {
             foreach (self::TEXTS as $field) {
                 $values["{$field}_{$locale}"] = (string) ($translations[$locale][$field] ?? '');

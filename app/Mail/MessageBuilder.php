@@ -115,12 +115,18 @@ final class MessageBuilder
         $total = $booking['total_cents'] === null ? null : Money::format((int) $booking['total_cents'], $en ? 'en' : 'it');
         $guests = $this->guests($en ? 'en' : 'it', (int) $r['adults'], (int) $r['children'], (int) $r['pets']);
         $name = MailMessage::oneLine($r['first_name'] . ' ' . $r['last_name']);
+        // Written by the owner in Admin > Impostazioni; nothing is added when empty, and never in the other language.
+        $conditions = $shared->conditions($en ? 'en' : 'it');
+        $taxNote = $shared->touristTaxNote($en ? 'en' : 'it');
+        $extra = ($taxNote === '' ? '' : "\n" . $taxNote . "\n")
+            . ($conditions === '' ? '' : "\n" . ($en ? 'Cancellation and payment conditions' : 'Condizioni di cancellazione e pagamento') . ":\n" . str_replace("\r", '', $conditions) . "\n");
 
         if ($en) {
             $body = "Dear {$name},\n\n"
                 . "we are pleased to confirm your request {$r['reference']} at Agriturismo La Volta.\n\n"
                 . "Apartment: {$apartment['name']}\nArrival: {$arrival}\nDeparture: {$departure}\nGuests: {$guests}\n"
                 . ($total === null ? "The final price will be communicated to you directly.\n" : "Total: {$total}\n")
+                . $extra
                 . "\nPlease reply to this email if you need any information.\n\nKind regards\n" . $signature;
             return new MailMessage($to, 'Booking confirmed – Agriturismo La Volta (' . $r['reference'] . ')', $body);
         }
@@ -129,6 +135,7 @@ final class MessageBuilder
             . "siamo lieti di confermare la sua richiesta {$r['reference']} presso Agriturismo La Volta.\n\n"
             . "Appartamento: {$apartment['name']}\nArrivo: {$arrival}\nPartenza: {$departure}\nOspiti: {$guests}\n"
             . ($total === null ? "Il prezzo definitivo le sarà comunicato direttamente.\n" : "Totale: {$total}\n")
+            . $extra
             . "\nPer qualsiasi informazione può rispondere a questa email.\n\nCordiali saluti\n" . $signature;
         return new MailMessage($to, 'Prenotazione confermata – Agriturismo La Volta (' . $r['reference'] . ')', $body);
     }

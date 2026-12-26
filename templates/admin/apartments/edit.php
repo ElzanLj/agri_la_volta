@@ -135,6 +135,12 @@ $photoCount = count($photos);
     <h2>Capienza e dotazioni</h2>
     <p>Lasciare vuoto = non configurato (nessun limite applicato).</p>
     <?= $input('max_guests', 'Ospiti massimi (adulti + bambini)', 'number', 'min="1" max="50"') ?>
+    <div class="field field-check">
+        <input type="checkbox" id="f-min_guests_enabled" name="min_guests_enabled" value="1"<?= old($values, 'min_guests_enabled') === '1' ? ' checked' : '' ?> aria-describedby="hint-min_guests_enabled">
+        <label for="f-min_guests_enabled">Regola «numero minimo di persone» attiva</label>
+        <p class="hint" id="hint-min_guests_enabled">Se è attiva, chi chiede disponibilità dal sito per meno persone di questo numero non può inviare la richiesta per questo appartamento e vede l'invito a contattarvi. Se la spegni, vale di nuovo «almeno 1 adulto» e il numero qui sotto resta salvato per quando la riaccendi. Le richieste e le prenotazioni che esistono già non cambiano.</p>
+    </div>
+    <?= $input('min_guests', 'Numero minimo di persone (adulti + bambini)', 'number', 'min="1" max="50"', 'Obbligatorio se la regola è attiva; non può superare gli ospiti massimi. Esempio: 2.') ?>
     <?= $input('max_children', 'Bambini massimi', 'number', 'min="0" max="20"', 'Non può superare gli ospiti massimi. Se lo lasci vuoto, nessun limite.') ?>
     <?= $input('max_pets', 'Animali massimi (0 = non ammessi)', 'number', 'min="0" max="20"') ?>
     <?= $input('bedrooms', 'Camere', 'number', 'min="0" max="30"') ?>

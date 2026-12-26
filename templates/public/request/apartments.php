@@ -4,6 +4,8 @@
  * @var \App\Domain\StayDates $stay
  * @var \App\Domain\GuestCounts $guests
  * @var list<array{slug: string, name: string, max_guests: ?int, summary: array{lines: list<array<string, string>>, total: ?string, note: ?string}, problem: ?string}> $options
+ * @var list<array{check_in: string, check_out: string, shift: int, apartments: int}> $alternatives nearby dates that work (same number of nights)
+ * @var bool $bigGroup no apartment holds this many people
  */
 use App\Http\View;
 use App\Site\Format;
@@ -31,8 +33,15 @@ $whatsappFor = static fn (?string $apartmentName): ?string => $contacts->whatsap
     $lang, $apartmentName, $stay->checkIn, $stay->checkOut, $guests->adults, $guests->children,
 ));
 ?>
+<?php if ($alternatives !== []): ?>
+<?= View::capture('public/request/_alternatives', ['alternatives' => $alternatives, 'query' => $query]) ?>
+<?php endif; ?>
 <?php if ($options === []): ?>
 <p class="notice"><?= e(t('flow.apartments.none')) ?></p>
+<?php if ($bigGroup): ?>
+<h2><?= e(t('group.title')) ?></h2>
+<p><?= e(t('group.text', ['guests' => Format::guests($guests, $lang)])) ?></p>
+<?php endif; ?>
 <p><a class="button" href="<?= e(lurl('request', [], $query)) ?>"><?= e(t('form.change_search')) ?></a>
    <a class="button button-secondary" href="<?= e(lurl('contact')) ?>"><?= e(t('contact.title')) ?></a>
 <?php if ($whatsappFor(null) !== null): ?>

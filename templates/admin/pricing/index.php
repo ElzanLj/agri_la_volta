@@ -6,6 +6,7 @@
  * @var list<array<string, mixed>> $rules
  * @var list<array{start_date: string, end_date: string}> $gaps
  * @var array<int, string> $apartmentNames
+ * @var list<array{0: array<string, mixed>, 1: array<string, mixed>}> $stacking pairs of active rules that add up
  */
 
 use App\Http\Admin\Labels;
@@ -60,6 +61,39 @@ $sid = (string) $selected['id'];
 </table>
 </div>
 
+<?php if ($rates !== []): ?>
+<h3>Copia periodi</h3>
+<form method="post" action="<?= e(url('/admin/listino/copia')) ?>" class="form-wide">
+    <?= csrf_field() ?>
+    <input type="hidden" name="from" value="<?= e($sid) ?>">
+    <fieldset>
+        <legend>Periodi da copiare</legend>
+<?php foreach ($rates as $r): ?>
+        <div class="field field-check">
+            <input type="checkbox" id="copy-rate-<?= e((string) $r['id']) ?>" name="rates[]" value="<?= e((string) $r['id']) ?>">
+            <label for="copy-rate-<?= e((string) $r['id']) ?>"><?= e($r['label']) ?> (<?= e(Labels::date($r['start_date'])) ?> → <?= e(Labels::date($r['end_date'])) ?>, <?= e(Labels::money((int) $r['nightly_rate_cents'])) ?> a notte)</label>
+        </div>
+<?php endforeach; ?>
+    </fieldset>
+    <fieldset>
+        <legend>Su quali altri appartamenti</legend>
+<?php foreach ($apartments as $a): ?>
+<?php if ((string) $a['id'] !== $sid): ?>
+        <div class="field field-check">
+            <input type="checkbox" id="copy-to-<?= e((string) $a['id']) ?>" name="to[]" value="<?= e((string) $a['id']) ?>">
+            <label for="copy-to-<?= e((string) $a['id']) ?>"><?= e($a['name']) ?></label>
+        </div>
+<?php endif; ?>
+<?php endforeach; ?>
+    </fieldset>
+    <p class="hint">Nessun periodo viene copiato sopra uno già attivo: dove c'è già una tariffa, la copia viene saltata e te lo dico. Le copie si possono poi modificare una per una.</p>
+    <p class="actions">
+        <button type="submit" name="mode" value="apartments" class="button button-secondary">Copia sugli appartamenti scelti</button>
+        <button type="submit" name="mode" value="next_year" class="button button-secondary">Copia all'anno successivo (stesso appartamento)</button>
+    </p>
+</form>
+<?php endif; ?>
+
 <h3>Date senza tariffa (prossimi 12 mesi)</h3>
 <?php if ($gaps === []): ?>
 <p>Tutte le notti sono coperte da una tariffa attiva.</p>
@@ -105,3 +139,13 @@ $sid = (string) $selected['id'];
     </tbody>
 </table>
 </div>
+
+<?php if ($stacking !== []): ?>
+<h3>Regole che si sommano</h3>
+<p class="notice">Queste regole hanno la stessa voce e lo stesso modo di pagamento e valgono insieme per le stesse date: il cliente paga <strong>entrambe</strong>. Può essere voluto (per esempio un supplemento generale e uno per un solo appartamento); se non lo è, correggi o disattiva una delle due.</p>
+<ul>
+<?php foreach ($stacking as [$a, $b]): ?>
+    <li>«<?= e($a['label_it']) ?>» (<?= e($a['apartment_id'] === null ? 'tutti gli appartamenti' : ($apartmentNames[(int) $a['apartment_id']] ?? '?')) ?>, <?= e(Labels::money((int) $a['amount_cents'])) ?>) + «<?= e($b['label_it']) ?>» (<?= e($b['apartment_id'] === null ? 'tutti gli appartamenti' : ($apartmentNames[(int) $b['apartment_id']] ?? '?')) ?>, <?= e(Labels::money((int) $b['amount_cents'])) ?>)</li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>

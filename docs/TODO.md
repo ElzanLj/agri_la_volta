@@ -46,7 +46,10 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [ ] Prompt 24 e 26: applicare `ReauthGuard` anche a «Impostazioni»? **Non fatto nel 18** (non richiesto: recapiti falsi da una sessione rubata sono il caso C5 del threat model, coperto da Storico con valori vecchi e nuovi); da riconsiderare nel 24
 - [ ] **Rinviato dal prompt 22 (non era nel prompt approvato, nessun dato da migrare):** il vecchio testo libero dei servizi (`apartment_translations.amenities`) è ancora letto come ripiego se l'appartamento non ha servizi del catalogo: migrarlo nel catalogo (con conferma del titolare) e poi togliere campo, ripiego e `Amenities` (`ApartmentAdminService::validate`, form admin, `apartment.php`, `SiteController`); le etichette inglesi dei 7 servizi del catalogo sono provvisorie
 - [ ] Prompt 25 (in aggiunta): nella checklist, appartamenti senza foto, senza descrizione breve, con servizi assegnati tutti non attivi, voci «manca EN» (foto, servizi), piano e «accessibile senza scale» non indicati; la pagina Appartamenti mostra già «senza foto»
-- [ ] Prompt 23: il minimo di persone dell'appartamento si aggiunge al modulo (ora c'è il controllo bambini ≤ capienza) e entra nell'elenco delle conseguenze (`ApartmentAdminService::affected`)
+- [x] Prompt 23 (fatto): il minimo di persone è nel modulo dell'appartamento e nell'elenco delle conseguenze (`ApartmentAdminService::affected`)
+- [ ] **Rinviati dal prompt 23 (scelta dell'utente):** giorni di arrivo vincolati (utili solo se lavorate a settimane fisse), supplementi scelti dal cliente (mancano gli importi), sconto per soggiorni lunghi (serve sapere se lo applicate). **Scartato:** giorno di pulizia obbligatorio tra due soggiorni
+- [ ] **Per il prompt 24/25:** la pagina «Arrivi» e la ricerca devono mostrare le prenotazioni «modificate» (`bookings.modified_at`) e le richieste «scadute»; la checklist può contare le richieste scadute e le regole che si sommano; il simulatore e il «Calcola il totale» usano i componenti di `admin.css` e vanno nel raggruppamento del menu (voce «Simulatore» oggi in fondo al Listino)
+- [ ] **Prima del rilascio (titolare):** scrivere le condizioni di cancellazione e pagamento e la nota sulla tassa di soggiorno (IT/EN) e farle verificare; controllare il preavviso (1 giorno); confermare che «minimo 2 persone» deve restare acceso su tutti e sei gli appartamenti
 - [ ] Prompt 25: dashboard e checklist per i campi delle impostazioni (telefoni, email, indirizzo, WhatsApp, ragione sociale, P.IVA, orari comuni) e «avviso attivo da più di 60 giorni» (T9); l'indicatore «manca EN» per orari del telefono, regole comuni e avviso
 - [ ] Prompt 26: la pagina 503 serve anche alla manutenzione; controllare in «Stato del sistema» che `storage/cache/` sia scrivibile e non raggiungibile dal web (C3)
 - [ ] Prompt 28: provare `Retry-After` e la pagina 503 su Apache con `.htaccess` ridotto; il test sul contratto dei campi (ogni campo dei moduli admin ha la sua riga) include ora le Impostazioni
@@ -347,5 +350,5 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 
 - [ ] Decisione P4 (eliminazione di `legacy/`): chiudere nel prompt 28 (i file tracciati sono già stati rimossi il 2026-10-06; vedi `DECISIONS`)
 - [ ] Template morto `templates/pages/home.php`: rimozione nel prompt 28
-- [ ] Regola "minimo 2 persone" (attivabile/disattivabile): prompt 23
+- [x] Regola "minimo 2 persone" (attivabile/disattivabile): fatta nel prompt 23
 - [ ] Riscrivere/aggiornare `docs/RELEASE_GUIDE.md` e i documenti 12–13 per le funzioni nuove: prompt 29, 30, 31

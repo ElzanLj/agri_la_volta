@@ -115,9 +115,11 @@ final class RequestFlowTest extends DatabaseTestCase
         $this->assertRequestRejected($this->requestInput('2027-06-01', '2027-08-01'), ['check_out' => 'stay_too_long']);
     }
 
-    public function testRequestMayStartToday(): void
+    /** Prompt 23, D7 = B: with the default notice of 1 day a request can no longer start today, but it can start tomorrow. */
+    public function testRequestMayStartTomorrowButNotTodayWithTheDefaultNotice(): void
     {
-        $created = $this->service->createRequest($this->requestInput('2027-01-10', '2027-01-12'));
+        $this->assertRequestRejected($this->requestInput('2027-01-10', '2027-01-12'), ['check_in' => 'check_in_too_soon']);
+        $created = $this->service->createRequest($this->requestInput('2027-01-11', '2027-01-13'));
         self::assertSame('pending', $this->requestStatus($created['id']));
     }
 

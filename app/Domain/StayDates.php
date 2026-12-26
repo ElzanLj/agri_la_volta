@@ -59,11 +59,12 @@ final class StayDates
 
     /**
      * Extra rules for stays requested through the public form: not in the past
-     * and not too far ahead. $today is a "YYYY-MM-DD" date in the business time zone.
+     * and not too far ahead, with the notice the farm needs ($minNoticeDays, from the settings; 0 = none).
+     * $today is a "YYYY-MM-DD" date in the business time zone.
      *
      * @throws ValidationException
      */
-    public function assertBookableFromPublic(string $today): void
+    public function assertBookableFromPublic(string $today, int $minNoticeDays = 0): void
     {
         $limit = (new DateTimeImmutable($today, new DateTimeZone('UTC')))
             ->modify('+' . self::MAX_ADVANCE_YEARS . ' years')
@@ -74,6 +75,10 @@ final class StayDates
         }
         if ($this->checkIn > $limit) {
             throw new ValidationException(['check_in' => 'check_in_too_far']);
+        }
+        // Notice (prompt 23, D7): the arrival must be at least N days after today (N = 1: from tomorrow).
+        if ($minNoticeDays > 0 && $this->checkIn < (new DateTimeImmutable($today, new DateTimeZone('UTC')))->modify('+' . $minNoticeDays . ' days')->format('Y-m-d')) {
+            throw new ValidationException(['check_in' => 'check_in_too_soon'], ['min_notice_days' => $minNoticeDays]);
         }
     }
 

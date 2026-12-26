@@ -202,9 +202,17 @@ final class PricingConfigTest extends DatabaseTestCase
         $this->assertRateRejected(['apartment_id' => null] + F::rateInput($a, '[TEST] x', '2027-06-10', '2027-06-20', 1000), ['apartment_id' => 'invalid_apartment']);
     }
 
-    public function testZeroRateAndEmptyMinimumAreAccepted(): void
+    public function testZeroRateAndEmptyMinimumAreAcceptedOnceConfirmed(): void
     {
-        $id = $this->config->createRate(['min_nights' => '', 'nightly_rate_cents' => '0'] + F::rateInput($this->apartmentId(), '[TEST] Gratis', '2027-06-10', '2027-06-20', 0));
+        $input = ['min_nights' => '', 'nightly_rate_cents' => '0'] + F::rateInput($this->apartmentId(), '[TEST] Gratis', '2027-06-10', '2027-06-20', 0);
+        // Prompt 23 (B24): a rate of 0 is allowed (pricing per person only) but must be confirmed explicitly.
+        try {
+            $this->config->createRate($input);
+            self::fail('a rate of 0 needs a confirmation');
+        } catch (\App\Domain\WarningsException $e) {
+            self::assertSame(['nightly_rate' => 'amount_zero'], $e->warnings());
+        }
+        $id = $this->config->createRate($input, true);
 
         $row = $this->row('SELECT nightly_rate_cents, min_nights FROM seasonal_rates WHERE id = ?', [$id]);
         self::assertSame([0, null], [(int) $row['nightly_rate_cents'], $row['min_nights']]);

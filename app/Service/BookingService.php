@@ -10,15 +10,18 @@ use App\Domain\ConflictException;
 use App\Domain\GuestCounts;
 use App\Domain\PriceQuote;
 use App\Domain\PriceQuoter;
+use App\Domain\StaleVersionException;
 use App\Domain\StateException;
 use App\Domain\StayDates;
 use App\Domain\ValidationException;
+use App\Domain\WarningsException;
 use App\Repository\ApartmentRepository;
 use App\Repository\AvailabilityRepository;
 use App\Repository\BookingRepository;
 use App\Repository\OutboxRepository;
 use App\Repository\PricingRepository;
 use App\Support\AuditLog;
+use App\Site\SiteSettings;
 use App\Support\Logger;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -67,7 +70,7 @@ final class BookingService
         $this->quoter = $quoter ?? new ConfiguredPriceQuoter(new PricingRepository($db));
         $this->tx = new TransactionRunner($db);
         $this->outbox = new OutboxRepository($db);
-        $this->today = $today ?? static fn (): string => (new DateTimeImmutable('now', new DateTimeZone(date_default_timezone_get())))->format('Y-m-d');
+        $this->today = $today ?? static fn (): string => \App\Support\BusinessDay::today();
     }
 
     /**
@@ -260,13 +263,15 @@ final class BookingService
     private function prepareRequest(array $input): array
     {
         $errors = [];
+        $context = [];
         $stay = $guests = null;
 
         try {
             $stay = StayDates::fromStrings(self::str($input, 'check_in'), self::str($input, 'check_out'));
-            $stay->assertBookableFromPublic(($this->today)());
+            $stay->assertBookableFromPublic(($this->today)(), SiteSettings::fromDatabase($this->db)->minNoticeDays());
         } catch (ValidationException $e) {
             $errors += $e->errors();
+            $context = $e->context();
         }
         try {
             $guests = GuestCounts::from($input['adults'] ?? null, $input['children'] ?? 0, $input['pets'] ?? 0);
@@ -308,7 +313,7 @@ final class BookingService
             $errors['apartment_id'] = 'invalid_apartment';
         }
         if ($errors !== []) {
-            throw new ValidationException($errors);
+            throw new ValidationException($errors, $context);
         }
 
         $apartment = $this->apartments->find($apartmentId);
@@ -317,6 +322,11 @@ final class BookingService
         }
         if ($guests->exceedsCapacity(self::intOrNull($apartment['max_guests']))) {
             throw new ValidationException(['guests' => 'over_capacity']);
+        }
+
+        $minGuests = self::minGuests($apartment);
+        if ($guests->belowMinimum($minGuests)) {
+            throw new ValidationException(['guests' => 'below_min_guests'], ['min' => $minGuests, 'min_guests' => $minGuests]);
         }
 
         $maxChildren = self::intOrNull($apartment['max_children']);
@@ -367,6 +377,10 @@ final class BookingService
             $request = $this->bookings->request($requestId, true) ?? throw new StateException('request_not_found');
             if ($request['status'] !== 'pending') {
                 throw new StateException('request_not_pending');
+            }
+            // A request whose arrival day has passed is "expired" (prompt 23): it can only be rejected.
+            if ((string) $request['check_in'] < ($this->today)()) {
+                throw new StateException('request_expired');
             }
 
             $stay = StayDates::fromStrings((string) $request['check_in'], (string) $request['check_out'], 36500);
@@ -431,11 +445,14 @@ final class BookingService
     /**
      * Records a confirmed booking received through another channel.
      *
+     * Fewer people than the minimum of the apartment is only a WARNING here (prompt 23, D4 = A): the manager may make exceptions,
+     * so the booking is saved only when $confirmWarnings is true.
+     *
      * @param array<string, mixed> $input
      * @return int booking id
-     * @throws ValidationException|ConflictException|StateException|BusyException
+     * @throws ValidationException|ConflictException|StateException|BusyException|WarningsException
      */
-    public function createManualBooking(array $input): int
+    public function createManualBooking(array $input, bool $confirmWarnings = false): int
     {
         $errors = [];
         $stay = $guests = null;
@@ -484,11 +501,15 @@ final class BookingService
             throw new ValidationException($errors);
         }
 
-        return $this->withApartmentLock($apartmentId, function (array $apartment) use ($apartmentId, $stay, $guests, $origin, $guestName, $email, $phone, $notes, $total): int {
+        return $this->withApartmentLock($apartmentId, function (array $apartment) use ($apartmentId, $stay, $guests, $origin, $guestName, $email, $phone, $notes, $total, $confirmWarnings): int {
             if ($guests->exceedsCapacity(self::intOrNull($apartment['max_guests']))) {
                 throw new ValidationException(['guests' => 'over_capacity']);
             }
             $this->assertFree($apartmentId, $stay);
+            $minGuests = self::minGuests($apartment);
+            if (!$confirmWarnings && $guests->belowMinimum($minGuests)) {
+                throw new WarningsException(['guests' => 'below_min_guests'], ['min' => $minGuests, 'min_guests' => $minGuests]);
+            }
 
             $bookingId = $this->bookings->insertBooking([
                 'apartment_id' => $apartmentId,
@@ -510,6 +531,182 @@ final class BookingService
                 'check_in' => $stay->checkIn, 'check_out' => $stay->checkOut,
             ]);
             return $bookingId;
+        });
+    }
+
+    /**
+     * What the price list gives for a stay and a group, to suggest the total of a manual booking (prompt 23, D13). Writes nothing and
+     * checks nothing but the dates and the numbers: the manager decides the amount.
+     *
+     * @param array<string, mixed> $input apartment_id, check_in, check_out, adults, children, pets
+     * @throws ValidationException|StateException
+     */
+    public function suggestedQuote(array $input): PriceQuote
+    {
+        $errors = [];
+        $stay = $guests = null;
+        try {
+            $stay = StayDates::fromStrings(self::str($input, 'check_in'), self::str($input, 'check_out'));
+        } catch (ValidationException $e) {
+            $errors += $e->errors();
+        }
+        try {
+            $guests = GuestCounts::from($input['adults'] ?? 1, $input['children'] ?? 0, $input['pets'] ?? 0);
+        } catch (ValidationException $e) {
+            $errors += $e->errors();
+        }
+        $apartmentId = self::intOrNull($input['apartment_id'] ?? null);
+        if ($apartmentId === null) {
+            $errors['apartment_id'] = 'invalid_apartment';
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+        if ($this->apartments->find($apartmentId) === null) {
+            throw new StateException('apartment_not_found');
+        }
+        return $this->quoter->quote($apartmentId, $stay, $guests);
+    }
+
+    /**
+     * Changes a confirmed booking: dates, guests, total and the guest's details (prompt 23, D13). Same transaction and same lock
+     * as the confirmation, and the availability is checked AGAIN without counting the booking itself. A cancelled booking cannot be
+     * modified. The request it came from stays as it was (the record of what the guest asked and saw); no e-mail is sent. The
+     * history keeps old and new dates, numbers and total, never the free text of names, e-mails, phones and notes.
+     *
+     * @param array<string, mixed> $input check_in, check_out, adults, children, pets, guest_name, email, phone, total_cents, notes
+     * @param int $expectedVersion the row_version the form was opened on
+     * @throws ValidationException|ConflictException|StateException|BusyException|StaleVersionException|WarningsException
+     */
+    public function updateBooking(int $bookingId, array $input, int $expectedVersion, bool $confirmWarnings = false): void
+    {
+        $existing = $this->bookings->booking($bookingId) ?? throw new StateException('booking_not_found');
+
+        [$errors, $stay, $guests, $guestName, $email, $phone, $notes, $total] = $this->validatedBookingFields($input);
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+
+        $this->withApartmentLock((int) $existing['apartment_id'], function (array $apartment) use ($bookingId, $expectedVersion, $confirmWarnings, $stay, $guests, $guestName, $email, $phone, $notes, $total): void {
+            $old = $this->bookings->booking($bookingId, true) ?? throw new StateException('booking_not_found');
+            if ($old['status'] !== 'confirmed') {
+                throw new StateException('booking_not_confirmed');
+            }
+            if ((int) $old['row_version'] !== $expectedVersion) {
+                throw new StaleVersionException();
+            }
+            if ($guests->exceedsCapacity(self::intOrNull($apartment['max_guests']))) {
+                throw new ValidationException(['guests' => 'over_capacity']);
+            }
+            $conflicts = $this->availability->conflicts((int) $apartment['id'], $stay, true, $bookingId);
+            if ($conflicts !== []) {
+                throw new ConflictException($conflicts);
+            }
+            $minGuests = self::minGuests($apartment);
+            // Only a CHANGE of the group is warned about: a booking already below the minimum is not nagged for an unrelated edit.
+            $groupChanged = (int) $old['adults'] !== $guests->adults || (int) $old['children'] !== $guests->children;
+            if (!$confirmWarnings && $groupChanged && $guests->belowMinimum($minGuests)) {
+                throw new WarningsException(['guests' => 'below_min_guests'], ['min' => $minGuests, 'min_guests' => $minGuests]);
+            }
+
+            $new = [
+                'check_in' => $stay->checkIn, 'check_out' => $stay->checkOut, 'adults' => $guests->adults, 'children' => $guests->children, 'pets' => $guests->pets,
+                'guest_name' => $guestName, 'email' => $email === '' ? null : $email, 'phone' => $phone === '' ? null : $phone,
+                'total_cents' => ($total === null || $total === '') ? null : (int) $total, 'notes' => $notes === '' ? null : $notes,
+            ];
+            $before = ['check_in' => (string) $old['check_in'], 'check_out' => (string) $old['check_out'], 'adults' => (int) $old['adults'], 'children' => (int) $old['children'], 'pets' => (int) $old['pets'],
+                'total_cents' => $old['total_cents'] === null ? null : (int) $old['total_cents']];
+            $after = ['check_in' => $new['check_in'], 'check_out' => $new['check_out'], 'adults' => $new['adults'], 'children' => $new['children'], 'pets' => $new['pets'], 'total_cents' => $new['total_cents']];
+            $oldPrivate = ['guest_name' => (string) $old['guest_name'], 'email' => $old['email'], 'phone' => $old['phone'], 'notes' => $old['notes']];
+            $newPrivate = ['guest_name' => $new['guest_name'], 'email' => $new['email'], 'phone' => $new['phone'], 'notes' => $new['notes']];
+
+            $oldValues = [];
+            $newValues = [];
+            foreach ($after as $field => $value) {
+                if ($before[$field] !== $value) {
+                    $oldValues[$field] = $before[$field];
+                    $newValues[$field] = $value;
+                }
+            }
+            $changedPrivate = array_keys(array_filter($newPrivate, static fn (mixed $v, string $k): bool => $oldPrivate[$k] !== $v, ARRAY_FILTER_USE_BOTH));
+            if ($oldValues === [] && $changedPrivate === []) {
+                return; // nothing to save: no new version, no history entry
+            }
+
+            $this->bookings->updateBooking($bookingId, $new);
+            if ($changedPrivate !== []) {
+                $newValues['details_changed'] = $changedPrivate; // which fields, never their content
+            }
+            $this->audit->record('booking', $bookingId, 'updated', 'Prenotazione modificata', $oldValues, $newValues);
+        });
+    }
+
+    /**
+     * Brings back a booking that was cancelled by mistake: only when its dates are still free (the same check, in the same
+     * transaction and under the same lock, as a confirmation), and the request it came from goes back to confirmed.
+     *
+     * @throws StateException|ConflictException|BusyException
+     */
+    public function restoreBooking(int $bookingId): void
+    {
+        $booking = $this->bookings->booking($bookingId) ?? throw new StateException('booking_not_found');
+
+        $this->withApartmentLock((int) $booking['apartment_id'], function () use ($bookingId, $booking): void {
+            $locked = $this->bookings->booking($bookingId, true) ?? throw new StateException('booking_not_found');
+            if ($locked['status'] !== 'cancelled') {
+                throw new StateException('booking_not_cancelled');
+            }
+            $this->assertFree((int) $booking['apartment_id'], StayDates::fromStrings((string) $locked['check_in'], (string) $locked['check_out'], 36500));
+
+            $this->bookings->markBookingRestored($bookingId);
+            if ($locked['booking_request_id'] !== null) {
+                $request = $this->bookings->request((int) $locked['booking_request_id'], true);
+                if ($request !== null && $request['status'] === 'cancelled') {
+                    $this->bookings->setRequestStatus((int) $request['id'], 'confirmed', false);
+                    $this->audit->record('booking_request', (int) $request['id'], 'status_changed', 'Richiesta cancelled → confirmed', ['status' => 'cancelled'], ['status' => 'confirmed']);
+                }
+            }
+            $this->audit->record('booking', $bookingId, 'status_changed', 'Prenotazione cancelled → confirmed (ripristinata)', ['status' => 'cancelled'], ['status' => 'confirmed']);
+        });
+    }
+
+    /**
+     * Closes the same dates on EVERY active apartment in one action (a seasonal closure). All or nothing: if a confirmed booking is
+     * in the way on any apartment nothing is created and the apartments in conflict are listed. The apartments are locked in order
+     * (every other operation locks one), so there is no deadlock.
+     *
+     * @return list<int> the ids of the blocks created, in apartment order
+     * @throws ValidationException|ConflictException|BusyException
+     */
+    public function createBlockForAll(string $startDate, string $endDate, ?string $reason = null): array
+    {
+        $stay = StayDates::fromStrings($startDate, $endDate, StayDates::MAX_NIGHTS_BLOCK);
+        $reason = $reason === null ? null : trim($reason);
+        if ($reason !== null && mb_strlen($reason) > 255) {
+            throw new ValidationException(['reason' => 'reason_too_long']);
+        }
+        $reason = $reason === '' ? null : $reason;
+
+        return $this->transactional(function () use ($stay, $reason): array {
+            $apartments = $this->db->query('SELECT id, name FROM apartments WHERE is_active = 1 ORDER BY id FOR UPDATE')->fetchAll();
+            $conflicts = [];
+            foreach ($apartments as $apartment) {
+                foreach ($this->availability->conflicts((int) $apartment['id'], $stay, includeBlocks: false) as $conflict) {
+                    $conflicts[] = $conflict + ['apartment_name' => (string) $apartment['name']];
+                }
+            }
+            if ($conflicts !== []) {
+                throw new ConflictException($conflicts);
+            }
+            $ids = [];
+            foreach ($apartments as $apartment) {
+                $id = $this->bookings->insertBlock((int) $apartment['id'], $stay->checkIn, $stay->checkOut, $reason);
+                $this->audit->record('availability_block', $id, 'created', 'Blocco disponibilità creato (tutti gli appartamenti)', null, [
+                    'apartment_id' => (int) $apartment['id'], 'start_date' => $stay->checkIn, 'end_date' => $stay->checkOut, 'reason_present' => $reason !== null,
+                ]);
+                $ids[] = $id;
+            }
+            return $ids;
         });
     }
 
@@ -597,6 +794,49 @@ final class BookingService
         });
     }
 
+    /**
+     * The booking fields shared by the manual form and the modification, validated the same way.
+     *
+     * @param array<string, mixed> $input
+     * @return array{0: array<string, string>, 1: ?StayDates, 2: ?GuestCounts, 3: string, 4: string, 5: string, 6: string, 7: mixed}
+     */
+    private function validatedBookingFields(array $input): array
+    {
+        $errors = [];
+        $stay = $guests = null;
+        try {
+            $stay = StayDates::fromStrings(self::str($input, 'check_in'), self::str($input, 'check_out'));
+        } catch (ValidationException $e) {
+            $errors += $e->errors();
+        }
+        try {
+            $guests = GuestCounts::from($input['adults'] ?? 1, $input['children'] ?? 0, $input['pets'] ?? 0);
+        } catch (ValidationException $e) {
+            $errors += $e->errors();
+        }
+        $guestName = trim(self::str($input, 'guest_name'));
+        $email = trim(self::str($input, 'email'));
+        $phone = trim(self::str($input, 'phone'));
+        $notes = trim(self::str($input, 'notes'));
+        $total = $input['total_cents'] ?? null;
+        if (!self::lengthBetween($guestName, 1, 200)) {
+            $errors['guest_name'] = 'invalid_guest_name';
+        }
+        if ($email !== '' && !self::isValidEmail($email)) {
+            $errors['email'] = 'invalid_email';
+        }
+        if (mb_strlen($phone) > 40) {
+            $errors['phone'] = 'invalid_phone';
+        }
+        if (mb_strlen($notes) > 2000) {
+            $errors['notes'] = 'notes_too_long';
+        }
+        if ($total !== null && $total !== '' && (self::intOrNull($total) === null || (int) $total < 0 || (int) $total > 100_000_000)) {
+            $errors['total_cents'] = 'invalid_total';
+        }
+        return [$errors, $stay, $guests, $guestName, $email, $phone, $notes, $total];
+    }
+
     // === Internals ==========================================================
 
     /**
@@ -647,6 +887,15 @@ final class BookingService
     {
         $value = $input[$key] ?? '';
         return is_string($value) ? $value : '';
+    }
+
+    /** The minimum number of people of an apartment row: null when the rule is off or no number is set. @param array<string, mixed> $apartment */
+    public static function minGuests(array $apartment): ?int
+    {
+        if ((int) ($apartment['min_guests_enabled'] ?? 0) !== 1 || $apartment['min_guests'] === null) {
+            return null;
+        }
+        return (int) $apartment['min_guests'];
     }
 
     private static function intOrNull(mixed $value): ?int

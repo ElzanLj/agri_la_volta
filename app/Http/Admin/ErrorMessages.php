@@ -22,6 +22,10 @@ final class ErrorMessages
         'invalid_children' => 'Numero di bambini non valido.',
         'invalid_pets' => 'Numero di animali non valido.',
         'over_capacity' => 'Supera la capienza dell\'appartamento.',
+        'below_min_guests' => 'Sono meno delle persone minime previste per questo appartamento.',
+        'min_guests_required' => 'Con la regola attiva serve il numero minimo di persone.',
+        'min_over_capacity' => 'Il numero minimo di persone non può superare gli ospiti massimi.',
+        'check_in_too_soon' => 'La data di arrivo è troppo vicina rispetto al preavviso richiesto.',
         'invalid_origin' => 'Origine non valida.',
         'invalid_guest_name' => 'Indica il nome dell\'ospite (massimo 200 caratteri).',
         'invalid_email' => 'Indirizzo email non valido.',
@@ -77,6 +81,8 @@ final class ErrorMessages
         'credit_length' => 'Il credito può avere al massimo 150 caratteri.',
         'provenance_required' => 'Conferma che la foto è tua o che hai il permesso di pubblicarla.',
         'invalid_media_quota' => 'Spazio per le foto non valido: da 200 a 20000 MB.',
+        'no_bank_details' => 'Non scrivere coordinate bancarie (numero di conto): si comunicano a mano. Descrivi solo le condizioni.',
+        'invalid_min_notice' => 'Preavviso non valido: un numero intero da 0 a 30 giorni.',
         // pages and sections (prompt 21)
         'title_too_long' => 'Il titolo può avere al massimo 120 caratteri.',
         'intro_too_long' => 'L\'introduzione può avere al massimo 1000 caratteri.',
@@ -96,13 +102,37 @@ final class ErrorMessages
         // states
         'request_not_found' => 'Richiesta non trovata.',
         'request_not_pending' => 'La richiesta è già stata gestita.',
+        'request_expired' => 'La data di arrivo di questa richiesta è già passata: non si può confermare. Puoi solo rifiutarla.',
         'booking_not_found' => 'Prenotazione non trovata.',
         'booking_not_confirmed' => 'La prenotazione non è confermata (forse è già stata cancellata).',
+        'booking_not_cancelled' => 'La prenotazione non è cancellata: non c\'è nulla da ripristinare (forse è già stata ripristinata).',
         'block_not_found' => 'Blocco non trovato.',
         'apartment_not_found' => 'Appartamento non trovato.',
         'rate_not_found' => 'Tariffa non trovata.',
+        'choose_rates' => 'Scegli almeno un periodo da copiare.',
+        'choose_apartments' => 'Scegli almeno un appartamento su cui copiare (al massimo 30).',
+        'invalid_years' => 'Numero di anni non valido.',
         'rule_not_found' => 'Regola non trovata.',
     ];
+
+    /** Warnings (WarningsException): said, never blocking; the admin ticks "save anyway". */
+    private const WARNINGS = [
+        'below_min_guests' => 'Sono meno delle persone minime previste per questo appartamento ({min}). È un\'eccezione: puoi salvare comunque.',
+        'amount_zero' => 'L\'importo è 0 euro: questa voce non addebiterà nulla. Se è voluto (per esempio si prezza solo a persona), conferma.',
+        'amount_very_high' => 'L\'importo supera i 1.000 euro: controlla di non aver sbagliato la virgola. Se è giusto, conferma.',
+    ];
+
+    /** @param array<string, mixed> $context values for the {placeholders} of the message */
+    public static function warning(string $code, array $context = []): string
+    {
+        $text = self::WARNINGS[$code] ?? self::forCode($code);
+        foreach ($context as $name => $value) {
+            if (is_scalar($value)) {
+                $text = str_replace('{' . $name . '}', (string) $value, $text);
+            }
+        }
+        return $text;
+    }
 
     public static function forCode(string $code): string
     {
@@ -122,7 +152,7 @@ final class ErrorMessages
     {
         $parts = [];
         foreach ($e->conflicts() as $c) {
-            $what = $c['type'] === 'booking' ? 'prenotazione n. ' . $c['id'] : 'blocco n. ' . $c['id'];
+            $what = (isset($c['apartment_name']) ? $c['apartment_name'] . ': ' : '') . ($c['type'] === 'booking' ? 'prenotazione n. ' . $c['id'] : 'blocco n. ' . $c['id']);
             $parts[] = $what . ' dal ' . Labels::date($c['start_date']) . ' al ' . Labels::date($c['end_date']);
         }
         return 'Le date non sono disponibili: ' . implode('; ', $parts) . '.';

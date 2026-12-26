@@ -57,6 +57,12 @@ final class GuestCounts
         return $maxGuests !== null && $this->people() > $maxGuests;
     }
 
+    /** Fewer people than the minimum of the apartment (adults + children, like the capacity). A NULL minimum means "no rule". */
+    public function belowMinimum(?int $minGuests): bool
+    {
+        return $minGuests !== null && $this->people() < $minGuests;
+    }
+
     private static function toInt(mixed $value): ?int
     {
         if (is_int($value)) {

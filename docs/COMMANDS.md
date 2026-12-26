@@ -316,6 +316,14 @@ La persona va alla pagina «Conferma la tua password» e poi torna a `/admin/pag
 - **Sito pubblico:** galleria senza JavaScript (copertina `fetchpriority="high"`, le altre `lazy`, `width`/`height`), copertina nelle schede, descrizione breve, servizi attivi, piano e accessibilità (solo se indicati), tabella di confronto (da due appartamenti in su), `og:image` dalla copertina. Senza foto resta il segnaposto; una foto i cui file mancano non dà errore.
 - **Servizi in testo libero** (vecchio campo): usati solo se l'appartamento non ha servizi del catalogo; la migrazione nel catalogo non è stata fatta dal prompt 22 (nessun dato da migrare): vedi `TODO`.
 
+## Regole di prenotazione e strumenti del listino (prompt 23)
+
+- **Migrazione `0014_booking_rules`:** `apartments.min_guests_enabled/min_guests` (regola accesa con 2 su tutti), `site_settings.min_notice_days`, `conditions_it/en`, `tourist_tax_note_it/en`, `row_version` su `seasonal_rates`, `pricing_rules` e `bookings`, `bookings.modified_at`. Solo `ALTER` e un `UPDATE` della regola (non scrive testi).
+- **Admin → Appartamenti:** casella «Regola numero minimo di persone attiva» e numero; salvando, l'elenco delle richieste e prenotazioni sotto il nuovo minimo (non vengono cambiate). **Impostazioni → Prenotazioni:** preavviso, condizioni, nota sulla tassa.
+- **Admin → Simulatore:** `/admin/simulatore?check_in=…&check_out=…&adults=…`: una ricerca, non salva nulla.
+- **Admin → Prenotazioni:** «Modifica la prenotazione», «Ripristina la prenotazione» (se cancellata, date libere), «Calcola il totale dal listino» nel modulo manuale. **Blocchi:** «Tutti gli appartamenti (chiusura)». **Listino:** «Copia periodi» e, sotto le regole, «Regole che si sommano».
+- **Sito:** al passo 2, date vicine con disponibilità e il messaggio per i gruppi; nel riepilogo, condizioni e nota sulla tassa.
+- **Per i test:** `DatabaseTestCase` riporta la regola del minimo **spenta** su tutti gli appartamenti; chi prova la regola la accende. `BusinessDay::today($istante)` permette di provare «oggi» in Italia.
 ## Componenti dell'admin (prompt 22b)
 
 Foglio di stile: `public/assets/css/admin.css`, caricato **solo** da `templates/admin/layout.php`. **Regola per ogni nuova schermata (prompt 23–27):** usare questi componenti e le variabili `--a-*`; niente colori, niente `style=""`, niente `<script>` nei template (un test lo controlla). Se manca un componente, aggiungerlo a `admin.css` e a questo elenco.

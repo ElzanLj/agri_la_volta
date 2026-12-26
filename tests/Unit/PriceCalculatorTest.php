@@ -341,25 +341,50 @@ final class PriceCalculatorTest extends TestCase
         self::assertSame([], $quote->issues);
     }
 
-    public function testTheMinimumIsTheOneOfThePeriodOfTheCheckInNight(): void
+    /** Prompt 23, D6 = B: the minimum is the HIGHEST among the periods the stay goes through (it used to be the check-in period's). */
+    public function testTheMinimumIsTheHighestOfThePeriodsTheStayGoesThrough(): void
     {
         $periods = F::seasons(lowMin: 2, highMin: 7);
 
-        // Check-in in LOW (min 2): a 3-night stay is fine although it enters HIGH (min 7).
-        self::assertSame([], $this->quote('2027-06-13', '2027-06-16', periods: $periods)->blockingIssues());
-        // Check-in in HIGH (min 7): the same length is too short.
-        $short = $this->quote('2027-06-15', '2027-06-18', periods: $periods);
+        // Check-in in LOW (min 2), the stay enters HIGH (min 7): a 3-night stay is now too short ...
+        $short = $this->quote('2027-06-13', '2027-06-16', periods: $periods);
+        self::assertSame(7, $short->minNights);
         self::assertSame(7, $short->blockingIssues()[0]['min_nights']);
-        // One night in LOW is below its minimum of 2.
+        // ... and 7 nights are enough.
+        self::assertSame([], $this->quote('2027-06-13', '2027-06-20', periods: $periods)->blockingIssues());
+        // Check-in in HIGH (min 7): the same length is too short, as before.
+        self::assertSame(7, $this->quote('2027-06-15', '2027-06-18', periods: $periods)->blockingIssues()[0]['min_nights']);
+        // A stay entirely in LOW only needs LOW's minimum: one night is below 2.
         self::assertSame(2, $this->quote('2027-06-14', '2027-06-15', periods: $periods)->blockingIssues()[0]['min_nights']);
+        self::assertSame([], $this->quote('2027-06-12', '2027-06-14', periods: $periods)->blockingIssues());
     }
 
-    public function testNoMinimumAppliesWhenTheCheckInNightHasNoRate(): void
+    public function testAStayLeavingAPeriodWithAMinimumIntoOneWithoutItStillMeetsTheMinimum(): void
     {
-        $quote = $this->quote('2027-05-31', '2027-06-03', periods: F::seasons(lowMin: 10));
+        $periods = F::seasons(lowMin: 2, highMin: 7);
+        // Arrives in HIGH (min 7) and leaves into PEAK (no minimum): the minimum of HIGH still applies.
+        $quote = $this->quote('2027-06-28', '2027-07-02', periods: $periods);
+        self::assertSame(7, $quote->minNights);
+        self::assertCount(1, $quote->blockingIssues());
+        // Entirely in PEAK: no minimum at all.
+        self::assertNull($this->quote('2027-07-02', '2027-07-04', periods: $periods)->minNights);
+    }
+
+    public function testNoMinimumAppliesWhenNoNightOfTheStayHasARate(): void
+    {
+        $quote = $this->quote('2027-05-25', '2027-05-28', periods: F::seasons(lowMin: 10));
 
         self::assertNull($quote->minNights);
         self::assertSame([], $quote->blockingIssues());
+    }
+
+    public function testAnUnpricedNightDoesNotHideTheMinimumOfThePeriodsThatCoverTheRest(): void
+    {
+        // The first night has no rate; the others are in a period with a minimum of 10: the stay is still too short.
+        $quote = $this->quote('2027-05-31', '2027-06-03', periods: F::seasons(lowMin: 10));
+
+        self::assertSame(10, $quote->minNights);
+        self::assertSame(10, $quote->blockingIssues()[0]['min_nights']);
     }
 
     // === Robustness, determinism, output ========================================

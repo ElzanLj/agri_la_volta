@@ -104,6 +104,16 @@ $field = static function (string $name, string $label, string $type = 'text', st
     </fieldset>
 
     <fieldset>
+        <legend>Prenotazioni</legend>
+        <p class="hint">Cosa vede chi chiede disponibilità dal sito.</p>
+        <?= $field('min_notice_days', 'Preavviso minimo per l\'arrivo (giorni)', 'number', 'Da 0 a 30. Con 1, chi chiede oggi può arrivare da domani; con 0 anche oggi. Se lo lasci vuoto vale 1 giorno.', 'min="0" max="30" inputmode="numeric"') ?>
+        <?= $field('conditions_it', 'Condizioni di cancellazione e pagamento (italiano)', 'text', 'Massimo 3000 caratteri. Compaiono nel riepilogo prima dell\'invio e nell\'email di conferma. Se lo lasci vuoto, non compare nulla. Non scrivere coordinate bancarie: si comunicano a mano. Fai verificare il testo da un consulente.', 'maxlength="3000"', true) ?>
+        <?= $field('conditions_en', 'Cancellation and payment conditions (English)', 'text', 'Massimo 3000 caratteri. Se lo lasci vuoto, sulle pagine e nelle email in inglese le condizioni non compaiono (mai il testo italiano).', 'maxlength="3000"', true) ?>
+        <?= $field('tourist_tax_note_it', 'Nota sulla tassa di soggiorno (italiano)', 'text', 'Massimo 300 caratteri. Solo una frase, nessun calcolo. Se lo lasci vuoto, non compare nulla. Esempio: tassa di soggiorno esclusa, da pagare in struttura.', 'maxlength="300"') ?>
+        <?= $field('tourist_tax_note_en', 'Tourist tax note (English)', 'text', 'Massimo 300 caratteri. Se lo lasci vuoto, sulle pagine inglesi la nota non compare.', 'maxlength="300"') ?>
+    </fieldset>
+
+    <fieldset>
         <legend>Foto</legend>
         <?= $field('media_quota_mb', 'Spazio massimo per le foto (MB)', 'number', 'Da 200 a 20000. Conta le foto e tutte le loro versioni. Se lo lasci vuoto vale 1500 MB (1,5 GB); a 80% compare un avviso nella pagina Foto e oltre il limite non si possono caricare altre foto.', 'min="200" max="20000" inputmode="numeric"') ?>
     </fieldset>

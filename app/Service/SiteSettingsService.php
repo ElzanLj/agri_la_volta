@@ -32,9 +32,13 @@ final class SiteSettingsService
         'phone_hours_it' => 100, 'phone_hours_en' => 100,
         'company_name' => 200, 'rea_number' => 30,
         'notice_text_it' => 200, 'notice_text_en' => 200,
+        'tourist_tax_note_it' => 300, 'tourist_tax_note_en' => 300,
     ];
     /** Multi-line text fields => maximum characters. */
-    public const LONG_TEXT_LIMITS = ['address' => 300, 'house_rules_it' => 2000, 'house_rules_en' => 2000];
+    public const LONG_TEXT_LIMITS = ['address' => 300, 'house_rules_it' => 2000, 'house_rules_en' => 2000, 'conditions_it' => 3000, 'conditions_en' => 3000];
+    public const MAX_NOTICE_DAYS = 30;
+    /** Two letters, two digits and at least 11 more letters or digits (spaces allowed between groups): the shape of an international bank account number. */
+    public const BANK_ACCOUNT_PATTERN = '/\b[A-Za-z]{2}\d{2}(?:[ \-]?[A-Za-z0-9]{4}){2,7}(?:[ \-]?[A-Za-z0-9]{1,3})?\b/';
     public const URL_FIELDS = ['maps_url', 'tripadvisor_url', 'google_reviews_url', 'instagram_url', 'facebook_url'];
     public const PHONE_FIELDS = ['phone_landline', 'phone_mobile'];
     public const TIME_FIELDS = ['default_check_in_from', 'default_check_in_until', 'default_check_out_until'];
@@ -176,6 +180,13 @@ final class SiteSettingsService
             $values[$field] = $value;
         }
 
+        // Conditions may say HOW to pay, never give bank details: they are sent by hand (prompt 23, D11; the project keeps no bank details anywhere).
+        foreach (['conditions_it', 'conditions_en'] as $field) {
+            if (!isset($errors[$field]) && preg_match(self::BANK_ACCOUNT_PATTERN, $values[$field]) === 1) {
+                $errors[$field] = 'no_bank_details';
+            }
+        }
+
         $vat = (string) preg_replace('/\s+/', '', $text('vat_number'));
         if ($vat !== '') {
             if (!VatNumber::hasValidLength($vat)) {
@@ -216,6 +227,12 @@ final class SiteSettingsService
             $errors['media_quota_mb'] = 'invalid_media_quota';
         }
         $values['media_quota_mb'] = $quota === '' ? '' : (string) (int) $quota;
+
+        $notice = $singleLine($text('min_notice_days'));
+        if ($notice !== '' && (preg_match('/^\d{1,2}\z/', $notice) !== 1 || (int) $notice > self::MAX_NOTICE_DAYS)) {
+            $errors['min_notice_days'] = 'invalid_min_notice';
+        }
+        $values['min_notice_days'] = $notice === '' ? '' : (string) (int) $notice;
 
         $active = filter_var($input['notice_active'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $values['notice_active'] = $active ? '1' : '0';

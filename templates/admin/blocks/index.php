@@ -23,6 +23,7 @@ use App\Http\Admin\Labels;
         <label for="apartment_id">Appartamento</label>
         <select id="apartment_id" name="apartment_id" required<?= invalid_attrs($errors, 'apartment_id', 'err-apartment_id') ?>>
             <option value="">Scegli…</option>
+            <option value="all"<?= old($values, 'apartment_id') === 'all' ? ' selected' : '' ?>>Tutti gli appartamenti (chiusura)</option>
 <?php foreach ($apartments as $a): ?>
             <option value="<?= e((string) $a['id']) ?>"<?= old($values, 'apartment_id') === (string) $a['id'] ? ' selected' : '' ?>><?= e($a['name']) ?></option>
 <?php endforeach; ?>

@@ -5,6 +5,9 @@
  * @var array<string, string> $errors
  * @var ?string $notice
  * @var list<array<string, mixed>> $apartments
+ * @var int $version the row_version the form was opened on (editing)
+ * @var bool $stale somebody else saved this record meanwhile
+ * @var array<string, string> $warnings by field: unusual but allowed (the box "save anyway")
  */
 
 $action = $id === null ? '/admin/listino/tariffe' : '/admin/listino/tariffe/' . $id;
@@ -14,7 +17,7 @@ $apartmentId = old($values, 'apartment_id');
 <p><a href="<?= e(url('/admin/listino?appartamento=' . urlencode($apartmentId))) ?>">← Listino</a></p>
 
 <?php if ($notice !== null): ?>
-<p class="alert alert-error" role="alert"><?= e($notice) ?></p>
+<p class="alert alert-error" role="alert"><?= e($notice) ?><?php if ($stale && $id !== null): ?> <a href="<?= e(url('/admin/listino/tariffe/' . $id)) ?>">Ricarica i valori attuali</a>.<?php endif; ?></p>
 <?php endif; ?>
 <?php if ($errors !== []): ?>
 <p class="alert alert-error" role="alert">Controlla i campi evidenziati.</p>
@@ -22,6 +25,23 @@ $apartmentId = old($values, 'apartment_id');
 
 <form method="post" action="<?= e(url($action)) ?>" class="form-narrow">
     <?= csrf_field() ?>
+<?php if ($id !== null): ?>
+    <?= row_version_field($version) ?>
+<?php endif; ?>
+<?php if ($warnings !== []): ?>
+    <div class="notice" role="alert" id="warnings">
+        <p><strong>Attenzione, non è stato salvato nulla.</strong></p>
+        <ul>
+<?php foreach ($warnings as $message): ?>
+            <li><?= e($message) ?></li>
+<?php endforeach; ?>
+        </ul>
+        <div class="field field-check">
+            <input type="checkbox" id="confirm_warnings" name="confirm_warnings" value="1">
+            <label for="confirm_warnings">Ho controllato, salva comunque</label>
+        </div>
+    </div>
+<?php endif; ?>
 
 <?php if ($id === null): ?>
     <div class="field">

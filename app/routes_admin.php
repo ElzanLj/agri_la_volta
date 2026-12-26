@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PricingController;
 use App\Http\Controllers\Admin\RequestController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SimulatorController;
 use App\Http\Controllers\AdminController;
 use App\Http\Middleware\PrivateResponse;
 use App\Http\Middleware\RequireAdmin;
@@ -53,6 +54,7 @@ return static function (Router $router, App $app): void {
     $media = new MediaController($app);
     $amenities = new AmenityController($app);
     $pages = new PageController($app);
+    $simulator = new SimulatorController($app);
 
     $router->get('/admin', [$home, 'dashboard']);
     $router->get('/admin/login', [$home, 'loginForm']);
@@ -75,6 +77,9 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/prenotazioni/nuova', [$bookings, 'newForm']);
     $router->post('/admin/prenotazioni', [$bookings, 'create']);
     $router->get('/admin/prenotazioni/{id}', [$bookings, 'show']);
+    $router->get('/admin/prenotazioni/{id}/modifica', [$bookings, 'editForm']);
+    $router->post('/admin/prenotazioni/{id}/modifica', [$bookings, 'update']);
+    $router->post('/admin/prenotazioni/{id}/ripristina', [$bookings, 'restore']);
     $router->get('/admin/prenotazioni/{id}/cancella', [$bookings, 'cancelForm']);
     $router->post('/admin/prenotazioni/{id}/cancella', [$bookings, 'cancel']);
 
@@ -132,7 +137,10 @@ return static function (Router $router, App $app): void {
     $router->get('/admin/impostazioni', [$settings, 'index']);
     $router->post('/admin/impostazioni', [$settings, 'update']);
 
+    $router->get('/admin/simulatore', [$simulator, 'index']); // a search: it changes nothing
+
     $router->get('/admin/listino', [$pricing, 'index']);
+    $router->post('/admin/listino/copia', [$pricing, 'copyRates']);
     $router->get('/admin/listino/tariffe/nuova', [$pricing, 'rateNew']);
     $router->post('/admin/listino/tariffe', [$pricing, 'rateCreate']);
     $router->get('/admin/listino/tariffe/{id}', [$pricing, 'rateEdit']);

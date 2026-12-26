@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Site;
 use App\Domain\BusyException;
 use App\Domain\ConflictException;
 use App\Domain\GuestCounts;
+use App\Domain\GuestRules;
 use App\Domain\PriceQuote;
 use App\Domain\StateException;
 use App\Domain\StayDates;
@@ -21,7 +22,9 @@ use App\Security\OriginCheck;
 use App\Security\RateLimiter;
 use App\Site\FormToken;
 use App\Site\Locale;
+use App\Service\AlternativeDates;
 use App\Site\Routes;
+use App\Site\SiteSettings;
 use App\Site\Text;
 
 /**
@@ -88,6 +91,12 @@ final class RequestFlowController extends SitePage
             ];
         }
 
+        // Nothing can be chosen: other dates with the same number of nights (D8), and a word for groups no apartment holds (D13).
+        $alternatives = [];
+        if (array_filter($options, static fn (array $o): bool => $o['problem'] === null) === []) {
+            $alternatives = (new AlternativeDates($this->app->db(), $quoter))->find($stay, $guests, $this->today(), SiteSettings::current()->minNoticeDays());
+        }
+
         return $this->render('request/apartments', $locale, 'request.apartments', [
             'title' => Text::get('flow.apartments.title', $locale),
             'noindex' => true,
@@ -96,6 +105,8 @@ final class RequestFlowController extends SitePage
             'stay' => $stay,
             'guests' => $guests,
             'options' => $options,
+            'alternatives' => $alternatives,
+            'bigGroup' => $options === [] && $this->exceedsEveryApartment($guests),
         ]);
     }
 
@@ -259,6 +270,8 @@ final class RequestFlowController extends SitePage
             'stay' => $preview['stay'],
             'guests' => $preview['guests'],
             'quote' => $preview['quote']->summary($locale),
+            'conditions' => SiteSettings::current()->conditions($locale),
+            'taxNote' => SiteSettings::current()->touristTaxNote($locale),
             'token' => FormToken::issue(self::TOKEN_PURPOSE),
             'honeypot' => self::HONEYPOT,
         ], [], $status);
@@ -324,7 +337,7 @@ final class RequestFlowController extends SitePage
         $stay = $guests = null;
         try {
             $candidate = StayDates::fromStrings($values['check_in'], $values['check_out']);
-            $candidate->assertBookableFromPublic($this->today());
+            $candidate->assertBookableFromPublic($this->today(), SiteSettings::current()->minNoticeDays());
             $stay = $candidate;
         } catch (ValidationException $e) {
             $errors += $e->errors();
@@ -366,15 +379,8 @@ final class RequestFlowController extends SitePage
     /** Why this apartment cannot take this request (guest limits, minimum stay), or null when it can. */
     private function problemText(array $apartment, GuestCounts $guests, PriceQuote $quote, string $locale): ?string
     {
-        if ($guests->exceedsCapacity($apartment['max_guests'] === null ? null : (int) $apartment['max_guests'])) {
-            return Text::get('err.over_capacity', $locale);
-        }
-        if ($apartment['max_children'] !== null && $guests->children > (int) $apartment['max_children']) {
-            return Text::get('err.too_many_children', $locale, ['max' => (string) (int) $apartment['max_children']]);
-        }
-        if ($apartment['max_pets'] !== null && $guests->pets > (int) $apartment['max_pets']) {
-            $max = (int) $apartment['max_pets'];
-            return $max === 0 ? Text::get('err.pets_not_allowed', $locale) : Text::get('err.too_many_pets', $locale, ['max' => (string) $max]);
+        if (($violation = GuestRules::violation($apartment, $guests)) !== null) {
+            return Text::get('err.' . $violation['code'], $locale, array_map('strval', $violation['context']));
         }
         foreach ($quote->blockingIssues() as $issue) {
             if ($issue['code'] === 'below_min_nights') {
@@ -382,6 +388,13 @@ final class RequestFlowController extends SitePage
             }
         }
         return null;
+    }
+
+    /** True when no apartment that takes online requests can hold this many people (a NULL capacity means "not configured": no limit). */
+    private function exceedsEveryApartment(GuestCounts $guests): bool
+    {
+        $row = $this->app->db()->query('SELECT COUNT(*) AS n, SUM(max_guests IS NULL) AS unlimited, MAX(max_guests) AS biggest FROM apartments WHERE is_active = 1 AND accepts_online_requests = 1')->fetch();
+        return (int) $row['n'] > 0 && (int) $row['unlimited'] === 0 && $guests->people() > (int) $row['biggest'];
     }
 
     // === Data =================================================================
@@ -454,6 +467,11 @@ final class RequestFlowController extends SitePage
             if (is_scalar($value)) {
                 $replace[(string) $name] = (string) $value;
             }
+        }
+        if (in_array('check_in_too_soon', $errors, true) && !isset($replace['earliest'])) {
+            // The first day the notice allows, written as the guest reads dates.
+            $days = SiteSettings::current()->minNoticeDays();
+            $replace['earliest'] = (new \DateTimeImmutable($this->today(), new \DateTimeZone('UTC')))->modify('+' . $days . ' days')->format('d/m/Y');
         }
         $messages = [];
         foreach ($errors as $field => $code) {

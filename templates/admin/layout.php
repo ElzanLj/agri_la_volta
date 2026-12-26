@@ -22,12 +22,15 @@ $nav = [
     '/admin/servizi' => 'Servizi',
     '/admin/pagine' => 'Pagine',
     '/admin/listino' => 'Listino',
+    '/admin/simulatore' => 'Simulatore',
     '/admin/impostazioni' => 'Impostazioni',
     '/admin/email' => 'Email',
     '/admin/storico' => 'Storico',
     '/admin/export' => 'Export',
     '/admin/account' => 'Account',
 ];
+// The look of a one-shot message: error (red), warning (notice, the change WAS saved), anything else = done (green).
+$flashClass = static fn (string $type): string => ['error' => 'alert alert-error', 'warning' => 'notice'][$type] ?? 'alert alert-ok';
 // The entry of the page being shown (an exact match for Home, the section for the others).
 $requestPath = rtrim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/');
 $isCurrent = static fn (string $path): bool => $path === '/admin'
@@ -63,7 +66,7 @@ $isCurrent = static fn (string $path): bool => $path === '/admin'
         </aside>
         <main id="main" class="a-main" tabindex="-1">
 <?php foreach ($flash as $message): ?>
-            <p class="alert <?= $message['type'] === 'error' ? 'alert-error' : 'alert-ok' ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($message['message']) ?></p>
+            <p class="<?= e($flashClass($message['type'])) ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($message['message']) ?></p>
 <?php endforeach; ?>
 <?= $content ?>
         </main>
@@ -75,7 +78,7 @@ $isCurrent = static fn (string $path): bool => $path === '/admin'
     <main id="main" class="a-login-card" tabindex="-1">
         <div class="a-brand"><strong>La Volta</strong><span>Amministrazione</span></div>
 <?php foreach ($flash as $message): ?>
-        <p class="alert <?= $message['type'] === 'error' ? 'alert-error' : 'alert-ok' ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($message['message']) ?></p>
+        <p class="<?= e($flashClass($message['type'])) ?>" role="<?= $message['type'] === 'error' ? 'alert' : 'status' ?>"><?= e($message['message']) ?></p>
 <?php endforeach; ?>
 <?= $content ?>
     </main>

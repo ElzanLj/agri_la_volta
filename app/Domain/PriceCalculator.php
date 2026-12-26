@@ -10,7 +10,8 @@ namespace App\Domain;
  * Conventions (confirmed with the owner, docs/DECISIONS.md):
  * - the base rate is per apartment per night; each night uses the rate period containing it;
  * - guest and supplement charges are additive, with a fixed set of kinds;
- * - the minimum stay is the one of the rate period containing the CHECK-IN night;
+ * - the minimum stay is the HIGHEST one among the rate periods the stay goes through (prompt 23, D6 = B; before it was the one of
+ *   the period containing the check-in night, which let a guest arriving the day before a peak period avoid its minimum);
  * - a per-stay charge with a validity window applies when the check-in date is inside it;
  * - a night without a rate never gets an invented price: the quote becomes incomplete.
  */
@@ -95,14 +96,17 @@ final class PriceCalculator
             $complete = false;
         }
 
-        // --- minimum stay: decided by the period of the check-in night ----------------------
+        // --- minimum stay: the highest among the periods the stay goes through -------------
+        // (a night covered by two periods is ambiguous and decides nothing: its price is reported as unknown).
         $minNights = null;
-        $checkInPeriods = array_values(array_filter($periods, static fn (RatePeriod $p): bool => $p->coversNight($stay->checkIn)));
-        if (count($checkInPeriods) === 1 && $checkInPeriods[0]->minNights !== null) {
-            $minNights = $checkInPeriods[0]->minNights;
-            if (count($nights) < $minNights) {
-                $issues[] = ['code' => 'below_min_nights', 'severity' => 'blocking', 'min_nights' => $minNights, 'nights' => count($nights)];
+        foreach ($segments as $segment) {
+            $periodMin = $segment['period']->minNights;
+            if ($periodMin !== null && ($minNights === null || $periodMin > $minNights)) {
+                $minNights = $periodMin;
             }
+        }
+        if ($minNights !== null && count($nights) < $minNights) {
+            $issues[] = ['code' => 'below_min_nights', 'severity' => 'blocking', 'min_nights' => $minNights, 'nights' => count($nights)];
         }
 
         // --- guest charges and supplements -------------------------------------------------

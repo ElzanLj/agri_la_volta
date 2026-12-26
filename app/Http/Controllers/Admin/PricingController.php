@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Database\RowVersion;
 use App\Domain\BusyException;
+use App\Domain\StaleVersionException;
 use App\Domain\Money;
 use App\Domain\StateException;
 use App\Domain\ValidationException;
+use App\Domain\WarningsException;
 use App\Http\Admin\ErrorMessages;
 use App\Http\Admin\Flash;
+use App\Http\Admin\Labels;
 use App\Http\Request;
 use App\Http\Response;
 use App\Service\PricingConfigService;
@@ -46,6 +50,7 @@ final class PricingController extends BasePage
             'rules' => $queries->rulesOf((int) $selected['id']),
             'gaps' => (new PricingConfigService($this->app->db()))->coverageGaps((int) $selected['id'], $today, $horizon),
             'apartmentNames' => array_column($apartments, 'name', 'id'),
+            'stacking' => (new PricingConfigService($this->app->db()))->stackingPairs((int) $selected['id']),
         ]);
     }
 
@@ -63,7 +68,9 @@ final class PricingController extends BasePage
         $input = $this->rateInput($values);
 
         try {
-            (new PricingConfigService($this->app->db()))->createRate($input);
+            (new PricingConfigService($this->app->db()))->createRate($input, $request->input('confirm_warnings') === '1');
+        } catch (WarningsException $e) {
+            return $this->rateForm(null, $values, [], 409, null, 1, false, $this->warningTexts($e));
         } catch (ValidationException $e) {
             return $this->rateForm(null, $values, $this->rateErrors($e), 422);
         } catch (StateException $e) {
@@ -93,7 +100,7 @@ final class PricingController extends BasePage
             'nightly_rate' => Money::plain((int) $row['nightly_rate_cents']),
             'min_nights' => $row['min_nights'] === null ? '' : (string) $row['min_nights'],
             'is_active' => (string) (int) $row['is_active'],
-        ], [], 200);
+        ], [], 200, null, (int) $row['row_version']);
     }
 
     /** @param array<string, string> $params */
@@ -108,15 +115,20 @@ final class PricingController extends BasePage
         $values = $this->rateValues($request) + [];
         $values['apartment_id'] = (string) $row['apartment_id'];
 
+        $version = RowVersion::parse($request->rawInput(RowVersion::FIELD));
         try {
-            (new PricingConfigService($this->app->db()))->updateRate((int) $row['id'], $this->rateInput($values));
+            (new PricingConfigService($this->app->db()))->updateRate((int) $row['id'], $this->rateInput($values), $version, $request->input('confirm_warnings') === '1');
+        } catch (WarningsException $e) {
+            return $this->rateForm((int) $row['id'], $values, [], 409, null, $version, false, $this->warningTexts($e));
+        } catch (StaleVersionException) {
+            return $this->rateForm((int) $row['id'], $values, [], 409, self::STALE, $version, true);
         } catch (ValidationException $e) {
-            return $this->rateForm((int) $row['id'], $values, $this->rateErrors($e), 422);
+            return $this->rateForm((int) $row['id'], $values, $this->rateErrors($e), 422, null, $version);
         } catch (StateException $e) {
             Flash::error(ErrorMessages::forCode($e->reason));
             return $this->redirect('/admin/listino');
         } catch (BusyException) {
-            return $this->rateForm((int) $row['id'], $values, [], 503, 'Il sistema è occupato: riprova tra qualche istante.');
+            return $this->rateForm((int) $row['id'], $values, [], 503, 'Il sistema è occupato: riprova tra qualche istante.', $version);
         }
 
         Flash::ok('Tariffa aggiornata.');
@@ -139,6 +151,46 @@ final class PricingController extends BasePage
         );
     }
 
+    /** Copy periods to other apartments, or one year later (POST; a form of the price list page). */
+    public function copyRates(Request $request): Response
+    {
+        $from = $this->id(['id' => $request->input('from')]);
+        $back = '/admin/listino' . ($from !== null ? '?appartamento=' . $from : '');
+        if ($from === null || $this->queries()->apartment($from) === null) {
+            return $this->notFound();
+        }
+        $rateIds = array_map('intval', array_filter($request->inputList('rates'), static fn (string $v): bool => preg_match('/^[1-9]\d{0,9}$/', $v) === 1));
+        $service = new PricingConfigService($this->app->db());
+        try {
+            if ($request->input('mode') === 'next_year') {
+                $result = $service->copyRatesToLaterYear($from, $rateIds, 1);
+                $where = 'all\'anno successivo';
+            } else {
+                $targets = array_map('intval', array_filter($request->inputList('to'), static fn (string $v): bool => preg_match('/^[1-9]\d{0,9}$/', $v) === 1));
+                $result = $service->copyRatesToApartments($from, $rateIds, $targets);
+                $where = 'sugli altri appartamenti scelti';
+            }
+        } catch (ValidationException $e) {
+            Flash::error(implode(' ', ErrorMessages::forFields($e->errors())));
+            return $this->redirect($back);
+        } catch (StateException $e) {
+            Flash::error(ErrorMessages::forCode($e->reason));
+            return $this->redirect($back);
+        } catch (BusyException) {
+            Flash::error('Il sistema è occupato: riprova tra qualche istante.');
+            return $this->redirect($back);
+        }
+
+        Flash::ok($result['created'] === 0 ? 'Non è stato copiato nulla.' : 'Periodi copiati ' . $where . ': ' . $result['created'] . '.');
+        if ($result['skipped'] !== []) {
+            Flash::warning('Non copiati perché in quelle date c\'è già una tariffa attiva: ' . implode('; ', array_map(
+                static fn (array $s): string => $s['apartment'] . ' — «' . $s['label'] . '» dal ' . Labels::date($s['start_date']) . ' al ' . Labels::date($s['end_date']),
+                $result['skipped'],
+            )) . '. Quello che c\'era non è stato cambiato.');
+        }
+        return $this->redirect($back);
+    }
+
     // === Charge rules ========================================================
 
     public function ruleNew(Request $request): Response
@@ -150,8 +202,11 @@ final class PricingController extends BasePage
     {
         $values = $this->ruleValues($request);
 
+        $service = new PricingConfigService($this->app->db());
         try {
-            (new PricingConfigService($this->app->db()))->createRule($this->ruleInput($values));
+            $ruleId = $service->createRule($this->ruleInput($values), $request->input('confirm_warnings') === '1');
+        } catch (WarningsException $e) {
+            return $this->ruleForm(null, $values, [], 409, null, 1, false, $this->warningTexts($e));
         } catch (ValidationException $e) {
             return $this->ruleForm(null, $values, $this->ruleErrors($e), 422);
         } catch (StateException $e) {
@@ -161,6 +216,7 @@ final class PricingController extends BasePage
         }
 
         Flash::ok('Regola creata.');
+        $this->flashStacking($service, $ruleId);
         return $this->redirect('/admin/listino' . ($values['apartment_id'] !== '' ? '?appartamento=' . urlencode($values['apartment_id']) : ''));
     }
 
@@ -184,7 +240,7 @@ final class PricingController extends BasePage
             'label_it' => (string) $row['label_it'],
             'label_en' => (string) ($row['label_en'] ?? ''),
             'is_active' => (string) (int) $row['is_active'],
-        ], [], 200);
+        ], [], 200, null, (int) $row['row_version']);
     }
 
     /** @param array<string, string> $params */
@@ -198,17 +254,24 @@ final class PricingController extends BasePage
 
         $values = $this->ruleValues($request);
 
+        $version = RowVersion::parse($request->rawInput(RowVersion::FIELD));
+        $service = new PricingConfigService($this->app->db());
         try {
-            (new PricingConfigService($this->app->db()))->updateRule((int) $row['id'], $this->ruleInput($values));
+            $service->updateRule((int) $row['id'], $this->ruleInput($values), $version, $request->input('confirm_warnings') === '1');
+        } catch (WarningsException $e) {
+            return $this->ruleForm((int) $row['id'], $values, [], 409, null, $version, false, $this->warningTexts($e));
+        } catch (StaleVersionException) {
+            return $this->ruleForm((int) $row['id'], $values, [], 409, self::STALE, $version, true);
         } catch (ValidationException $e) {
-            return $this->ruleForm((int) $row['id'], $values, $this->ruleErrors($e), 422);
+            return $this->ruleForm((int) $row['id'], $values, $this->ruleErrors($e), 422, null, $version);
         } catch (StateException $e) {
-            return $this->ruleForm((int) $row['id'], $values, ['apartment_id' => ErrorMessages::forCode($e->reason)], 422);
+            return $this->ruleForm((int) $row['id'], $values, ['apartment_id' => ErrorMessages::forCode($e->reason)], 422, null, $version);
         } catch (BusyException) {
-            return $this->ruleForm((int) $row['id'], $values, [], 503, 'Il sistema è occupato: riprova tra qualche istante.');
+            return $this->ruleForm((int) $row['id'], $values, [], 503, 'Il sistema è occupato: riprova tra qualche istante.', $version);
         }
 
         Flash::ok('Regola aggiornata.');
+        $this->flashStacking($service, (int) $row['id']);
         return $this->redirect('/admin/listino' . ($values['apartment_id'] !== '' ? '?appartamento=' . urlencode($values['apartment_id']) : ''));
     }
 
@@ -330,8 +393,29 @@ final class PricingController extends BasePage
         return $errors;
     }
 
-    /** @param array<string, string> $values @param array<string, string> $errors */
-    private function rateForm(?int $id, array $values, array $errors, int $status, ?string $notice = null): Response
+    private const STALE = 'Qualcun altro ha modificato questa voce mentre la stavi modificando: non è stato salvato nulla. Ricarica la pagina per vedere i valori attuali (quello che hai scritto qui sotto resta visibile).';
+
+    /** @return array<string, string> the warnings of a WarningsException as messages, by field */
+    private function warningTexts(WarningsException $e): array
+    {
+        $texts = [];
+        foreach ($e->warnings() as $field => $code) {
+            $texts[$field] = ErrorMessages::warning($code, $e->context());
+        }
+        return $texts;
+    }
+
+    /** After saving a rule: says which active rules it ADDS UP to (they are not wrong, but the guest pays both). */
+    private function flashStacking(PricingConfigService $service, int $ruleId): void
+    {
+        $names = array_map(static fn (array $other): string => '«' . $other['label_it'] . '»', $service->stackingWith($ruleId));
+        if ($names !== []) {
+            Flash::warning('Questa regola si somma a ' . implode(', ', $names) . ': per le stesse date il cliente paga entrambe. Se non è quello che volevi, correggi o disattiva una delle due. Nel listino trovi l\'elenco delle regole che si sommano.');
+        }
+    }
+
+    /** @param array<string, string> $values @param array<string, string> $errors @param array<string, string> $warnings by field: unusual but allowed ("save anyway") */
+    private function rateForm(?int $id, array $values, array $errors, int $status, ?string $notice = null, int $version = 1, bool $stale = false, array $warnings = []): Response
     {
         return $this->render('admin/pricing/rate_form', [
             'title' => $id === null ? 'Nuova tariffa' : 'Modifica tariffa',
@@ -339,12 +423,15 @@ final class PricingController extends BasePage
             'values' => $values,
             'errors' => $errors,
             'notice' => $notice,
+            'version' => $version,
+            'stale' => $stale,
+            'warnings' => $warnings,
             'apartments' => $this->queries()->apartments(),
         ], $status);
     }
 
-    /** @param array<string, string> $values @param array<string, string> $errors */
-    private function ruleForm(?int $id, array $values, array $errors, int $status, ?string $notice = null): Response
+    /** @param array<string, string> $values @param array<string, string> $errors @param array<string, string> $warnings by field */
+    private function ruleForm(?int $id, array $values, array $errors, int $status, ?string $notice = null, int $version = 1, bool $stale = false, array $warnings = []): Response
     {
         return $this->render('admin/pricing/rule_form', [
             'title' => $id === null ? 'Nuova regola' : 'Modifica regola',
@@ -352,6 +439,9 @@ final class PricingController extends BasePage
             'values' => $values,
             'errors' => $errors,
             'notice' => $notice,
+            'version' => $version,
+            'stale' => $stale,
+            'warnings' => $warnings,
             'apartments' => $this->queries()->apartments(),
         ], $status);
     }

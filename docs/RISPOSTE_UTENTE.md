@@ -516,131 +516,131 @@ File: `prompts/23_BOOKING_RULES_PRICING.md`
 
 ### D1 — Chi conta nelle 2 persone [titolare]
 
-- [ ] A. Persone totali (adulti + bambini), con almeno 1 adulto come oggi *(consigliata)*
+- [x] A. Persone totali (adulti + bambini), con almeno 1 adulto come oggi *(consigliata)*
 - [ ] B. Almeno 2 adulti
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D2 — Se qualcuno chiede per 1 persona [titolare]
 
-- [ ] A. Non può inviare la richiesta per quell'appartamento: vede il motivo e l'invito a contattarvi *(consigliata)*
+- [x] A. Non può inviare la richiesta per quell'appartamento: vede il motivo e l'invito a contattarvi *(consigliata)*
 - [ ] B. Può inviarla ma paga come 2 persone
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D3 — Dove si attiva la regola [tecnica]
 
-- [ ] A. Per appartamento: casella "Regola attiva" + numero minimo *(consigliata)*
+- [x] A. Per appartamento: casella "Regola attiva" + numero minimo *(consigliata)*
 - [ ] B. Un unico interruttore e un unico numero per tutto il sito, nelle Impostazioni
 - [ ] C. Interruttore e numero globali, con eccezioni per appartamento
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D3b — Stato iniziale della regola [titolare]
 
-- [ ] A. Attiva con minimo 2 su tutti e sei gli appartamenti *(consigliata)*
+- [x] A. Attiva con minimo 2 su tutti e sei gli appartamenti *(consigliata)*
 - [ ] B. Disattivata, la accende il titolare
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D4 — Prenotazioni manuali dell'admin [titolare]
 
-- [ ] A. Avviso, ma salvataggio permesso *(consigliata)*
+- [x] A. Avviso, ma salvataggio permesso *(consigliata)*
 - [ ] B. Blocco anche per l'admin
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D5 — I neonati contano come persone (per minimo e capienza) [titolare]
 
-- [ ] A. Sì, per ora tutti contano *(consigliata)*
+- [x] A. Sì, per ora tutti contano *(consigliata)*
 - [ ] B. No, fascia 0–2 anni esclusa
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D6 — Soggiorno minimo a cavallo di due stagioni [titolare]
 
 - [ ] A. Lasciare com'è
-- [ ] B. Minimo più alto tra i periodi attraversati *(consigliata)*
+- [x] B. Minimo più alto tra i periodi attraversati *(consigliata)*
 - [ ] C. Minimo dell'arrivo + periodi "forti" che impongono il minimo a chi li attraversa
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D7 — Preavviso minimo per l'arrivo [titolare]
 
 - [ ] A. Nessuno
-- [ ] B. 1 giorno *(consigliata)*
+- [x] B. 1 giorno *(consigliata)*
 - [ ] C. 2 giorni
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D8 — Date alternative quando non c'è posto [titolare]
 
 - [ ] A. No
-- [ ] B. Stesso numero di notti, arrivo spostato fino a ±3 giorni *(consigliata)*
+- [x] B. Stesso numero di notti, arrivo spostato fino a ±3 giorni *(consigliata)*
 - [ ] C. Fino a ±7 giorni
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D9 — Confronto prezzi alla conferma [titolare]
 
 - [ ] A. Nessun avviso (come oggi)
-- [ ] B. Avviso "preventivato X, listino attuale Y"; si conferma al prezzo preventivato *(consigliata)*
+- [x] B. Avviso "preventivato X, listino attuale Y"; si conferma al prezzo preventivato *(consigliata)*
 - [ ] C. Avviso + possibilità di confermare al prezzo nuovo
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D10 — Prezzo indicativo ("Da X a notte") [titolare]
 
 - [ ] A. Campo libero come oggi
-- [ ] B. Avviso in admin se è più basso della tariffa minima attiva *(consigliata)*
+- [x] B. Avviso in admin se è più basso della tariffa minima attiva *(consigliata)*
 - [ ] C. Calcolato automaticamente dal listino
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D11 — Condizioni di cancellazione e pagamento [titolare]
 
-- [ ] A. Testo nelle impostazioni, mostrato nel riepilogo prima dell'invio e nell'email di conferma *(consigliata)*
+- [x] A. Testo nelle impostazioni, mostrato nel riepilogo prima dell'invio e nell'email di conferma *(consigliata)*
 - [ ] B. No
 - [ ] C. Anche coordinate bancarie (IBAN)
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D12 — Tassa di soggiorno [titolare]
 
-- [ ] A. Solo una nota di testo ("esclusa, da pagare in struttura"), se il Comune la applica *(consigliata)*
+- [x] A. Solo una nota di testo ("esclusa, da pagare in struttura"), se il Comune la applica *(consigliata)*
 - [ ] B. Niente
 - [ ] C. Calcolo automatico
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ### D13 — Altre proposte (sì / no) [titolare]
 
 - Modifica di una prenotazione confermata (date, ospiti, totale, note) con controllo di disponibilità sotto lock  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Simulatore prezzi in admin (date + ospiti → preventivo per ogni appartamento)  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Totale suggerito dal listino nelle prenotazioni manuali  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Copia di periodi su altri appartamenti e di una stagione all'anno successivo  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Blocco su tutti gli appartamenti in un'azione  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Messaggio per i gruppi quando nessun appartamento basta  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Giorni di arrivo vincolati (es. agosto solo sabato)  
-  [ ] Sì  [ ] No  [ ] Rinvia — consigliato: **Rinvia**
+  [ ] Sì  [ ] No  [x] Rinvia — consigliato: **Rinvia**
 - Giorno di pulizia obbligatorio tra due soggiorni  
-  [ ] Sì  [ ] No — consigliato: **No**
+  [ ] Sì  [x] No — consigliato: **No**
 - Supplementi scelti dal cliente (lettino, letto aggiunto)  
-  [ ] Sì  [ ] Rinvia — consigliato: **Rinvia**
+  [ ] Sì  [x] Rinvia — consigliato: **Rinvia**
 - Sconto per soggiorni lunghi  
-  [ ] Sì  [ ] Rinvia — consigliato: **Rinvia**
+  [ ] Sì  [x] Rinvia — consigliato: **Rinvia**
 - Ripristino di una prenotazione cancellata per errore (solo se le date sono ancora libere, stessa transazione e lock della conferma)  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 - Richieste in attesa con data di arrivo passata: etichetta "scaduta" e blocco della conferma  
-  [ ] Sì  [ ] No — consigliato: **Sì**
+  [x] Sì  [ ] No — consigliato: **Sì**
 
-Note: 
+Note: risposta data in chat il 2026-10-11 («Tutte consigliate» scelto per questa fase).
 
 ## Prompt 24 — Operatività quotidiana e comunicazione con l'ospite
 

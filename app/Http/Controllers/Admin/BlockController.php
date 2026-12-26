@@ -28,9 +28,15 @@ final class BlockController extends BasePage
             $values[$field] = $request->input($field);
         }
         $apartmentId = preg_match('/^[1-9]\d{0,9}$/', $values['apartment_id']) ? (int) $values['apartment_id'] : 0;
+        $all = $values['apartment_id'] === 'all';
 
         try {
-            ($this->app->services()->bookingService())->createBlock($apartmentId, $values['start_date'], $values['end_date'], $values['reason'] ?: null);
+            $service = $this->app->services()->bookingService();
+            if ($all) {
+                $created = count($service->createBlockForAll($values['start_date'], $values['end_date'], $values['reason'] ?: null));
+            } else {
+                $service->createBlock($apartmentId, $values['start_date'], $values['end_date'], $values['reason'] ?: null);
+            }
         } catch (ValidationException $e) {
             return $this->page($values, $this->mapDateErrors(ErrorMessages::forFields($e->errors())), 422);
         } catch (ConflictException $e) {
@@ -41,7 +47,7 @@ final class BlockController extends BasePage
             return $this->page($values, [], 503, 'Il sistema è occupato: riprova tra qualche istante.');
         }
 
-        Flash::ok('Blocco creato: le date non sono più disponibili.');
+        Flash::ok($all ? 'Blocchi creati su tutti gli appartamenti (' . $created . '): le date non sono più disponibili.' : 'Blocco creato: le date non sono più disponibili.');
         return $this->redirect('/admin/blocchi');
     }
 

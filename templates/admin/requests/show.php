@@ -3,6 +3,8 @@
  * @var array<string, mixed> $row
  * @var array<string, mixed>|null $booking
  * @var array{lines: list<array{label: string, detail: string, amount: string}>, total: ?string, note: ?string}|null $summary
+ * @var array{quoted: ?int, current: ?int}|null $priceCheck the price list of today differs from the quote the guest saw
+ * @var bool $expired pending, and the arrival day has passed
  */
 
 use App\Http\Admin\Labels;
@@ -69,7 +71,17 @@ $nights = (int) (new DateTimeImmutable((string) $row['check_in']))->diff(new Dat
 <?php endif; ?>
 <?php endif; ?>
 
-<?php if ($row['status'] === 'pending'): ?>
+<?php if ($priceCheck !== null): ?>
+<p class="notice" role="note"><strong>Il listino è cambiato.</strong> Al cliente è stato preventivato <strong><?= e($priceCheck['quoted'] === null ? 'da confermare' : Labels::money($priceCheck['quoted'])) ?></strong>; con il listino di oggi il totale sarebbe <strong><?= e($priceCheck['current'] === null ? 'da confermare (il listino non copre tutte le notti)' : Labels::money($priceCheck['current'])) ?></strong>. Confermando, la prenotazione prende il prezzo preventivato: è quello che il cliente ha visto. Se vuoi un altro importo, cambialo dopo dalla prenotazione o parlane con il cliente.</p>
+<?php endif; ?>
+
+<?php if ($expired): ?>
+<h2>Decisione</h2>
+<p class="alert alert-error" role="alert"><span class="tag">scaduta</span> La data di arrivo di questa richiesta è già passata: non si può più confermare. Puoi solo rifiutarla.</p>
+<h3 class="decision-reject">Rifiuta la richiesta</h3>
+<p>Il rifiuto avvisa il cliente con un'email. Prima di procedere vedrai il riepilogo e il testo del messaggio.</p>
+<p><a class="button button-danger" href="<?= e(url('/admin/richieste/' . $row['id'] . '/rifiuta')) ?>">Rifiuta la richiesta…</a></p>
+<?php elseif ($row['status'] === 'pending'): ?>
 <h2>Decisione</h2>
 <p>Confermare crea la prenotazione e occupa le date; il sistema ricontrolla la disponibilità al momento della conferma. Alla decisione il cliente riceve un'email (se l'invio fallisce la decisione resta comunque salvata).</p>
 <form method="post" action="<?= e(url('/admin/richieste/' . $row['id'] . '/conferma')) ?>">

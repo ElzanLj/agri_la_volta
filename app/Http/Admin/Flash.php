@@ -14,6 +14,12 @@ final class Flash
         self::add('ok', $message);
     }
 
+    /** Something to know, not a failure: the change was saved (shown as a notice). */
+    public static function warning(string $message): void
+    {
+        self::add('warning', $message);
+    }
+
     public static function error(string $message): void
     {
         self::add('error', $message);

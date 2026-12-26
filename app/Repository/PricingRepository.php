@@ -43,10 +43,10 @@ final class PricingRepository
 
     // --- rate periods: configuration ---------------------------------------------------------
 
-    /** @return array<string, mixed>|null */
-    public function rate(int $id): ?array
+    /** @return array<string, mixed>|null $lock true: locking read, inside a transaction */
+    public function rate(int $id, bool $lock = false): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM seasonal_rates WHERE id = ?');
+        $stmt = $this->db->prepare('SELECT * FROM seasonal_rates WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''));
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
     }
@@ -87,7 +87,7 @@ final class PricingRepository
     public function updateRate(int $id, array $v): void
     {
         $this->db->prepare(
-            'UPDATE seasonal_rates SET label = ?, label_en = ?, start_date = ?, end_date = ?, nightly_rate_cents = ?, min_nights = ?, is_active = ?
+            'UPDATE seasonal_rates SET label = ?, label_en = ?, start_date = ?, end_date = ?, nightly_rate_cents = ?, min_nights = ?, is_active = ?, row_version = row_version + 1
              WHERE id = ?'
         )->execute([$v['label_it'], $v['label_en'], $v['start_date'], $v['end_date'], $v['nightly_rate_cents'], $v['min_nights'], (int) $v['is_active'], $id]);
     }
@@ -99,12 +99,18 @@ final class PricingRepository
 
     // --- charge rules: configuration ---------------------------------------------------------
 
-    /** @return array<string, mixed>|null */
-    public function rule(int $id): ?array
+    /** @return array<string, mixed>|null $lock true: locking read, inside a transaction */
+    public function rule(int $id, bool $lock = false): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM pricing_rules WHERE id = ?');
+        $stmt = $this->db->prepare('SELECT * FROM pricing_rules WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''));
         $stmt->execute([$id]);
         return $stmt->fetch() ?: null;
+    }
+
+    /** @return list<array<string, mixed>> every active rule, in display order */
+    public function activeRules(): array
+    {
+        return $this->db->query('SELECT * FROM pricing_rules WHERE is_active = 1 ORDER BY sort_order, id')->fetchAll();
     }
 
     /** @param array<string, mixed> $v normalised values */
@@ -126,7 +132,7 @@ final class PricingRepository
     {
         $this->db->prepare(
             'UPDATE pricing_rules SET apartment_id = ?, applies_to = ?, charge_basis = ?, free_units = ?, amount_cents = ?,
-                    valid_from = ?, valid_to = ?, is_active = ?, sort_order = ?, label_it = ?, label_en = ?
+                    valid_from = ?, valid_to = ?, is_active = ?, sort_order = ?, label_it = ?, label_en = ?, row_version = row_version + 1
              WHERE id = ?'
         )->execute([
             $v['apartment_id'], $v['applies_to'], $v['charge_basis'], $v['free_units'], $v['amount_cents'],

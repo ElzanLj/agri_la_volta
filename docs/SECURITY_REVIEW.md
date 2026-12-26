@@ -130,6 +130,20 @@ Limiti noti: nessuna scansione antivirus (C39: overkill, la ricodifica neutraliz
 | Pagine invariate | le 14 pagine IT/EN prima e dopo l'import: 10 identiche, 4 legali identiche tranne l'elemento `<section>` e gli `id` dei titoli | `ContentImportHttpTest::testAfterTheImportEveryPageInBothLanguagesIsTheSameAsBefore` |
 | Redirect | `/dovesiamo`, `/dovesiamo/`, `/DoveSiamo`, con query: 301 → `/dintorni` in un passaggio, l'arrivo risponde 200; `/en/dovesiamo`, `/dove-siamo`, `/dovesiamo/altro` → 404; solo GET; tabella fissa, nessun redirect aperto | `ContentImportHttpTest::testTheOldAddressGoesToTheNewPageInOneStep`, `…OnlyTheOldAddressIsRedirected` |
 | Contenuto come dato | nei testi del vecchio sito e di `content/*.php` non è stata trovata nessuna frase rivolta a un agente | lettura dei testi importati |
+## Regole di prenotazione e strumenti del listino (prompt 23, 2026-10-11)
+
+| Controllo | Come funziona | Prova |
+|---|---|---|
+| Minimo di persone | stesse regole a ogni passo e all'invio; l'indirizzo del passo 3 e un invio forgiato con 1 persona non salvano nulla | `MinimumGuestsHttpTest::testTheAddressOfStep3…`, `…AForgedSubmit…` |
+| Preavviso | calcolato sul server da «oggi» in Italia (non UTC); provato attorno alla mezzanotte, al 29 febbraio, ai cambi d'ora, a fine anno | `DateEdgeCasesTest` (52 casi), `MinimumGuestsTest` |
+| Prezzi | calcolo puro: totale = somma delle righe, mai negativo, notti coerenti, due soggiorni consecutivi con la stessa tariffa base, non scende aggiungendo adulti (400 scenari generati) | `PriceCalculatorPropertiesTest` |
+| Concorrenza | modifica, ripristino e chiusura contro conferme, prenotazioni manuali, blocchi e tra loro; dopo ogni giro nessuna sovrapposizione e coerenza | `BookingToolsConcurrencyTest` (10 scenari × 6 giri) |
+| Connessione interrotta | processo figlio ucciso da MySQL a metà transazione: niente a metà, richiesta in attesa, riprova possibile | `ConnectionDropTest` |
+| Autorizzazione | 4 rotte nuove nella matrice `AdminAccessTest` (login e token su ogni POST) | `AdminAccessTest` |
+| Doppio clic | seconda conferma/cancellazione/ripristino: messaggio chiaro, mai errore 500 | `RulesAndPricesHttpTest`, `BookingToolsHttpTest` |
+| Storico senza dati personali | modifica prenotazione: solo date, numeri, totale e nomi dei campi | `BookingToolsTest::testDatesGuestsTotal…` |
+| Blocco ottimistico | tariffe, regole e prenotazioni: la seconda scheda è rifiutata, quello che aveva scritto resta nel modulo | `PricingWarningsTest`, `RulesAndPricesHttpTest`, `BookingToolsHttpTest` |
+| Prove di sensibilità | 11 guasti inseriti di proposito (minimo di persone, preavviso, minimo di notti, ripristino senza controllo, modifica che si conta due volte, copia sopra un periodo attivo, ecc.), tutti rilevati | vedi `TEST_REPORT` |
 ## Checklist minima
 
 - [x] **Query parametrizzate / SQL injection:** tutte le query con dati dell'utente usano `prepare`; le sole `exec`/`query` con testo variabile contengono costanti interne (verificato leggendo ogni occorrenza). 20 stringhe ostili (UNION, DROP, null byte, a capo, unicode, 5000 caratteri…) su ogni parametro pubblico: nessun errore 500, database invariato, tabelle intatte (`SecurityTest`); filtri admin già provati in Fase 3

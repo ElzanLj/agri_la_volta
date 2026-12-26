@@ -73,8 +73,8 @@ Legenda: **Sì** = obbligatorio · **Sì*** = obbligatorio solo in certe condizi
 
 | Campo | Fase | Obbl. | Limiti e formato | Se vuoto, sul sito | Segnalato |
 |---|---|---|---|---|---|
-| Preavviso minimo (giorni) | 23 | no | 0–30 | 0 = arrivo anche oggi | — |
-| Condizioni di cancellazione e pagamento IT/EN | 23 | no | max 3000, niente coordinate bancarie | il riepilogo e la conferma non le mostrano | checklist |
+| Preavviso minimo (giorni) | 23 | no | 0–30, numero intero | vuoto = **1 giorno** (D7 B: l'arrivo da domani); 0 = anche oggi | — |
+| Condizioni di cancellazione e pagamento IT/EN | 23 | no | max 3000; un testo con la forma di un IBAN è rifiutato (`no_bank_details`) | il riepilogo e la conferma non le mostrano; mai il testo dell'altra lingua | checklist |
 | Nota tassa di soggiorno IT/EN | 23 | no | max 300 | non compare | — |
 | Messaggio personale nell'email di conferma IT/EN | 24 | no | max 1000 | l'email resta quella standard | — |
 | Soglia "richieste in attesa da troppo" (ore) | 24 | no | 12–168 | 48 | — |

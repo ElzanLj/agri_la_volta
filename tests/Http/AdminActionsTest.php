@@ -571,8 +571,9 @@ final class AdminActionsTest extends HttpTestCase
         // Editing the price changes new quotes; the old one stays frozen.
         $edit = $this->admin->get('/admin/listino/tariffe/' . $rateId);
         self::assertStringContainsString('value="10,00"', $edit->body);
+        self::assertSame(1, preg_match('/name="_version" value="(\d+)"/', $edit->body, $version), 'the form carries the version it was opened on (prompt 23)');
         $update = $this->act('/admin/listino/tariffe/' . $rateId, [
-            'label_it' => '[TEST] Bassa', 'label_en' => '', 'start_date' => '2027-06-01', 'end_date' => '2027-07-01', 'nightly_rate' => '12,50', 'min_nights' => '', 'is_active' => '1',
+            'label_it' => '[TEST] Bassa', 'label_en' => '', 'start_date' => '2027-06-01', 'end_date' => '2027-07-01', 'nightly_rate' => '12,50', 'min_nights' => '', 'is_active' => '1', '_version' => $version[1],
         ]);
         self::assertSame(303, $update->status);
         self::assertSame(1250, (int) $this->scalar('SELECT nightly_rate_cents FROM seasonal_rates WHERE id = ?', [$rateId]));
@@ -585,7 +586,8 @@ final class AdminActionsTest extends HttpTestCase
         self::assertGreaterThan(0, $this->service->createRequest($this->requestInput('2027-06-20', '2027-06-21'))['id']);
 
         // Rule edit and delete.
-        $this->act('/admin/listino/regole/' . $ruleId, ['apartment_id' => '', 'applies_to' => 'adult', 'charge_basis' => 'per_night', 'free_units' => '2', 'amount' => '7,5', 'label_it' => '[TEST] Adulto extra', 'sort_order' => '0', 'is_active' => '1']);
+        self::assertSame(1, preg_match('/name="_version" value="(\d+)"/', $this->admin->get('/admin/listino/regole/' . $ruleId)->body, $ruleVersion));
+        $this->act('/admin/listino/regole/' . $ruleId, ['apartment_id' => '', 'applies_to' => 'adult', 'charge_basis' => 'per_night', 'free_units' => '2', 'amount' => '7,5', 'label_it' => '[TEST] Adulto extra', 'sort_order' => '0', 'is_active' => '1', '_version' => $ruleVersion[1]]);
         self::assertSame(750, (int) $this->scalar('SELECT amount_cents FROM pricing_rules WHERE id = ?', [$ruleId]));
         self::assertSame(303, $this->act('/admin/listino/regole/' . $ruleId . '/elimina')->status);
         self::assertSame(0, $this->countRows('pricing_rules'));

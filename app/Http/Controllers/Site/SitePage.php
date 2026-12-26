@@ -80,6 +80,6 @@ abstract class SitePage
 
     protected function today(): string
     {
-        return (new DateTimeImmutable('now', new DateTimeZone(date_default_timezone_get())))->format('Y-m-d');
+        return \App\Support\BusinessDay::today();
     }
 }

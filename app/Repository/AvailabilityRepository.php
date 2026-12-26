@@ -22,14 +22,15 @@ final class AvailabilityRepository
     /**
      * Confirmed bookings (and, optionally, blocks) of an apartment that share a night with $stay.
      *
+     * @param int|null $exceptBookingId a booking that is being modified: it does not conflict with itself
      * @return list<array{type: string, id: int, start_date: string, end_date: string}>
      */
-    public function conflicts(int $apartmentId, StayDates $stay, bool $includeBlocks = true): array
+    public function conflicts(int $apartmentId, StayDates $stay, bool $includeBlocks = true, ?int $exceptBookingId = null): array
     {
         $sql = "SELECT 'booking' AS type, id, check_in AS start_date, check_out AS end_date
                 FROM bookings
-                WHERE apartment_id = ? AND status = 'confirmed' AND check_in < ? AND check_out > ?";
-        $params = [$apartmentId, $stay->checkOut, $stay->checkIn];
+                WHERE apartment_id = ? AND status = 'confirmed' AND check_in < ? AND check_out > ? AND id <> ?";
+        $params = [$apartmentId, $stay->checkOut, $stay->checkIn, $exceptBookingId ?? 0];
 
         if ($includeBlocks) {
             $sql .= " UNION ALL

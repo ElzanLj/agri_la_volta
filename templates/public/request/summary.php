@@ -6,6 +6,8 @@
  * @var \App\Domain\StayDates $stay
  * @var \App\Domain\GuestCounts $guests
  * @var array{lines: list<array{label: string, detail: string, amount: string}>, total: ?string, note: ?string} $quote
+ * @var string $conditions cancellation and payment conditions in this language ("" = none written)
+ * @var string $taxNote the note about the tourist tax ("" = none written)
  * @var string $token
  * @var string $honeypot
  */
@@ -55,6 +57,14 @@ $fields = ['check_in', 'check_out', 'adults', 'children', 'pets', 'apartment', '
 <p><strong><?= e((string) $quote['note']) ?></strong> — <?= e(t('summary.unquoted')) ?></p>
 <?php endif; ?>
 <p class="muted"><?= e(t('flow.price_note')) ?></p>
+<?php if ($taxNote !== ''): ?>
+<p class="muted"><?= e($taxNote) ?></p>
+<?php endif; ?>
+<?php if ($conditions !== ''): ?>
+
+<h2><?= e(t('summary.conditions')) ?></h2>
+<p><?= nl2br(e($conditions)) ?></p>
+<?php endif; ?>
 
 <form method="post" action="<?= e(lurl('request.submit')) ?>" class="form-wide" novalidate>
     <input type="hidden" name="_form" value="<?= e($token) ?>">

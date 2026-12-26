@@ -141,6 +141,20 @@ Aggiunti dal prompt 21 (pagine e sezioni amministrabili):
 
 Modulo pubblico (token firmato, `Origin`, honeypot, controllo temporale, rate limit, invio idempotente), conferma concorrente (lock sull'appartamento, `ConcurrencyTest`), anonimizzazione (`PersonalDataTest`, `AuditPrivacyTest`), intestazioni di sicurezza (CSP senza `unsafe-inline`), sessioni e CSRF: vedi `docs/SECURITY_REVIEW.md`.
 
+## 9b. Regole di prenotazione e strumenti del listino — prompt 23
+
+| # | Attacco | Impatto | Controllo | Fase |
+|---|---|---|---|---|
+| R1 | Aggirare il minimo di persone cambiando l'indirizzo del passo 3 o il campo degli adulti nell'ultimo modulo | B | Il server ripete le stesse regole a ogni passo e all'invio (`GuestRules`, `BookingService`): nessuna richiesta salvata; reindirizzamento alla lista | 23 |
+| R2 | Un importo, un totale o un prezzo mandati dal browser | B | Il prezzo si calcola sempre sul server; il totale di una prenotazione manuale lo scrive solo l'admin autenticato; il simulatore e il totale suggerito sono ricerche (GET o POST senza effetti) | 23 |
+| R3 | Due schede o due persone cambiano la stessa tariffa, regola o prenotazione | D | Blocco ottimistico (`row_version`): la seconda è avvisata e non salva; un modulo senza versione è rifiutato | 23 |
+| R4 | Modificare, ripristinare o chiudere date in gara con un'altra conferma e creare una sovrapposizione | A | Stesso lock sulla riga dell'appartamento della conferma; controllo ripetuto sotto lock; chiusura su tutti con i lock presi in ordine; `ConcurrencyTest` e `BookingToolsConcurrencyTest` con controllo di coerenza dopo ogni giro | 23 |
+| R5 | La connessione cade a metà di una conferma, modifica, ripristino o chiusura | A | Tutto in una transazione: niente prenotazione a metà, richiesta ancora in attesa (`ConnectionDropTest`) | 23 |
+| R6 | Un testo con HTML o coordinate bancarie nelle condizioni di cancellazione | B | Mostrato sempre come testo (`e()`); un testo con la forma di un IBAN è rifiutato | 23 |
+| R7 | Confermare per errore una richiesta con arrivo passato, o a un prezzo cambiato senza saperlo | B | «Scaduta» non si conferma (anche con POST forgiato); l'avviso del listino cambiato è sulla pagina | 23 |
+| R8 | Copiare periodi su un appartamento altrui o su date occupate dal listino | B | Solo periodi dell'appartamento di partenza; mai sopra un periodo attivo; lock in ordine | 23 |
+| R9 | Dati personali nello Storico delle modifiche di una prenotazione | A | Solo vecchi e nuovi valori di date, numeri e totale e i **nomi** dei campi cambiati; mai nome, email, telefono, note | 23 |
+
 ## 10. Rischi accettati e aperti
 
 1. Account unico e condiviso (SPEC): una sessione rubata ha pieni poteri; mitigato da riautenticazione, scadenze e avvisi.

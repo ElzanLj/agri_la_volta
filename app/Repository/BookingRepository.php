@@ -101,6 +101,23 @@ final class BookingRepository
         )->execute([$reason, $id]);
     }
 
+    /** @param array<string, mixed> $v check_in, check_out, adults, children, pets, guest_name, email, phone, total_cents, notes */
+    public function updateBooking(int $id, array $v): void
+    {
+        $this->db->prepare(
+            'UPDATE bookings SET check_in = ?, check_out = ?, adults = ?, children = ?, pets = ?, guest_name = ?, email = ?, phone = ?,
+                    total_cents = ?, notes = ?, modified_at = UTC_TIMESTAMP(), row_version = row_version + 1
+             WHERE id = ?'
+        )->execute([$v['check_in'], $v['check_out'], $v['adults'], $v['children'], $v['pets'], $v['guest_name'], $v['email'], $v['phone'], $v['total_cents'], $v['notes'], $id]);
+    }
+
+    public function markBookingRestored(int $id): void
+    {
+        $this->db->prepare(
+            'UPDATE bookings SET status = \'confirmed\', cancelled_at = NULL, cancellation_reason = NULL, modified_at = UTC_TIMESTAMP(), row_version = row_version + 1 WHERE id = ?'
+        )->execute([$id]);
+    }
+
     // --- availability blocks ----------------------------------------------
 
     public function insertBlock(int $apartmentId, string $startDate, string $endDate, ?string $reason): int

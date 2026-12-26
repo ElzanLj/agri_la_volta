@@ -173,15 +173,23 @@ final class PricingIntegrationTest extends DatabaseTestCase
         self::assertSame('pending', $this->requestRow($ok['id'])['status']);
     }
 
-    public function testMinimumStayIsDecidedByTheArrivalDate(): void
+    /** Prompt 23, D6 = B: the highest minimum among the periods the stay goes through (it used to be the arrival period's). */
+    public function testMinimumStayIsTheHighestOfThePeriodsTheStayGoesThrough(): void
     {
         $this->loadSeasons(lowMin: 2, highMin: 7);
 
-        // Arrives in LOW (min 2), 3 nights, ends in HIGH: accepted.
-        $ok = $this->service->createRequest($this->requestInput('2027-06-13', '2027-06-16'));
+        // Arrives in LOW (min 2), 3 nights, ends in HIGH (min 7): now refused with 7.
+        try {
+            $this->service->createRequest($this->requestInput('2027-06-13', '2027-06-16'));
+            self::fail('Expected a ValidationException');
+        } catch (ValidationException $e) {
+            self::assertSame(7, $e->context()['min_nights']);
+        }
+        // The same arrival with 7 nights is accepted.
+        $ok = $this->service->createRequest($this->requestInput('2027-06-13', '2027-06-20'));
         self::assertSame('pending', $this->requestRow($ok['id'])['status']);
 
-        // Arrives in HIGH (min 7), 3 nights: refused.
+        // Arrives in HIGH (min 7), 3 nights: refused, as before.
         try {
             $this->service->createRequest($this->requestInput('2027-06-20', '2027-06-23'));
             self::fail('Expected a ValidationException');

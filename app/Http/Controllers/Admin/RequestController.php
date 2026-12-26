@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\GuestCounts;
 use App\Domain\PriceQuote;
+use App\Domain\StayDates;
+use App\Domain\ValidationException;
 use App\Http\Admin\EmailStatusText;
 use App\Http\Admin\ErrorMessages;
 use App\Http\Admin\Flash;
@@ -31,6 +34,7 @@ final class RequestController extends BasePage
             'rows' => $valid ? $queries->requests($filters) : [],
             'pagination' => $this->pagination($filters->page, $valid ? $queries->countRequests($filters) : 0, ListFilters::PER_PAGE),
             'apartments' => $queries->apartments(),
+            'today' => $this->today(),
         ], $valid ? 200 : 400);
     }
 
@@ -51,6 +55,8 @@ final class RequestController extends BasePage
             'row' => $row,
             'booking' => $this->queries()->bookingOfRequest((int) $row['id']),
             'summary' => $summary,
+            'priceCheck' => $this->priceCheck($row),
+            'expired' => $row['status'] === 'pending' && (string) $row['check_in'] < $this->today(),
             'emails' => (new OutboxRepository($this->app->db()))->forRequest((int) $row['id']),
             'whatsapp' => WhatsApp::linkForPhone($row['phone'], WhatsApp::customerMessage((string) $row['locale'], [
                 'first_name' => (string) $row['first_name'], 'reference' => (string) $row['reference'], 'apartment' => (string) $row['apartment_name'],
@@ -58,6 +64,31 @@ final class RequestController extends BasePage
                 'adults' => (int) $row['adults'], 'children' => (int) $row['children'], 'pets' => (int) $row['pets'],
             ]), $this->defaultCountryCode()),
         ]);
+    }
+
+    /**
+     * What the price list gives TODAY for a pending request, when it differs from what the guest was quoted (prompt 23, D9 = B).
+     * Only a warning: confirming always keeps the quoted price, because that is the one the guest saw.
+     *
+     * @param array<string, mixed> $row
+     * @return array{quoted: ?int, current: ?int}|null
+     */
+    private function priceCheck(array $row): ?array
+    {
+        if ($row['status'] !== 'pending') {
+            return null;
+        }
+        try {
+            $quote = $this->app->services()->priceQuoter()->quote(
+                (int) $row['apartment_id'],
+                StayDates::fromStrings((string) $row['check_in'], (string) $row['check_out'], 36500),
+                GuestCounts::from((int) $row['adults'], (int) $row['children'], (int) $row['pets']),
+            );
+        } catch (ValidationException) {
+            return null; // not computable (an old request with values the form no longer accepts): nothing to compare
+        }
+        $quoted = $row['quoted_total_cents'] === null ? null : (int) $row['quoted_total_cents'];
+        return $quote->totalCents === $quoted ? null : ['quoted' => $quoted, 'current' => $quote->totalCents];
     }
 
     /** @param array<string, string> $params */

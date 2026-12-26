@@ -4,6 +4,7 @@
  * @var list<array<string, mixed>> $rows
  * @var array{page: int, pages: int, total: int} $pagination
  * @var list<array<string, mixed>> $apartments
+ * @var string $today
  */
 
 use App\Http\Admin\Labels;
@@ -36,7 +37,7 @@ $action = '/admin/richieste';
         <tr>
             <td><?= e(Labels::dateTime($r['created_at'])) ?></td>
             <td><?= e($r['reference']) ?></td>
-            <td><span class="badge badge-<?= e($r['status']) ?>"><?= e(Labels::requestStatus($r['status'])) ?></span></td>
+            <td><span class="badge badge-<?= e($r['status']) ?>"><?= e(Labels::requestStatus($r['status'])) ?></span><?php if ($r['status'] === 'pending' && (string) $r['check_in'] < $today): ?> <span class="tag">scaduta</span><?php endif; ?></td>
             <td><?= e($r['apartment_name']) ?></td>
             <td><?= e(Labels::date($r['check_in'])) ?></td>
             <td><?= e(Labels::date($r['check_out'])) ?></td>
