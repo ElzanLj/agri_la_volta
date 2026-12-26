@@ -191,7 +191,7 @@ final class OutboxFlowTest extends DatabaseTestCase
         foreach ([
             'Riferimento: ' . $request['reference'], 'Appartamento: Margherita', 'Arrivo: 10/06/2027', 'Partenza: 15/06/2027 (5 notti)',
             'Ospiti: 2 adulti, 1 bambino, 1 animale', 'Cliente: Mario Rossi', 'Email: mario.rossi@example.com', 'Telefono: +39 333 1234567',
-            "Arrivo tardi\n  Porto il cane", 'Prezzo da confermare', 'https://sito.example.test/admin/richieste/' . $request['id'], 'non una prenotazione',
+            "Arrivo tardi\n  Porto il cane", 'Prezzo da confermare', 'https://sito.example.test/wp-admin/admin.php?page=lavolta-richieste&id=' . $request['id'] . "\n", 'non una prenotazione',
         ] as $expected) {
             self::assertStringContainsString($expected, $m->body);
         }
@@ -211,9 +211,9 @@ final class OutboxFlowTest extends DatabaseTestCase
         self::assertStringNotContainsString('Prezzo da confermare', $transport->sent[0]->body);
     }
 
-    public function testTheManagerMessageHasNoLinkWithoutAPublicUrl(): void
+    public function testTheManagerMessageHasNoLinkWithoutALinkGenerator(): void
     {
-        $this->setMailEnv(['APP_URL' => '']);
+        $this->adminLinks = false; // APP_URL is set by the helpers, and alone it gives no link any more
         $this->service->createRequest($this->requestInput('2027-06-10', '2027-06-15'));
         $transport = new InMemoryTransport();
 

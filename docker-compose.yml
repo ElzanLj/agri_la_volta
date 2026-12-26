@@ -70,6 +70,63 @@ services:
       db:
         condition: service_healthy
 
+  # Test HTTP del plugin (profilo `test`, non parte con `docker compose up`). Stessi file di WordPress, database,
+  # prefisso, registri e cartella privata separati. Si usano con docker/wordpress-test/run.sh.
+  wordpress-test:
+    build: ./docker/wordpress
+    profiles: ["test"]
+    ports:
+      - "127.0.0.1:8082:80"
+    environment: &wp_test_environment
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: agriturismo_wp_http_test
+      WORDPRESS_DB_USER: ${DB_USER:-agriturismo}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      WORDPRESS_TABLE_PREFIX: wph_
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('LAVOLTA_TIMEZONE', 'Europe/Rome');
+        define('LAVOLTA_ENV', 'testing');
+        define('DISALLOW_FILE_EDIT', true);
+        define('WP_DEBUG_LOG', '/var/www/html/wp-content/lavolta-storage/debug.log');
+        define('WP_DEBUG_DISPLAY', false);
+        define('DISABLE_WP_CRON', true);
+        define('WP_HTTP_BLOCK_EXTERNAL', true);
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+        define('LAVOLTA_MAIL_TRANSPORT', 'smtp');
+        define('LAVOLTA_SMTP_HOST', 'wptests');
+        define('LAVOLTA_SMTP_PORT', '2525');
+        define('LAVOLTA_SMTP_ENCRYPTION', 'none');
+        define('LAVOLTA_SMTP_TIMEOUT', '2');
+        define('LAVOLTA_SMTP_USERNAME', 'smtp-user');
+        define('LAVOLTA_SMTP_PASSWORD', 'fictitious-smtp-password');
+        define('LAVOLTA_MAIL_FROM_ADDRESS', 'sito@lavolta.test');
+        define('LAVOLTA_MAIL_FROM_NAME', 'La Volta (test)');
+        define('LAVOLTA_MAIL_ADMIN_ADDRESS', 'admin@lavolta.test');
+    volumes: &wp_test_volumes
+      - wp_core:/var/www/html
+      - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+      - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Esecutore dei test HTTP: WP-CLI per preparare il sito, PHPUnit (dal vendor/ della radice) per provarlo.
+  wptests:
+    build: ./docker/wpcli
+    profiles: ["test"]
+    user: "33:33"
+    environment: *wp_test_environment
+    volumes:
+      - wp_core:/var/www/html
+      - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+      - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
+      - ./vendor:/repo/vendor:ro
+      - ./wordpress/wp-content/plugins/lavolta-core:/repo/wordpress/wp-content/plugins/lavolta-core
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db_data:
   wp_core:

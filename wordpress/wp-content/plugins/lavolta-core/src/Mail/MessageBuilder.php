@@ -9,6 +9,7 @@ use LaVolta\Domain\Money;
 use LaVolta\Domain\PriceQuote;
 use LaVolta\Site\Contacts;
 use LaVolta\Site\SiteSettings;
+use Closure;
 use DateTimeImmutable;
 use PDO;
 use RuntimeException;
@@ -22,7 +23,8 @@ use RuntimeException;
  */
 final class MessageBuilder
 {
-    public function __construct(private PDO $db, private Config $config)
+    /** @param ?Closure(int): string $requestLink address of a request in the admin (given by src/Wp); null = no link */
+    public function __construct(private PDO $db, private Config $config, private ?Closure $requestLink = null)
     {
     }
 
@@ -65,7 +67,7 @@ final class MessageBuilder
             $price[] = '  Prezzo da confermare (il listino non copre tutte le notti).';
         }
 
-        $link = $this->adminLink('/admin/richieste/' . $r['id']);
+        $link = $this->requestLink === null ? null : ($this->requestLink)((int) $r['id']);
         $nights = $this->nights($r);
 
         $body = "È arrivata una nuova richiesta di soggiorno dal sito.\n\n"
@@ -230,12 +232,6 @@ final class MessageBuilder
             throw new NoRecipientException('No e-mail address.');
         }
         return $address;
-    }
-
-    private function adminLink(string $path): ?string
-    {
-        $base = rtrim($this->config->string('APP_URL'), '/');
-        return $base === '' ? null : $base . $path;
     }
 
     /** @param array<string, mixed> $r */

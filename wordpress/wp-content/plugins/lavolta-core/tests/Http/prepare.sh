@@ -1,0 +1,30 @@
+#!/bin/sh
+# Runs inside the "wptests" container: installs or resets the WordPress test site. See docker/wordpress-test/run.sh.
+set -eu
+here="$(dirname "$0")"
+. "$here/accounts.env"
+cd /var/www/html
+
+database="$(wp eval --skip-plugins --skip-themes 'echo DB_NAME;' 2>/dev/null || true)"
+# Before "core install" wp eval cannot run: the environment of the container is what wp-config.php reads.
+database="${database:-$WORDPRESS_DB_NAME}"
+case "$database" in
+    *_test) ;;
+    *) echo "Refusing to run: the database must end with _test." >&2; exit 1 ;;
+esac
+
+wp core is-installed || wp core install --url=http://127.0.0.1:8082 --title="La Volta test" \
+    --admin_user="$ADMIN_USER" --admin_password="$ADMIN_PASSWORD" --admin_email="$ADMIN_EMAIL" --skip-email
+wp rewrite structure '/%postname%'
+wp plugin is-active lavolta-core || wp plugin activate lavolta-core
+wp lavolta migrate
+
+wp user get "$ADMIN_USER" --field=ID >/dev/null 2>&1 || wp user create "$ADMIN_USER" "$ADMIN_EMAIL" --role=administrator --user_pass="$ADMIN_PASSWORD" >/dev/null
+wp user update "$ADMIN_USER" --user_pass="$ADMIN_PASSWORD" --user_email="$ADMIN_EMAIL" --skip-email >/dev/null
+# As on a real installation: the public name and the address of the author are not the name used to sign in.
+wp user update "$ADMIN_USER" --display_name="Titolare di prova" --user_nicename=titolare-di-prova --skip-email >/dev/null
+wp user get "$EDITOR_USER" --field=ID >/dev/null 2>&1 || wp user create "$EDITOR_USER" "$EDITOR_EMAIL" --role=editor --user_pass="$EDITOR_PASSWORD" >/dev/null
+wp user update "$EDITOR_USER" --user_pass="$EDITOR_PASSWORD" --skip-email >/dev/null
+
+rm -f wp-content/lavolta-storage/debug.log wp-content/lavolta-storage/logs/*.log
+echo "Test site ready."

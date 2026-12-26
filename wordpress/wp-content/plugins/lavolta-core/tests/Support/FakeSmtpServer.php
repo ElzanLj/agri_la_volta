@@ -12,19 +12,21 @@ final class FakeSmtpServer
     {
     }
 
-    public static function start(string $scenario = 'ok'): self
+    public static function start(string $scenario = 'ok', int $port = 0, string $bind = '127.0.0.1'): self
     {
         $dir = sys_get_temp_dir() . '/lavolta-smtp-' . bin2hex(random_bytes(4));
         mkdir($dir, 0775, true);
         file_put_contents($dir . '/scenario', $scenario);
 
-        $socket = stream_socket_server('tcp://127.0.0.1:0');
-        $name = (string) stream_socket_get_name($socket, false);
-        fclose($socket);
-        $port = (int) substr($name, (int) strrpos($name, ':') + 1);
+        if ($port === 0) {
+            $socket = stream_socket_server('tcp://127.0.0.1:0');
+            $name = (string) stream_socket_get_name($socket, false);
+            fclose($socket);
+            $port = (int) substr($name, (int) strrpos($name, ':') + 1);
+        }
 
         $process = proc_open(
-            [PHP_BINARY, __DIR__ . '/fake-smtp-server.php', (string) $port, $dir],
+            [PHP_BINARY, __DIR__ . '/fake-smtp-server.php', (string) $port, $dir, $bind],
             [0 => ['pipe', 'r'], 1 => ['file', $dir . '/stdout.log', 'a'], 2 => ['file', $dir . '/stderr.log', 'a']],
             $pipes,
         );

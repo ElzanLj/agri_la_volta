@@ -370,7 +370,7 @@ L’architettura deve comunque poter essere estesa in futuro.
 
 ## 14. Area amministrativa
 
-L'area amministrativa è il pannello di WordPress (`/wp-admin`), con un menu «La Volta» (Gestione · Listino · Sito · Sistema). `/admin` reindirizza a `/wp-admin`.
+L'area amministrativa è il pannello di WordPress (`/wp-admin`), con quattro menu del plugin: Gestione, Listino, Sito, Sistema. `/admin` reindirizza a `/wp-admin`.
 
 Non mostrarla nella navigazione pubblica.
 

@@ -157,7 +157,7 @@ Il dominio (`src/Domain`), i repository e i servizi non chiamano WordPress (`do_
 
 Implementa e verifica, dove applicabile: validazione server-side, escaping output, CSRF, sessioni sicure, cookie HttpOnly/Secure/SameSite appropriati, hashing sicuro password admin, autorizzazione lato server, rate limiting, limiti richieste, sanitizzazione appropriata e gestione errori senza leakage di segreti.
 
-In WordPress: `check_admin_referer` + `current_user_can` su ogni azione, sanitizzazione in ingresso, `esc_*` in uscita; per i moduli pubblici, token HMAC propri (i nonce di WordPress non proteggono i visitatori anonimi) e pagine del flusso mai in cache.
+In WordPress: su ogni azione `current_user_can('lavolta_manage')` + nonce legato ad azione e id **letto solo da `$_POST`** (`wp_verify_nonce`; non `check_admin_referer`, che accetta il nonce nella query string) + controllo dell'origine; `wp_unslash` in ingresso; in uscita `e()` del plugin (htmlspecialchars con doppia codifica: `esc_html`/`esc_attr` non ricodificano le entità e altererebbero i testi a ogni salvataggio) ed `esc_url` per i link; per i moduli pubblici, token HMAC propri (i nonce di WordPress non proteggono i visitatori anonimi) e pagine del flusso mai in cache.
 
 ## Frontend, UX, accessibilità, SEO, immagini
 

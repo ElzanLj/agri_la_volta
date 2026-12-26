@@ -22,7 +22,7 @@ final class ScopeTest extends TestCase
     private function siteFiles(): array
     {
         $files = [self::root() . '/bootstrap.php', self::root() . '/lavolta-core.php', self::root() . '/uninstall.php'];
-        foreach (['src', 'content', 'migrations'] as $dir) {
+        foreach (['bin', 'src', 'content', 'migrations', 'templates', 'assets'] as $dir) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root() . '/' . $dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
                 if (preg_match('/\.(php|sql|css|js|svg|txt|json)$/', $file->getFilename()) === 1) {
                     $files[] = $file->getPathname();

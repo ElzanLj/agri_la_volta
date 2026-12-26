@@ -16,6 +16,7 @@ use LaVolta\Support\Logger;
 trait MailTestHelpers
 {
     private ?string $mailLogDir = null;
+    private bool $adminLinks = true;
     /** @var array<string, string|false> */
     private array $savedEnv = [];
 
@@ -49,7 +50,8 @@ trait MailTestHelpers
         return new NotificationService(
             $this->db,
             $transport,
-            new MessageBuilder($this->db, $config),
+            // The link the WordPress side gives (Wp\Mail\Delivery::requestUrl), on a test address.
+            new MessageBuilder($this->db, $config, $this->adminLinks ? static fn (int $id): string => 'https://sito.example.test/wp-admin/admin.php?page=lavolta-richieste&id=' . $id : null),
             $this->testLogger(),
             $secrets,
         );

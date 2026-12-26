@@ -40,7 +40,7 @@ final class Services
         return $this->notifications ??= new NotificationService(
             $this->app->db(),
             $this->transport(),
-            new MessageBuilder($this->app->db(), $config),
+            new MessageBuilder($this->app->db(), $config, $this->app->requestLink()),
             $this->app->logger,
             [$config->string('SMTP_PASSWORD'), $config->string('SMTP_USERNAME')],
         );

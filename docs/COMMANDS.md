@@ -401,3 +401,90 @@ Il database `agriturismo_wp` si crea una volta sola con l'utente root del contai
 `docker compose exec db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS agriturismo_wp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL PRIVILEGES ON agriturismo_wp.* TO \`$MARIADB_USER\`@\`%\`;"'`
 
 **Non lanciare insieme** i test della radice e quelli del plugin da due sessioni sullo stesso database di prova.
+
+### Test HTTP del plugin (fase WP 2)
+
+Provano il plugin dentro un WordPress vero, a scatola nera, sul servizio `wordpress-test` (127.0.0.1:8082, profilo `test`). Non usano il sito di sviluppo (8081).
+
+```bash
+sh docker/wordpress-test/run.sh                                  # prepara il sito e lancia la suite
+sh docker/wordpress-test/run.sh --filter AdminCsrfTest           # gli argomenti vanno a PHPUnit
+sh docker/wordpress-test/run.sh --order-by=random
+docker compose --profile test stop wordpress-test                # ferma il servizio
+```
+
+- Lo script crea il database `agriturismo_wp_http_test` (la password di root resta nel container `db`), installa WordPress con prefisso `wph_` e permalink `/%postname%`, attiva il plugin, crea un amministratore e un editor di prova; all'amministratore dà un nome pubblico e un indirizzo autore diversi dal nome utente (come nel passo di installazione qui sotto).
+- `wordpress-test` usa lo stesso volume del codice di WordPress di `wordpress` (`wp_core`); il log degli errori è in `wordpress/.dev-test-storage/debug.log` (ignorato da Git).
+- I test si rifiutano di partire se il database non finisce con `_test`, il prefisso non è `wph_` o `siteurl` non è quello atteso.
+- Il server SMTP finto ascolta nel container che esegue i test (`wptests`, porta 2525); nessuna email esce.
+
+Comandi da riga di comando e password: `wp user update` e `wp user reset-password` **non applicano** le regole sulla password del plugin (12 caratteri, password comuni). Usarli solo in emergenza, con una password forte.
+
+### Passo di installazione: nome pubblico dell'amministratore (fase WP 2)
+
+WordPress crea l'account con nome pubblico e indirizzo autore uguali al nome utente. Dopo aver creato l'amministratore, cambiarli:
+
+```bash
+wp user update NOME_UTENTE --display_name="Agriturismo La Volta" --user_nicename=agriturismo --skip-email
+```
+
+Senza WP-CLI, il nome pubblico si cambia da *Profilo → Nickname* e *Nome pubblico da mostrare*; l'indirizzo autore (`user_nicename`) solo dal database. Nei feed il plugin stampa comunque il nome del sito al posto dell'autore e le pagine autore rispondono 404.
+
+### Email, SMTP e cron del plugin (fase WP 2)
+
+#### Costanti di `wp-config.php`
+
+Vanno prima della riga «That's all, stop editing!». I valori qui sono segnaposto: le credenziali vere si scrivono solo nel `wp-config.php` dell'hosting, mai nel repository.
+
+```php
+define('LAVOLTA_SMTP_HOST', 'smtp.example.com');
+define('LAVOLTA_SMTP_PORT', '587');
+define('LAVOLTA_SMTP_ENCRYPTION', 'tls');          // tls (STARTTLS), ssl (TLS implicito) oppure none
+define('LAVOLTA_SMTP_USERNAME', 'utente');
+define('LAVOLTA_SMTP_PASSWORD', 'password');
+define('LAVOLTA_SMTP_TIMEOUT', '10');              // secondi
+define('LAVOLTA_MAIL_FROM_ADDRESS', 'info@example.com');
+define('LAVOLTA_MAIL_FROM_NAME', 'Agriturismo La Volta');
+define('LAVOLTA_MAIL_ADMIN_ADDRESS', 'titolare@example.com');   // riceve le nuove richieste
+define('LAVOLTA_SECRET', 'una-lunga-stringa-casuale');          // cifra le chiavi dei limiti di tentativi e, dalla fase 3, i token dei moduli pubblici
+define('DISABLE_WP_CRON', true);                   // solo se si aggiungono le DUE righe di crontab qui sotto
+```
+
+- Le stesse costanti `LAVOLTA_SMTP_*` e `LAVOLTA_MAIL_FROM_*` valgono anche per le email di WordPress (recupero della password). Senza `LAVOLTA_SMTP_HOST` le email del plugin restano in coda e WordPress usa il suo invio predefinito.
+- Facoltative, solo sviluppo: `LAVOLTA_MAIL_TRANSPORT` (`smtp`, predefinito, oppure `log`, rifiutato in produzione) e `LAVOLTA_MAIL_LOG_DIR` (predefinita `wp-content/lavolta-storage/mail`).
+- Le email di WordPress non passano dalla coda del plugin: se il server SMTP è spento non vengono ritentate (si chiede di nuovo il recupero). Quelle di richieste e prenotazioni restano in coda e si riprovano da **Sistema → Email**, da `wp lavolta mail:send` o dal cron.
+
+#### Coda da riga di comando
+
+```bash
+wp lavolta mail:send [--limit=20]                                            # con WP-CLI
+php wp-content/plugins/lavolta-core/bin/send-queued-mail.php [--limit=20]     # senza WP-CLI
+```
+
+Inviano le email in coda e quelle da ritentare già scadute. La cartella `bin/` ha un `.htaccess` che nega l'accesso dal web (Apache e LiteSpeed; con altri server va negata nella configurazione) e lo script rifiuta comunque di girare fuori dalla riga di comando.
+
+Serve il PHP **da riga di comando** (`php-cli`). Con il binario CGI (`php-cgi`, che su alcuni hosting è il `php` del cron) lo script non invia nulla: scrive il motivo su STDERR ed esce con codice 1. In quel caso indicare nel cron il percorso esplicito del binario CLI (`php -v` deve dire `(cli)`).
+
+#### Crontab sull'hosting
+
+L'invio subito dopo una conferma o un rifiuto **non** dipende dal cron: il cron serve per le riprove automatiche. Se si imposta `DISABLE_WP_CRON`, servono **entrambe** le righe: senza la seconda si fermano anche le attività di WordPress (aggiornamenti automatici compresi).
+
+```cron
+# email in coda, ogni 5 minuti
+*/5 * * * *  cd /percorso/del/sito && wp lavolta mail:send >/dev/null
+# attività pianificate di WordPress, ogni 15 minuti
+*/15 * * * * cd /percorso/del/sito && wp cron event run --due-now >/dev/null
+```
+
+Senza WP-CLI:
+
+```cron
+*/5 * * * *  /percorso/di/php-cli /percorso/del/sito/wp-content/plugins/lavolta-core/bin/send-queued-mail.php >/dev/null
+*/15 * * * * /percorso/di/php-cli /percorso/del/sito/wp-cron.php >/dev/null
+```
+
+Il binario da riga di comando del cron deve essere 8.2 o superiore con `pdo_mysql` (sugli hosting condivisi il percorso può essere diverso: controllare nel pannello).
+
+#### Export CSV
+
+**Sistema → Export**: scarica richieste o prenotazioni. Chiede di nuovo la password (vale 5 minuti); poi si sceglie di nuovo cosa scaricare.

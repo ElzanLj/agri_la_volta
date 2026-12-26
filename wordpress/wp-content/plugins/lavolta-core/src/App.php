@@ -18,6 +18,7 @@ final class App
 
     private ?PDO $db = null;
     private ?Service\Services $services = null;
+    private ?Closure $requestLink = null;
 
     /** @param ?Closure(): PDO $connect how to open the database; null = from the configuration (see src/Wp) */
     public function __construct(
@@ -45,6 +46,18 @@ final class App
     public function services(): Service\Services
     {
         return $this->services ??= new Service\Services($this);
+    }
+
+    /** How to build the address of a request in the admin, for the e-mail to the manager (see src/Wp). */
+    public function useRequestLink(Closure $link): void
+    {
+        $this->requestLink = $link;
+    }
+
+    /** @return ?Closure(int): string */
+    public function requestLink(): ?Closure
+    {
+        return $this->requestLink;
     }
 
     /** Replaces the service wiring (tests inject a mail transport this way). */

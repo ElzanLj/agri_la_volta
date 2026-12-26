@@ -78,7 +78,7 @@ final class ArchitectureGuardTest extends TestCase
     /** @return list<string> every PHP file of the plugin that runs on the server */
     private function codeFiles(): array
     {
-        $files = [self::root() . '/bootstrap.php', self::root() . '/lavolta-core.php', self::root() . '/uninstall.php'];
+        $files = [self::root() . '/bootstrap.php', self::root() . '/lavolta-core.php', self::root() . '/uninstall.php', self::root() . '/bin/send-queued-mail.php'];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root() . '/src', \FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file->getExtension() === 'php') {
                 $files[] = $file->getPathname();
@@ -170,7 +170,7 @@ PHP);
 
     public function testEveryPrivateFolderHasADenialFileForApache22And24(): void
     {
-        foreach (['content', 'migrations', 'src', 'tests'] as $folder) {
+        foreach (['bin', 'content', 'migrations', 'src', 'templates', 'tests'] as $folder) {
             $file = self::root() . "/$folder/.htaccess";
             self::assertFileExists($file, "$folder/ needs a denial .htaccess");
             $content = (string) file_get_contents($file);

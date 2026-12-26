@@ -7,7 +7,7 @@ declare(strict_types=1);
  * MAIL FROM, RCPT TO, DATA, RSET, NOOP, QUIT) and can misbehave on purpose, so the real
  * SmtpTransport (PHPMailer) is exercised exactly as it would be against a provider.
  *
- *   php tests/Support/fake-smtp-server.php <port> <spool-directory>
+ *   php tests/Support/fake-smtp-server.php <port> <spool-directory> [listen address, default 127.0.0.1]
  *
  * The scenario is read from <spool>/scenario at the start of every connection:
  *   ok               everything succeeds
@@ -31,13 +31,13 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-[$script, $port, $spool] = $argv + [null, null, null];
+[$script, $port, $spool, $bind] = $argv + [null, null, null, '127.0.0.1'];
 if (!ctype_digit((string) $port) || !is_dir((string) $spool)) {
     fwrite(STDERR, "usage: fake-smtp-server.php <port> <spool-directory>\n");
     exit(2);
 }
 
-$server = stream_socket_server('tcp://127.0.0.1:' . $port, $errno, $error);
+$server = stream_socket_server('tcp://' . $bind . ':' . $port, $errno, $error);
 if ($server === false) {
     fwrite(STDERR, "cannot listen: $error\n");
     exit(1);

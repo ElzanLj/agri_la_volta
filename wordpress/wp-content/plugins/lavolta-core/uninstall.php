@@ -6,13 +6,21 @@
 
 defined('WP_UNINSTALL_PLUGIN') || exit;
 
+require __DIR__ . '/bootstrap.php';
+
+// The capability and the options that only serve the running plugin go away in any case.
+LaVolta\Wp\Capability::uninstall();
+delete_option('lavolta_login_limit_failure');
+global $wpdb;
+// The data of the sessions: one user meta per session, so they are found by the beginning of the name.
+$wpdb->query($wpdb->prepare(
+    "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s",
+    $wpdb->esc_like(LaVolta\Wp\Auth\SessionData::META_PREFIX) . '%',
+));
+
 if (!defined('LAVOLTA_UNINSTALL_DELETE_DATA') || LAVOLTA_UNINSTALL_DELETE_DATA !== true) {
     return;
 }
-
-require __DIR__ . '/bootstrap.php';
-
-global $wpdb;
 
 // The tables reference each other: the checks are suspended only while they are all being dropped.
 $wpdb->query('SET FOREIGN_KEY_CHECKS = 0');
@@ -22,4 +30,5 @@ foreach (LaVolta\Database\PrefixedPdo::TABLES as $name) {
 $wpdb->query('SET FOREIGN_KEY_CHECKS = 1');
 
 delete_option('lavolta_db_version');
+delete_metadata('user', 0, 'lavolta_last_login', '', true);
 LaVolta\Service\MediaService::removeDir(WP_CONTENT_DIR . '/lavolta-storage');

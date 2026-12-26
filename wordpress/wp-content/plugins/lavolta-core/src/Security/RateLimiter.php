@@ -15,9 +15,9 @@ use PDO;
  * with many requests arriving together, no more than the limit can ever be let through (a
  * "count, then record" sequence lets all of them see the same low count).
  */
-final class RateLimiter
+final class RateLimiter implements RateCounter
 {
-    private const RETENTION_SECONDS = 86400;
+    public const RETENTION_SECONDS = 86400;
 
     public function __construct(private PDO $db)
     {
@@ -36,7 +36,7 @@ final class RateLimiter
             'SELECT COUNT(*) FROM {{rate_limit_hits}}
              WHERE bucket = ? AND key_hash = ? AND created_at > UTC_TIMESTAMP() - INTERVAL ? SECOND'
         );
-        $stmt->execute([$bucket, self::hash($clientKey), $windowSeconds]);
+        $stmt->execute([$bucket, self::keyHash($clientKey), $windowSeconds]);
         if ((int) $stmt->fetchColumn() <= $maxAttempts) {
             return true;
         }
@@ -54,7 +54,7 @@ final class RateLimiter
     private function record(string $bucket, string $clientKey): int
     {
         $this->db->prepare('INSERT INTO {{rate_limit_hits}} (bucket, key_hash) VALUES (?, ?)')
-            ->execute([$bucket, self::hash($clientKey)]);
+            ->execute([$bucket, self::keyHash($clientKey)]);
         $id = (int) $this->db->lastInsertId();
 
         if (random_int(1, 100) === 1) {
@@ -77,10 +77,11 @@ final class RateLimiter
     public function clear(string $bucket, string $clientKey): void
     {
         $this->db->prepare('DELETE FROM {{rate_limit_hits}} WHERE bucket = ? AND key_hash = ?')
-            ->execute([$bucket, self::hash($clientKey)]);
+            ->execute([$bucket, self::keyHash($clientKey)]);
     }
 
-    private static function hash(string $clientKey): string
+    /** What is stored in place of the client key. */
+    public static function keyHash(string $clientKey): string
     {
         // Keyed hash: an unkeyed SHA-256 of an IP address can be reversed by trying every address.
         return hash_hmac('sha256', $clientKey, AppSecret::value());

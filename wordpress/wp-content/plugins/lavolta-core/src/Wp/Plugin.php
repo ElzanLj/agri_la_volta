@@ -9,6 +9,12 @@ use LaVolta\App;
 use LaVolta\Database\Connection;
 use LaVolta\Database\Migrator;
 use LaVolta\Support\Paths;
+use LaVolta\Wp\Admin\Menu;
+use LaVolta\Wp\Auth\Hardening;
+use LaVolta\Wp\Auth\LoginGuard;
+use LaVolta\Wp\Auth\PasswordRules;
+use LaVolta\Wp\Auth\SessionGuard;
+use LaVolta\Wp\Mail\Delivery;
 use RuntimeException;
 use Throwable;
 use WP_CLI;
@@ -29,18 +35,31 @@ final class Plugin
     {
         self::$boot = $boot;
         register_activation_hook($pluginFile, [self::class, 'activate']);
+        SessionGuard::register();
+        LoginGuard::register();
+        Hardening::register();
+        PasswordRules::register();
+        Delivery::register();
+        Menu::register($pluginFile);
         add_action('admin_init', [self::class, 'upgrade']);
         if (defined('WP_CLI') && WP_CLI) {
             WP_CLI::add_command('lavolta', Cli::class);
+            WP_CLI::add_command('lavolta mail:send', MailSendCommand::class);
         }
     }
 
     public static function app(): App
     {
-        return self::$app ??= (self::$boot)(null, static function () {
-            global $wpdb;
-            return Connection::fromWpConfig($wpdb->parse_db_host(DB_HOST), $wpdb->prefix);
-        });
+        if (self::$app === null) {
+            self::$app = (self::$boot)(null, static function () {
+                global $wpdb;
+                // Only on a test site: the plugin's connection is refused, the one of WordPress is not.
+                $refused = self::$app?->config->environment() === 'testing' && get_option('lavolta_test_refuse_db');
+                return Connection::fromWpConfig($refused ? ['127.0.0.1', 1, null] : $wpdb->parse_db_host(DB_HOST), $wpdb->prefix);
+            });
+            self::$app->useRequestLink(Delivery::requestUrl(...));
+        }
+        return self::$app;
     }
 
     public static function migrator(): Migrator
@@ -64,6 +83,7 @@ final class Plugin
         }
         $migrator = self::migrator();
         $ran = $migrator->migrate();
+        Capability::install();
         update_option(self::VERSION_OPTION, (string) Migrator::latest(Paths::plugin('migrations')), false);
         return $ran;
     }
@@ -85,6 +105,7 @@ final class Plugin
         if (!current_user_can('activate_plugins')) {
             return;
         }
+        Capability::install();
         $latest = Migrator::latest(Paths::plugin('migrations'));
         if (get_option(self::VERSION_OPTION) === $latest) {
             return;
