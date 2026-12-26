@@ -12,7 +12,7 @@ Devi trasformare e migliorare il progetto esistente dell’Agriturismo La Volta 
 
 Il progetto sarà sviluppato e mantenuto internamente dalle persone che gestiscono l’agriturismo. Privilegia quindi semplicità, chiarezza, affidabilità e facilità di manutenzione rispetto a soluzioni architetturali sofisticate.
 
-Non introdurre framework, servizi cloud, microservizi, container, code, database esterni o infrastrutture aggiuntive se non sono realmente necessarie.
+Il sito è costruito su **WordPress** (decisione dell'utente del 2026-12-26: il titolare modifica le pagine da solo, la piattaforma è standard e si potranno aggiungere plugin). Oltre a WordPress, non introdurre altri framework, servizi cloud, microservizi, container in produzione, database esterni o infrastrutture aggiuntive se non sono realmente necessari.
 
 ## Obiettivo generale
 
@@ -55,6 +55,8 @@ La soluzione non deve richiedere necessariamente:
 Utilizza dipendenze esterne soltanto quando portano un vantaggio concreto.
 
 Il progetto non deve essere legato a un provider di hosting specifico.
+
+Requisiti minimi dell'hosting: PHP 8.2 o successivo con estensioni `pdo_mysql`, GD o Imagick con supporto WebP, `fileinfo`; MariaDB 10.6+ o MySQL 8.0.16+ (motore InnoDB); **cron di sistema** (l'invio delle email non deve dipendere da WP-Cron); preferibilmente accesso SSH con WP-CLI. Una cache di pagina dell'hosting deve rispettare `DONOTCACHEPAGE` / `Cache-Control: no-store`: va verificato prima della pubblicazione.
 
 ### Dominio
 
@@ -102,15 +104,18 @@ Realizza il backend principalmente in PHP.
 
 Utilizza MySQL o MariaDB per il database.
 
-Non imporre un framework se non necessario.
+La piattaforma è WordPress, organizzata così:
+
+- un **plugin su misura** (`lavolta-core`) con tutta la logica (disponibilità, prezzi, regole, richieste, prenotazioni, email, foto, area amministrativa). Il dominio e i servizi non chiamano funzioni di WordPress e usano una connessione PDO propria per le transazioni;
+- un **tema classico/ibrido** (`lavolta`) per la presentazione; il titolare modifica il contenuto delle pagine con l'editor a blocchi, dentro sezioni bloccate;
+- **nessun plugin di terze parti** nel flusso di prenotazione o nell'area amministrativa. Altri plugin si possono aggiungere in futuro solo se non toccano quel flusso, dopo averne verificato l'effetto su sicurezza, cache e prestazioni.
 
 È possibile utilizzare:
 
-- Composer;
-- librerie PHP mature;
+- librerie PHP mature (quelle incluse in WordPress, come PHPMailer, hanno la precedenza);
 - JavaScript moderno;
 - CSS moderno;
-- strumenti di build utilizzati soltanto durante lo sviluppo.
+- strumenti di build e Composer soltanto durante lo sviluppo (in produzione non serve `vendor/`).
 Il sito in produzione deve comunque funzionare normalmente su hosting condiviso.
 
 Mantieni una separazione chiara tra:
@@ -365,13 +370,11 @@ L’architettura deve comunque poter essere estesa in futuro.
 
 ## 14. Area amministrativa
 
-Crea una sezione:
-
-`/admin`
+L'area amministrativa è il pannello di WordPress (`/wp-admin`), con un menu «La Volta» (Gestione · Listino · Sito · Sistema). `/admin` reindirizza a `/wp-admin`.
 
 Non mostrarla nella navigazione pubblica.
 
-È previsto un unico account amministratore condiviso.
+È previsto un **unico account amministratore WordPress condiviso** (rischio accettato: l'account d'uso quotidiano ha pieni poteri; compensato da password robusta, limite di tentativi, sessione di 2 ore di inattività e 12 ore al massimo, modifica dei file disattivata, aggiornamenti automatici di sicurezza e backup).
 
 Non è necessario identificare quale persona fisica abbia effettuato una modifica.
 
@@ -552,10 +555,12 @@ Realizza almeno:
 - /contatti
 - /privacy
 - /cookie
-- /admin
+- /admin (reindirizza al pannello di WordPress; non indicizzata)
 La struttura degli URL inglesi può essere definita in modo coerente durante l’implementazione.
 
 Ogni appartamento deve avere una propria pagina indicizzabile.
+
+Gli indirizzi italiani e inglesi in uso al 2026-12-26 (`docs/WORDPRESS_MAPPA.md` §2) restano identici; `/dovesiamo` reindirizza a `/dintorni`. Archivi, feed, ricerca, commenti e pagine degli allegati di WordPress sono disattivati.
 
 ## 22. Design e UX
 
@@ -717,7 +722,12 @@ In particolare:
 - rate limiting dove necessario;
 - limitazione dimensione richieste;
 - sanitizzazione appropriata;
-- controllo degli accessi admin lato server.
+- controllo degli accessi admin lato server;
+- nonce di WordPress e controllo della capability su ogni azione amministrativa;
+- XML-RPC, password per le applicazioni ed enumerazione degli utenti disattivati;
+- limite dei tentativi di accesso al pannello;
+- modifica di temi e plugin dal pannello disattivata (`DISALLOW_FILE_EDIT`);
+- aggiornamenti automatici di sicurezza per WordPress e plugin, con un controllo mensile.
 Non affidarti a controlli JavaScript per la sicurezza.
 
 ## 29. Antispam
@@ -743,8 +753,10 @@ Prevedi almeno strutture equivalenti a:
 - bookings;
 - availability_blocks;
 - seasonal_rates;
-- admin;
 - audit_log.
+
+L'account amministratore è un utente WordPress (la tabella `admin` non serve). Le altre strutture sono tabelle del plugin con il prefisso di WordPress (`wp_lavolta_…`). Le pagine sono pagine WordPress e le foto sono allegati della libreria media.
+
 Aggiungi le tabelle necessarie per:
 
 - regole prezzi;
@@ -753,7 +765,7 @@ Aggiungi le tabelle necessarie per:
 - retry email;
 soltanto se realmente utili.
 
-Utilizza migrazioni SQL versionate.
+Utilizza migrazioni SQL versionate gestite dal plugin (non `dbDelta`), con vincoli CHECK e chiavi esterne.
 
 Non salvare prenotazioni come array o JSON dentro il record dell’appartamento quando devono essere interrogate separatamente.
 
@@ -819,11 +831,7 @@ Preferisci codice leggibile rispetto a astrazioni sofisticate.
 
 ## 35. Configurazione
 
-Crea un file di esempio, ad esempio:
-
-`.env.example`
-
-senza credenziali reali.
+La configurazione di produzione sta in `wp-config.php` (database, chiavi di WordPress, costanti `LAVOLTA_*` per SMTP, mittente, segreto dei moduli, fuso orario, numero WhatsApp, ambiente). Il repository contiene un esempio (`wp-config-sample` del progetto o `.env.example` per lo sviluppo) **senza credenziali reali**.
 
 Prevedi almeno configurazione per:
 

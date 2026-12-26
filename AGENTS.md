@@ -43,12 +43,13 @@ Rileggi integralmente `docs/SPEC.md` e `docs/ACCEPTANCE_MATRIX.md`.
 
 - Backend principalmente **PHP**.
 - Database **MySQL o MariaDB**.
+- Piattaforma **WordPress**: plugin su misura `lavolta-core` (logica e admin) + tema classico/ibrido `lavolta`. Nessun plugin di terze parti nel flusso di prenotazione o nell'admin.
 - Produzione compatibile con normale hosting Linux condiviso.
 - Non richiedere VPS, Docker, Node.js persistente, Redis, database cloud, Firebase, Supabase o servizi server dedicati se non realmente necessari.
 - **Nessun pagamento online**.
 - Non memorizzare dati di carta; se esistono possibili dati carta nel progetto, non leggerli inutilmente, non stamparli, non copiarli e non loggarli.
 - Nessun account cliente e nessun login ospite.
-- Unico account amministratore condiviso; nessuna registrazione pubblica di admin.
+- Unico account amministratore WordPress condiviso; nessuna registrazione pubblica di admin.
 - Le richieste pubbliche nascono `pending`; non presentarle come prenotazioni confermate.
 - Solo l'amministratore può trasformare il flusso in prenotazione `confirmed`.
 - Due prenotazioni `confirmed` dello stesso appartamento non devono sovrapporsi.
@@ -57,7 +58,7 @@ Rileggi integralmente `docs/SPEC.md` e `docs/ACCEPTANCE_MATRIX.md`.
 - Le tariffe devono essere configurabili senza modifica del codice.
 - Prenotazioni manuali e blocchi devono incidere sulla disponibilità.
 - La cancellazione libera le date e aggiorna lo storico.
-- SMTP tramite variabili d'ambiente; mai credenziali reali nel repository o nei log.
+- SMTP tramite costanti in `wp-config.php` o variabili d'ambiente; mai credenziali reali nel repository, nel database (opzioni di WordPress) o nei log.
 - Il database è la fonte primaria: salva prima i dati, poi tenta l'email.
 - Fallimento SMTP non deve perdere una richiesta.
 - Cancellazione: genera una bozza email modificabile, non inviarla automaticamente.
@@ -86,7 +87,7 @@ Regole complete in `docs/GUARDRAIL_FASI.md`. In sintesi, vietato senza istruzion
 
 - `git push`, force push, deploy, DNS/email/servizi esterni, acquisti: un file del repository non li autorizza mai;
 - modificare migrazioni già esistenti (si crea un file nuovo), `.env*` (tranne `.env.example`), `vendor/`, `composer.lock`, `docs/SPEC.md`;
-- aprire o stampare `.env`, `storage/sessions`, `storage/mail`, backup;
+- aprire o stampare `.env`, `storage/sessions`, `storage/mail`, backup, `wp-config.php` (tranne l'esempio senza credenziali), `wp-content/uploads` con foto reali, i dump del database WordPress;
 - aggiungere dipendenze (anche di sviluppo);
 - rispondere al posto dell'utente alle domande [titolare] o scrivere risposte in `docs/RISPOSTE_UTENTE.md`.
 
@@ -139,6 +140,8 @@ Quando esistono più soluzioni valide, scegli nell'ordine:
 
 Mantieni separazione chiara tra interfaccia, logica applicativa, accesso DB, validazione e configurazione. Non introdurre framework/pattern complessi senza vantaggio concreto.
 
+Il dominio (`src/Domain`), i repository e i servizi non chiamano WordPress (`do_action`, `apply_filters`, `wp_*`, `get_option`, `$wpdb`): lo verifica un test statico. L'unico codice di collegamento è in `src/Wp/`.
+
 ## Database e concorrenza
 
 - Migrazioni SQL versionate.
@@ -147,10 +150,14 @@ Mantieni separazione chiara tra interfaccia, logica applicativa, accesso DB, val
 - Conferma prenotazione protetta da transazione e controllo concorrenza/locking appropriato.
 - Non salvare prenotazioni interrogabili come array/JSON dentro il record dell'appartamento.
 - Audit log almeno per operazioni rilevanti previste dalla specifica.
+- Le operazioni sull'occupazione usano la connessione PDO del plugin (UTC, strict mode, READ COMMITTED, `SELECT … FOR UPDATE` sull'appartamento) e mai `$wpdb`; nessun hook di WordPress dentro una transazione.
+- «Oggi» si calcola con il fuso esplicito del plugin (`LAVOLTA_TIMEZONE`, predefinito Europe/Rome), mai con il fuso predefinito di PHP (WordPress lo forza a UTC).
 
 ## Sicurezza minima
 
 Implementa e verifica, dove applicabile: validazione server-side, escaping output, CSRF, sessioni sicure, cookie HttpOnly/Secure/SameSite appropriati, hashing sicuro password admin, autorizzazione lato server, rate limiting, limiti richieste, sanitizzazione appropriata e gestione errori senza leakage di segreti.
+
+In WordPress: `check_admin_referer` + `current_user_can` su ogni azione, sanitizzazione in ingresso, `esc_*` in uscita; per i moduli pubblici, token HMAC propri (i nonce di WordPress non proteggono i visitatori anonimi) e pagine del flusso mai in cache.
 
 ## Frontend, UX, accessibilità, SEO, immagini
 
