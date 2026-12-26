@@ -53,3 +53,8 @@ dist-ssr
 /public/media/*
 !/public/media/.gitkeep
 !/public/media/.htaccess
+
+# WordPress di sviluppo (fase WP 1): credenziali locali generate, mai nel repository
+/wordpress/.dev-*
+/wordpress/wp-content/plugins/lavolta-core/storage/*
+!/wordpress/wp-content/plugins/lavolta-core/storage/.gitkeep

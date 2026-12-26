@@ -381,3 +381,23 @@ Test HTTP manuali con `curl` (vedi `docs/TEST_REPORT.md`). Nessuna suite automat
 - Con server LiteSpeed, l'invio delle email dopo la risposta funziona come con PHP-FPM (`litespeed_finish_request`).
 - `storage/logs/` e `storage/sessions/` devono essere scrivibili da PHP.
 - Variabili d'ambiente reali del pannello hosting, se presenti, prevalgono su `.env`.
+
+## WordPress e plugin `lavolta-core` (migrazione, fase WP 1)
+
+Solo sviluppo. Da Git Bash anteporre `MSYS_NO_PATHCONV=1` ai comandi con percorsi del container.
+
+```bash
+docker compose --profile tools build wordpress wpcli    # immagini WordPress + WP-CLI con pdo_mysql (docker/wordpress, docker/wpcli)
+docker compose up -d wordpress                          # http://localhost:8081 (credenziali locali in wordpress/.dev-admin.txt, ignorato da Git)
+docker compose --profile tools run --rm -T wpcli wp plugin activate lavolta-core   # crea le tabelle wp_lavolta_*
+docker compose --profile tools run --rm -T wpcli wp lavolta status                 # migrazioni, tabelle, fuso, cartella privata
+docker compose --profile tools run --rm -T wpcli wp lavolta doctor                 # controlli di coerenza
+docker compose --profile tools run --rm -T wpcli wp lavolta migrate
+# test del plugin (database agriturismo_wp_test, prefisso wpt_, fuso di PHP a UTC come WordPress)
+docker compose exec -T web sh -c 'cd /var/www/html/wordpress/wp-content/plugins/lavolta-core && php tests/prepare-db.php && /var/www/html/vendor/bin/phpunit'
+```
+
+Il database `agriturismo_wp` si crea una volta sola con l'utente root del container `db` (la password resta nel container):
+`docker compose exec db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS agriturismo_wp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL PRIVILEGES ON agriturismo_wp.* TO \`$MARIADB_USER\`@\`%\`;"'`
+
+**Non lanciare insieme** i test della radice e quelli del plugin da due sessioni sullo stesso database di prova.

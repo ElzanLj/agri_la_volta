@@ -29,5 +29,47 @@ services:
       timeout: 5s
       retries: 20
 
+  # WordPress (migrazione, fase WP 1): stesso server MariaDB, database separato `agriturismo_wp`
+  # (creato una volta con `docker compose exec db …`, vedi docs/COMMANDS.md). Solo sviluppo.
+  wordpress:
+    build: ./docker/wordpress
+    ports:
+      - "127.0.0.1:8081:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-agriturismo_wp}
+      WORDPRESS_DB_USER: ${DB_USER:-agriturismo}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: &wp_config_extra |
+        define('LAVOLTA_TIMEZONE', 'Europe/Rome');
+        define('LAVOLTA_ENV', 'development');
+        define('DISALLOW_FILE_EDIT', true);
+    volumes:
+      - wp_core:/var/www/html
+      - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # WP-CLI sugli stessi file di WordPress: `docker compose run --rm wpcli wp …`
+  wpcli:
+    build: ./docker/wpcli
+    profiles: ["tools"]
+    user: "33:33"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${WP_DB_NAME:-agriturismo_wp}
+      WORDPRESS_DB_USER: ${DB_USER:-agriturismo}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      WORDPRESS_CONFIG_EXTRA: *wp_config_extra
+    volumes:
+      - wp_core:/var/www/html
+      - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db_data:
+  wp_core:

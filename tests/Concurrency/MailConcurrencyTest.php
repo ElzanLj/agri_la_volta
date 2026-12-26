@@ -31,6 +31,10 @@ final class MailConcurrencyTest extends DatabaseTestCase
     protected function tearDown(): void
     {
         $this->restoreMailEnv();
+        // Empty when setUp() failed: glob('/*') would then delete files at the root of the server.
+        if ($this->spool === '') {
+            return;
+        }
         foreach (glob($this->spool . '/*') ?: [] as $file) {
             @unlink($file);
         }

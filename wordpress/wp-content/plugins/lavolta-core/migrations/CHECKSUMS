@@ -1,0 +1,3 @@
+# sha256 of every released migration (line endings normalised). See tests/migration-checksums.php.
+0b636c218d5196774f59db55897cf895bfc40291bcd19f0331770e04fd3f9cfc  0001_schema
+b2a57a59809f88a95784a94f8f45957072b3cc287fccf6da4f9e58964a345bca  0002_seed
