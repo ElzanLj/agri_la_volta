@@ -394,6 +394,7 @@ docker compose --profile tools run --rm -T wpcli wp lavolta status              
 docker compose --profile tools run --rm -T wpcli wp lavolta doctor                 # controlli di coerenza
 docker compose --profile tools run --rm -T wpcli wp lavolta migrate
 # test del plugin (database agriturismo_wp_test, prefisso wpt_, fuso di PHP a UTC come WordPress)
+# Va lanciato come root (il predefinito di `exec`): come www-data fallisce sulla cache, perché storage/cache del plugin è di root.
 docker compose exec -T web sh -c 'cd /var/www/html/wordpress/wp-content/plugins/lavolta-core && php tests/prepare-db.php && /var/www/html/vendor/bin/phpunit'
 ```
 

@@ -22,12 +22,13 @@ abstract class HttpTestCase extends TestCase
     /** Tables whose content must not change when a request is refused. */
     private const WATCHED = [
         'apartments', 'apartment_translations', 'booking_requests', 'bookings', 'availability_blocks',
-        'seasonal_rates', 'pricing_rules', 'audit_log',
+        'seasonal_rates', 'pricing_rules', 'audit_log', 'amenities', 'apartment_amenities',
+        'site_settings',
     ];
 
     protected const PLUGIN_PAGES = [
-        'lavolta', 'lavolta-richieste', 'lavolta-prenotazioni', 'lavolta-calendario', 'lavolta-blocchi',
-        'lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-conferma-password',
+        'lavolta', 'lavolta-richieste', 'lavolta-prenotazioni', 'lavolta-calendario', 'lavolta-blocchi', 'lavolta-listino',
+        'lavolta-simulatore', 'lavolta-appartamenti', 'lavolta-servizi', 'lavolta-impostazioni', 'lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-conferma-password',
     ];
 
     protected PDO $db;

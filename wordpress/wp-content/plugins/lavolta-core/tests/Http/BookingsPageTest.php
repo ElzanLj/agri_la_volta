@@ -235,7 +235,7 @@ final class BookingsPageTest extends BookingHttpTestCase
         self::assertSame(200, $page->status);
         self::assertStringContainsString('value="2027-06-10"', $page->body);
         self::assertStringContainsString('Non parte nessuna email', $page->body);
-        self::assertStringNotContainsString('page=lavolta-simulatore', $page->body, 'no link to a page that does not exist');
+        self::assertStringContainsString('page=lavolta-simulatore', $page->body, 'the link to the simulator');
 
         $saved = $this->send($this->bookingForm('update', $id), $this->changes([
             'check_in' => '2027-06-12', 'check_out' => '2027-06-16', 'adults' => '3', 'guest_name' => 'Famiglia Bianchi', 'total' => '480,00', 'notes' => 'Arrivo tardi',

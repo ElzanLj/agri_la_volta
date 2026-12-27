@@ -124,7 +124,7 @@ Cambiati per il blocco B: `AdminAccessTest` (pagine nuove nell'elenco controllat
 | `AdminActionsTest`: `testAdminPagesHaveTheNavigationAndNoScripts` | il menu è di WordPress; niente script nei template è coperto da `AdminStyleTest` |
 | `AdminActionsTest`: parte «metodo non ammesso» di `testNotFoundAndMethodErrors...` | non ci sono rotte; GET non modifica nulla è coperto |
 | `AdminMailTest`: nuovo invio manuale, pagina Email, script della coda, protezione delle pagine Email | blocco C |
-| `AdminMailTest`: `testNoAcknowledgementIsEverSentToTheGuestOnSubmission` | modulo pubblico (fase 3) |
+| `AdminMailTest`: `testNoAcknowledgementIsEverSentToTheGuestOnSubmission` | modulo pubblico (fase 5) |
 | `AdminMailTest`: `testTheDraftEscapesGuestSuppliedText` | assorbito in `testGuestSuppliedTextIsEscapedOnEveryScreen` |
 
 ### Non provato
@@ -176,8 +176,8 @@ Cambiati: `AdminAccessTest` e `HttpTestCase::PLUGIN_PAGES` (pagine nuove), `Arch
 | `BookingToolsHttpTest`: copia periodi (4) | pagina Listino, fase 3 |
 | `AdminActionsTest`: appartamenti (4), listino (3) | pagine non ancora portate, fasi successive |
 | `AdminActionsTest`: `testAdminPagesHaveTheNavigationAndNoScripts`, parte «metodo non ammesso» | il menu è di WordPress; niente script coperto da `AdminStyleTest`; non ci sono rotte |
-| `AdminMailTest`: `testNoAcknowledgementIsEverSentToTheGuestOnSubmission` | modulo pubblico, fase 3 |
-| `SecurityTest`: intestazioni di tutte le risposte, HSTS, errori 500, input ostile nel sito pubblico | front controller o sito pubblico (fase 3) e hosting; le intestazioni delle pagine admin sono in `AdminAccessTest` |
+| `AdminMailTest`: `testNoAcknowledgementIsEverSentToTheGuestOnSubmission` | modulo pubblico, fase 5 |
+| `SecurityTest`: intestazioni di tutte le risposte, HSTS, errori 500, input ostile nel sito pubblico | front controller o sito pubblico (fase 4) e hosting; le intestazioni delle pagine admin sono in `AdminAccessTest` |
 | `SecurityTest`: `testRequestBodiesAboveTheLimitAreRefused` | protezione non portata, accettata dall'utente |
 
 ### Non provato

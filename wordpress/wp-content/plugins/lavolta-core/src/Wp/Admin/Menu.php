@@ -6,6 +6,8 @@ namespace LaVolta\Wp\Admin;
 
 use LaVolta\Support\Paths;
 use LaVolta\Wp\Admin\Pages\AccessPage;
+use LaVolta\Wp\Admin\Pages\AmenitiesPage;
+use LaVolta\Wp\Admin\Pages\ApartmentsPage;
 use LaVolta\Wp\Admin\Pages\AuditPage;
 use LaVolta\Wp\Admin\Pages\BlocksPage;
 use LaVolta\Wp\Admin\Pages\BookingsPage;
@@ -14,7 +16,10 @@ use LaVolta\Wp\Admin\Pages\ConfirmPasswordPage;
 use LaVolta\Wp\Admin\Pages\EmailPage;
 use LaVolta\Wp\Admin\Pages\ExportPage;
 use LaVolta\Wp\Admin\Pages\HomePage;
+use LaVolta\Wp\Admin\Pages\PricingPage;
 use LaVolta\Wp\Admin\Pages\RequestsPage;
+use LaVolta\Wp\Admin\Pages\SettingsPage;
+use LaVolta\Wp\Admin\Pages\SimulatorPage;
 use LaVolta\Wp\Capability;
 
 /**
@@ -56,6 +61,17 @@ final class Menu
         self::sub($home->slug(), new BlocksPage());
         self::sub($home->slug(), new ConfirmPasswordPage());
 
+        $pricing = new PricingPage();
+        self::top(__('Listino', 'lavolta'), $pricing, 'dashicons-money-alt', 3.1);
+        self::sub($pricing->slug(), $pricing);
+        self::sub($pricing->slug(), new SimulatorPage());
+
+        $apartments = new ApartmentsPage();
+        self::top(__('Sito', 'lavolta'), $apartments, 'dashicons-admin-home', 3.2);
+        self::sub($apartments->slug(), $apartments);
+        self::sub($apartments->slug(), new AmenitiesPage());
+        self::sub($apartments->slug(), new SettingsPage());
+
         $email = new EmailPage();
         self::top(__('Sistema', 'lavolta'), $email, 'dashicons-admin-network', 4);
         self::sub($email->slug(), $email);
@@ -83,7 +99,7 @@ final class Menu
         );
     }
 
-    private static function top(string $menuTitle, Page $page, string $icon, int $position): void
+    private static function top(string $menuTitle, Page $page, string $icon, int|float $position): void
     {
         $hook = add_menu_page($page->title(), $menuTitle, Capability::MANAGE, $page->slug(), [$page, 'render'], $icon, $position);
         self::$hooks[$page->slug()] = $hook;

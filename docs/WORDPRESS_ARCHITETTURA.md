@@ -43,7 +43,7 @@ wp-content/themes/lavolta/               tema classico + theme.json
 
 | Tabella attuale | Destinazione |
 |---|---|
-| `admin` | utente WP + ruolo `lavolta_gestore` |
+| `admin` | utente WP amministratore con la capability `lavolta_manage` (decisione «Account», nessun ruolo dedicato) |
 | `apartments`, `apartment_translations` | **tabelle custom** (bersaglio di `FOR UPDATE` e delle FK) |
 | `booking_requests`, `bookings`, `availability_blocks`, `seasonal_rates`, `pricing_rules`, `audit_log`, `rate_limit_hits`, `email_outbox` | tabelle custom |
 | `site_settings` | tabella custom singleton (le opzioni WP non hanno `row_version` né CHECK) |
@@ -74,9 +74,9 @@ Costo: due connessioni al database nelle richieste del plugin; `pdo_mysql` da ve
 
 ## 4. Admin
 
-- **Pagine del plugin** (menu «La Volta»: Gestione, Listino, Sito, Sistema) per tutti i dati strutturati; azioni verso `admin-post.php` con `check_admin_referer` + `current_user_can`, poi redirect (PRG); i GET non modificano nulla.
+- **Pagine del plugin** (menu Gestione, Listino, Sito, Sistema) per tutti i dati strutturati; i moduli inviano in POST alla pagina stessa, gestiti in `load-{hook}` con capability, nonce letto solo dal corpo e controllo dell'origine (decisioni WP 2: niente `admin-post.php` né `check_admin_referer`), poi redirect (PRG); i GET non modificano nulla.
 - **Editor di WordPress** solo per il contenuto delle 7 pagine.
-- **Ruolo `lavolta_gestore`:** `read`, `lavolta_manage`, modifica e pubblicazione delle pagine, `upload_files`; niente `manage_options`, plugin, temi o utenti; non può eliminare le pagine fisse né cambiarne lo slug; `DISALLOW_FILE_EDIT`.
+- **Un solo account amministratore**, con la capability `lavolta_manage` (domanda 5: il ruolo `lavolta_gestore` non serve); `DISALLOW_FILE_EDIT`.
 - **Accesso:** 5 tentativi / 15 min per IP (riuso di `RateLimiter`), password minima 12, XML-RPC e password per le applicazioni spenti, enumerazione degli utenti chiusa, sessione 2 h di inattività / 12 h al massimo, «esci da tutti» con `WP_Session_Tokens::destroy_all()`.
 - **Riautenticazione:** password richiesta ogni 5 minuti per le azioni delicate, legata al token di sessione.
 - Scartati Limit Login Attempts / Wordfence: poche righe sopra codice già testato, nessuna chiamata esterna.

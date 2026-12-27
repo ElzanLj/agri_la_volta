@@ -8,6 +8,19 @@ Regole:
 - mantieni una sola fonte di stato: questo file, non checklist parallele nelle chat.
 
 
+## ▶ Migrazione a WordPress (aggiornato 2026-12-27)
+
+La roadmap 24–32 è sospesa: l'ordine è quello delle fasi di `docs/WORDPRESS_ARCHITETTURA.md`.
+
+- [x] WP 0 — decisioni (`f91d63e`)
+- [x] WP 1 — fondamenta del plugin (`6c83a87`, ramo `fase-wp-01-fondamenta`)
+- [x] WP 2 — «Gestione» e accesso (`a519eb6`)
+- [x] WP 3 — Listino e configurazione: tariffe, regole, copia periodi, simulatore, appartamenti, servizi, impostazioni (ramo `fase-wp-03-listino`, **nel working tree, non committato**; `docs/WORDPRESS_FASE3_TEST.md`)
+- [ ] WP 4 — tema e URL (**prossima fase**)
+- [ ] WP 5 in poi — modulo pubblico, foto e pagine, vedi il piano a fasi
+- [ ] Prova a mano nel browser delle pagine della fase 3 (Listino, Simulatore, Appartamenti, Servizi, Impostazioni), anche da telefono
+- [ ] WP 6: galleria degli appartamenti e numero di foto nell'elenco; rivedere «Spazio massimo per le foto» nelle Impostazioni
+
 ## ▶ Roadmap pre-release 14–32 (aggiornato 2026-10-07)
 
 La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEASE_ROADMAP.md`, mappa 00–32 in `docs/PLAN.md`). Il promemoria qui sotto descrive lo stato al termine del vecchio prompt 14 (oggi 31) ed è ancora valido per ciò che riguarda dati mancanti e autorizzazioni.
@@ -43,7 +56,7 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [ ] Ogni fase: aggiornare `ScopeTest` (elenco esatto delle tabelle), `DatabaseTestCase::resetDatabase()`, `AdminAccessTest::REVIEWED_ADMIN_ROUTES`, `migrations/CHECKSUMS`, e le righe di `CAMPI_CONTENUTI.md` e `THREAT_MODEL.md`. **Numerazione:** la `0009` è delle impostazioni; la prossima migrazione libera è la `0010`
 - [ ] Prompt 18 (dopo il lancio): quando i recapiti sono compilati in Impostazioni, valutare di togliere la riserva `.env` (`PUBLIC_*`, `WHATSAPP_NUMBER`): decisione D4 = A, riserva transitoria
 - [ ] Prompt 20, 21, 23: usare il blocco ottimistico del 18 (`RowVersion::update`, `row_version_field`, `StaleVersionException` → 409; vedi `COMMANDS`, «Impostazioni del sito»)
-- [ ] Prompt 24 e 26: applicare `ReauthGuard` anche a «Impostazioni»? **Non fatto nel 18** (non richiesto: recapiti falsi da una sessione rubata sono il caso C5 del threat model, coperto da Storico con valori vecchi e nuovi); da riconsiderare nel 24
+- [x] Prompt 24 e 26: applicare `ReauthGuard` anche a «Impostazioni»? **Chiusa con la decisione della fase WP 2** (`DECISIONS.md`): la password si chiede di nuovo solo per export CSV, «esci da tutti» e cambio di password o email; le Impostazioni non sono nell'elenco (le modifiche restano nello Storico con valori vecchi e nuovi)
 - [ ] **Rinviato dal prompt 22 (non era nel prompt approvato, nessun dato da migrare):** il vecchio testo libero dei servizi (`apartment_translations.amenities`) è ancora letto come ripiego se l'appartamento non ha servizi del catalogo: migrarlo nel catalogo (con conferma del titolare) e poi togliere campo, ripiego e `Amenities` (`ApartmentAdminService::validate`, form admin, `apartment.php`, `SiteController`); le etichette inglesi dei 7 servizi del catalogo sono provvisorie
 - [ ] Prompt 25 (in aggiunta): nella checklist, appartamenti senza foto, senza descrizione breve, con servizi assegnati tutti non attivi, voci «manca EN» (foto, servizi), piano e «accessibile senza scale» non indicati; la pagina Appartamenti mostra già «senza foto»
 - [x] Prompt 23 (fatto): il minimo di persone è nel modulo dell'appartamento e nell'elenco delle conseguenze (`ApartmentAdminService::affected`)

@@ -17,9 +17,10 @@ final class AdminAccessTest extends HttpTestCase
      * verifyPost) and are exercised by the tests below. A new page must be added here and to PLUGIN_PAGES.
      */
     private const REVIEWED_PAGES = [
-        'AccessPage' => 'lavolta-accesso', 'AuditPage' => 'lavolta-storico', 'BlocksPage' => 'lavolta-blocchi',
+        'AccessPage' => 'lavolta-accesso', 'AmenitiesPage' => 'lavolta-servizi', 'ApartmentsPage' => 'lavolta-appartamenti', 'AuditPage' => 'lavolta-storico', 'BlocksPage' => 'lavolta-blocchi',
         'BookingsPage' => 'lavolta-prenotazioni', 'CalendarPage' => 'lavolta-calendario', 'ConfirmPasswordPage' => 'lavolta-conferma-password',
-        'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'RequestsPage' => 'lavolta-richieste',
+        'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'PricingPage' => 'lavolta-listino',
+        'RequestsPage' => 'lavolta-richieste', 'SettingsPage' => 'lavolta-impostazioni', 'SimulatorPage' => 'lavolta-simulatore',
     ];
 
     public function testEveryPageOfThePluginIsInTheReviewedList(): void
@@ -295,6 +296,32 @@ final class AdminAccessTest extends HttpTestCase
         self::assertNotNull($this->scalar("SELECT option_value FROM {{_}}options WHERE option_name = 'lavolta_login_limit_failure'"));
     }
 
+    public function testTheMenusOfThePluginAreInTheirOrder(): void
+    {
+        $body = $this->loggedInClient()->get('/wp-admin/index.php')->body;
+
+        $positions = [];
+        foreach (['lavolta', 'lavolta-listino', 'lavolta-appartamenti', 'lavolta-email'] as $menu) {
+            $position = strpos($body, 'id="toplevel_page_' . $menu . '"');
+            self::assertNotFalse($position, "no menu $menu");
+            $positions[$menu] = $position;
+        }
+        $sorted = $positions;
+        asort($sorted);
+        self::assertSame(array_keys($positions), array_keys($sorted), 'Gestione, Listino, Sito, Sistema');
+
+        // Inside Listino and Sito.
+        foreach ([['lavolta-listino', 'lavolta-simulatore'], ['lavolta-appartamenti', 'lavolta-servizi', 'lavolta-impostazioni']] as $pages) {
+            $start = (int) strpos($body, 'id="toplevel_page_' . $pages[0] . '"');
+            $last = $start;
+            foreach ($pages as $page) {
+                $position = strpos($body, "admin.php?page=$page'", $last);
+                self::assertNotFalse($position, "$page is not after the previous entry");
+                $last = $position;
+            }
+        }
+    }
+
     public function testTheStylesheetIsLoadedOnThePluginPagesOnly(): void
     {
         $client = $this->loggedInClient();
@@ -319,7 +346,7 @@ final class AdminAccessTest extends HttpTestCase
         self::assertStringContainsString('Accessi falliti nelle ultime 24 ore', $body);
         self::assertStringContainsString('page=lavolta-richieste&#038;stato=pending', $body);
         self::assertStringContainsString('page=lavolta-prenotazioni', $body);
-        self::assertStringNotContainsString('page=lavolta-appartamenti', $body, 'that page does not exist yet');
+        self::assertMatchesRegularExpression('#Appartamenti</dt>\s*<dd><a href="[^"]*page=lavolta-appartamenti"#', $body, 'the figure links to the list');
         self::assertStringNotContainsString('page=lavolta-conferma-password', $body, 'the confirmation is not in the menu');
         self::assertStringContainsString('page=lavolta-accesso', $body);
     }

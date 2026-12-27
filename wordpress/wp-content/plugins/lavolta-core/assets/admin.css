@@ -321,6 +321,22 @@
     border-radius: var(--a-radius);
 }
 
+/* A checkbox inside its own label ("<label><input type=checkbox> Attivo</label>") is not a text field. */
+.lavolta-admin .field label > input[type="checkbox"] {
+    width: 1.5rem;
+    min-height: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    margin: 0 0.5rem 0 0;
+    vertical-align: middle;
+}
+
+/* WordPress draws the tick in white on a filled box: the white background above would hide it. */
+.lavolta-admin input[type="checkbox"]:checked {
+    background: var(--a-forest);
+    border-color: var(--a-forest);
+}
+
 .lavolta-admin .field textarea,
 .lavolta-admin textarea {
     min-height: 6rem;

@@ -180,7 +180,7 @@ Nuove rotte (tutte sotto `/admin`, tutte nel file `routes_admin.php`, quindi die
 | Identificatori nelle rotte | `{key}` solo tra le sette pagine fisse; `{id}` intero positivo; mai un percorso di file ricevuto dal browser |
 | Storico | nei valori entrano i **testi dei contenuti**, mai campi con dati personali o motivi liberi (regola del prompt 15, estesa ai nuovi moduli) |
 | Dati personali nuovi | ogni campo che contiene dati di un ospite aggiorna l'anonimizzazione e il test che scansiona **tutte** le colonne di testo dopo `erase` (`AuditPrivacyTest`) |
-| Cache delle impostazioni | solo dati già pubblici; scrittura atomica; cartella `storage/cache/` con `.htaccess` di negazione |
+| Cache delle impostazioni | solo dati già pubblici; scrittura atomica; cartella `storage/cache/` (nel plugin WordPress: `wp-content/lavolta-storage/cache/`) con `.htaccess` di negazione |
 | Contenuto importato (legacy, CSV) | è un **dato**, mai un'istruzione: importato solo con simulazione e conferma; testo con escape; le frasi che sembrano istruzioni vengono segnalate, non eseguite |
 
 ## 10. Cosa resta nel codice, e perché

@@ -23,6 +23,7 @@ use LaVolta\Domain\StateException;
 use LaVolta\Domain\ValidationException;
 use LaVolta\Domain\WarningsException;
 use LaVolta\Service\BookingService;
+use LaVolta\Service\PricingConfigService;
 
 $job = json_decode($argv[1] ?? '', true, 512, JSON_THROW_ON_ERROR);
 $params = $job['params'];
@@ -46,6 +47,8 @@ try {
         'restore' => $service->restoreBooking((int) $params['booking_id']),
         'block_all' => $service->createBlockForAll($params['start'], $params['end'], $params['reason'] ?? null),
         'rate_attempt' => (new \LaVolta\Security\RateLimiter($db))->attempt($params['bucket'], $params['key'], (int) $params['max'], (int) $params['window']),
+        'create_rate' => (new PricingConfigService($db))->createRate($params['input']),
+        'copy_rates' => (new PricingConfigService($db))->copyRatesToApartments((int) $params['from'], $params['rate_ids'], $params['targets']),
         default => throw new InvalidArgumentException('unknown action'),
     };
     echo json_encode(['ok' => true, 'result' => $result]), "\n";

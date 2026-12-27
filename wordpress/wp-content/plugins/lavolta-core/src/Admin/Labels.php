@@ -25,6 +25,9 @@ final class Labels
         'page' => 'Pagina', 'page_section' => 'Sezione di pagina',
     ];
 
+    public const APPLIES_TO = ['adult' => 'Adulto', 'child' => 'Bambino', 'pet' => 'Animale', 'stay' => 'Supplemento fisso'];
+    public const BASES = ['per_night' => 'per notte', 'per_stay' => 'per soggiorno'];
+
     public const EMAIL_TYPES = [
         'new_request_admin' => 'Notifica al gestore', 'request_confirmed' => 'Conferma al cliente',
         'request_rejected' => 'Rifiuto al cliente', 'cancellation' => 'Cancellazione al cliente',
@@ -74,6 +77,12 @@ final class Labels
     public static function money(?int $cents): string
     {
         return $cents === null ? '—' : Money::format($cents, 'it');
+    }
+
+    /** "15:00:00" => "15:00"; nothing stored gives an empty field. */
+    public static function time(?string $time): string
+    {
+        return $time === null || $time === '' ? '' : substr($time, 0, 5);
     }
 
     /** UTC database timestamp => the farm's local time. */

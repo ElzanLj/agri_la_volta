@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LaVolta\Wp\Admin\Pages;
+
+use LaVolta\Admin\ErrorMessages;
+use LaVolta\Admin\Labels;
+use LaVolta\Database\RowVersion;
+use LaVolta\Domain\BusyException;
+use LaVolta\Domain\ConsequencesException;
+use LaVolta\Domain\Money;
+use LaVolta\Domain\StaleVersionException;
+use LaVolta\Domain\StateException;
+use LaVolta\Domain\ValidationException;
+use LaVolta\Service\AmenityService;
+use LaVolta\Service\ApartmentAdminService;
+use LaVolta\Wp\Admin\AdminUrl;
+use LaVolta\Wp\Admin\Flash;
+use LaVolta\Wp\Admin\Input;
+use LaVolta\Wp\Admin\RecordPage;
+use LaVolta\Wp\Plugin;
+
+/**
+ * The apartments: list and details (&id=N). The gallery of photos arrives with the photos (phase 6). All writes go
+ * through ApartmentAdminService, which replaces every field: the form must always carry all of them.
+ */
+final class ApartmentsPage extends RecordPage
+{
+    private const FIELDS = [
+        'name', 'management_mode', 'managing_agency', 'max_guests', 'min_guests', 'max_children', 'max_pets', 'bedrooms', 'beds', 'floor', 'step_free',
+        'check_in_from', 'check_in_until', 'check_out_until', 'indicative_price', 'sort_order',
+    ];
+    private const TEXTS = ['description', 'short_description', 'rules', 'amenities', 'meta_title', 'meta_description'];
+    private const FLAGS = ['is_active', 'accepts_online_requests', 'min_guests_enabled'];
+
+    public function slug(): string
+    {
+        return AdminUrl::slug('appartamenti');
+    }
+
+    public function title(): string
+    {
+        return __('Appartamenti', 'lavolta');
+    }
+
+    protected function prepare(): void
+    {
+        if (!$this->hasId()) {
+            $this->show('apartments/index', $this->title(), ['rows' => $this->queries()->apartments()]);
+            return;
+        }
+        $row = $this->row();
+        if ($row === null) {
+            $this->notFound();
+            return;
+        }
+        $id = (int) $row['id'];
+        $this->form($row, $this->valuesFromDatabase($row), array_map('strval', $this->assignedAmenityIds($id)), (int) $row['row_version']);
+    }
+
+    protected function handlePost(): void
+    {
+        if (Input::post('lavolta_form') !== 'apartment_update') {
+            $this->refuse();
+        }
+        $this->verifyPost('apartment_update', $this->id() ?? 0);
+        $this->update();
+    }
+
+    private function update(): void
+    {
+        $row = $this->row();
+        if ($row === null) {
+            $this->notFound();
+            return;
+        }
+        $id = (int) $row['id'];
+
+        $values = [];
+        foreach (self::FIELDS as $field) {
+            $values[$field] = Input::post($field);
+        }
+        foreach (['it', 'en'] as $locale) {
+            foreach (self::TEXTS as $field) {
+                $values["{$field}_{$locale}"] = Input::post("{$field}_{$locale}");
+            }
+        }
+        foreach (self::FLAGS as $field) {
+            $values[$field] = Input::post($field) === '1' ? '1' : '0';
+        }
+        // Always passed, even empty: no box ticked takes every amenity away.
+        $selected = Input::postList('amenity_ids');
+        // Never null: a form without a version is refused as a stale one (0).
+        $version = RowVersion::parse(Input::post(RowVersion::FIELD));
+        $service = new ApartmentAdminService(Plugin::app()->db());
+
+        try {
+            $service->update($id, $values + ['amenity_ids' => $selected], $version, Input::post('confirm_consequences') === '1');
+        } catch (ValidationException $e) {
+            $this->form($row, $values, $selected, $version, ErrorMessages::forFields($e->errors()), 422);
+            return;
+        } catch (ConsequencesException $e) {
+            // Nothing was saved: the form comes back with the list of what the change touches and the box to confirm.
+            $this->form($row, $values, $selected, $version, status: 409, affected: $e->affected());
+            return;
+        } catch (StaleVersionException) {
+            $this->form($row, $values, $selected, $version, status: 409, notice: __('Qualcun altro ha modificato questo appartamento mentre lo stavi modificando: non è stato salvato nulla. Ricarica la pagina per vedere i valori attuali (quello che hai scritto qui sotto resta visibile).', 'lavolta'), stale: true);
+            return;
+        } catch (StateException $e) {
+            Flash::error(ErrorMessages::forCode($e->reason));
+            $this->redirect(AdminUrl::page('appartamenti'));
+        } catch (BusyException) {
+            $this->form($row, $values, $selected, $version, status: 409, notice: self::busyMessage());
+            return;
+        }
+
+        Flash::ok(__('Appartamento aggiornato.', 'lavolta'));
+        $note = $service->indicativePriceNote($id);
+        if ($note !== null) {
+            Flash::warning($note);
+        }
+        $this->redirect(AdminUrl::page('appartamenti'));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function row(): ?array
+    {
+        $id = $this->id();
+        return $id === null ? null : $this->queries()->apartment($id);
+    }
+
+    /** @return list<int> */
+    private function assignedAmenityIds(int $apartmentId): array
+    {
+        $stmt = Plugin::app()->db()->prepare('SELECT amenity_id FROM {{apartment_amenities}} WHERE apartment_id = ?');
+        $stmt->execute([$apartmentId]);
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, string>
+     */
+    private function valuesFromDatabase(array $row): array
+    {
+        $values = [];
+        foreach (['name', 'management_mode', 'managing_agency', 'max_guests', 'min_guests', 'max_children', 'max_pets', 'bedrooms', 'beds', 'floor', 'sort_order'] as $field) {
+            $values[$field] = $row[$field] === null ? '' : (string) $row[$field];
+        }
+        $values['step_free'] = $row['step_free'] === null ? '' : (string) (int) $row['step_free'];
+        foreach (['check_in_from', 'check_in_until', 'check_out_until'] as $field) {
+            $values[$field] = Labels::time($row[$field]);
+        }
+        $values['indicative_price'] = $row['indicative_price_cents'] === null ? '' : Money::plain((int) $row['indicative_price_cents']);
+        foreach (self::FLAGS as $field) {
+            $values[$field] = (string) (int) $row[$field];
+        }
+        $translations = $this->queries()->apartmentTranslations((int) $row['id']);
+        foreach (['it', 'en'] as $locale) {
+            foreach (self::TEXTS as $field) {
+                $values["{$field}_{$locale}"] = (string) ($translations[$locale][$field] ?? '');
+            }
+        }
+        return $values;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, string> $values
+     * @param list<string> $selected ids of the amenities ticked
+     * @param array<string, string> $errors
+     * @param list<array<string, mixed>>|null $affected requests and bookings the change touches (to be confirmed)
+     */
+    private function form(array $row, array $values, array $selected, int $version, array $errors = [], int $status = 200, ?string $notice = null, bool $stale = false, ?array $affected = null): void
+    {
+        $this->show('apartments/edit', sprintf(__('Appartamento %s', 'lavolta'), (string) $row['name']), [
+            'row' => $row,
+            'values' => $values,
+            'selected' => $selected,
+            'version' => $version,
+            'errors' => $errors,
+            'notice' => $notice,
+            'stale' => $stale,
+            'affected' => $affected,
+            'catalogue' => (new AmenityService(Plugin::app()->db()))->all(),
+        ], $status);
+    }
+}

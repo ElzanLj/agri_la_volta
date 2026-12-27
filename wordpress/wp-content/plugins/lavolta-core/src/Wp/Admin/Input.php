@@ -46,6 +46,25 @@ final class Input
         return InvisibleChars::strip(trim(self::secret($name)));
     }
 
+    /**
+     * A list sent as name[]=a&name[]=b (checkboxes), as Request::inputList of the old site: only the strings, at
+     * most 200, without invisible characters. Anything that is not an array gives an empty list.
+     *
+     * @return list<string>
+     */
+    public static function postList(string $name): array
+    {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+        $value = isset($_POST[$name]) && is_array($_POST[$name]) ? (array) wp_unslash($_POST[$name]) : [];
+        $list = [];
+        foreach (array_slice($value, 0, 200) as $item) {
+            if (is_string($item)) {
+                $list[] = InvisibleChars::strip($item);
+            }
+        }
+        return $list;
+    }
+
     /** A password: exactly as typed. */
     public static function secret(string $name): string
     {

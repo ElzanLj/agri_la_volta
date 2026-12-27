@@ -9,6 +9,8 @@
 > **Fase WP 1 (2026-12-26), nel working tree non committato:** plugin in `wordpress/wp-content/plugins/lavolta-core/` (dominio e servizi portati con namespace `LaVolta\`, prefisso tabelle con segnaposto `{{nome}}`, connessione PDO propria, schema consolidato, fuso esplicito, `wp lavolta migrate|status|doctor`, test «niente WP nel dominio»). Test del plugin: 1246, 2 fallimenti ambientali (MediaServiceTest, permessi come root), in ordine normale e casuale; 487 test esclusi in `docs/WORDPRESS_FASE1_TEST.md`. Attivazione in WordPress provata: `pdo_mysql` aggiunto alle immagini di sviluppo (`docker/wordpress`, `docker/wpcli`), plugin attivo nel WordPress locale. Docker: servizi `wordpress` (http://localhost:8081, database `agriturismo_wp`) e `wpcli` (profilo `tools`). Baseline della radice: 1830/1832 (stessi 2 fallimenti). Scelte in `docs/DECISIONS.md` «Decisioni fase WP 1».
 >
 > **Fase WP 1 committata** (`6c83a87`, ramo `fase-wp-01-fondamenta`). **Fase WP 2 — «Gestione» e accesso (2026-12-26), ramo `fase-wp-02-gestione`, nel working tree NON committato:** progetto in `docs/WORDPRESS_FASE2_PROGETTO.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 2» (4 menu, niente «Ricordami», recupero password via email, riautenticazione per CSV/esci da tutti/profilo, limite tentativi con riserva su `$wpdb`). Blocchi A (accesso, sessione, menu, cornice, test HTTP), B (richieste, prenotazioni), C (blocchi, calendario, storico, CSV, email, `wp lavolta mail:send`, `bin/send-queued-mail.php`, SMTP) completati, più le correzioni della revisione di sicurezza di `wp-architect`. Test HTTP su WordPress di prova (`sh docker/wordpress-test/run.sh`, 127.0.0.1:8082, database `agriturismo_wp_http_test`): 185 verdi; suite non HTTP del plugin: 1373 con i 2 fallimenti noti. Prova manuale nel browser fatta su 8081 (prenotazione n. 1 di prova, cancellata, resta nel database di sviluppo). Test portati/esclusi in `docs/WORDPRESS_FASE2_TEST.md`. **Prossima: fase WP 3** (listino e configurazione: tariffe, regole, copia, simulatore, impostazioni, appartamenti, servizi) dopo il commit della fase 2 e il «Prova tu» dell'utente.
+>
+> **Fase WP 2 committata** (`a519eb6`). **Fase WP 3 — Listino e configurazione (2026-12-27), ramo `fase-wp-03-listino`, nel working tree NON committato:** progetto in `docs/WORDPRESS_FASE3_PROGETTO.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 3», test in `docs/WORDPRESS_FASE3_TEST.md`. Blocchi A (menu Listino: tariffe, regole, copia periodi), B (menu Sito: appartamenti senza galleria, servizi; corrette le caselle di spunta invisibili) e C (impostazioni, simulatore, documenti) completati; nessuna modifica a dominio, servizi o migrazioni. Test (2026-12-27): HTTP 260 verdi in ordine normale e casuale; suite non HTTP del plugin 1375 con i 2 fallimenti noti di `MediaServiceTest`. Da fare: prova a mano nel browser. **Prossima fase: WP 4 — tema e URL.** Rami in attesa di merge in `main` (in catena): `fase-23-booking-pricing-rules`, `fase-wp-00-decisioni`, `fase-wp-01-fondamenta`, `fase-wp-02-gestione`, poi `fase-wp-03-listino` dopo il commit.
 
 - **Data aggiornamento:** 2026-10-11
 - **Agente/strumento ultimo utilizzato:** Claude Code
@@ -75,12 +77,26 @@ Vedi `docs/DECISIONS.md`: P1–P7 approvate; decisioni Fase 1, 1b, 2A, 2B, 3, 4,
 
 ## Prossimo passo esatto
 
+**Migrazione a WordPress (2026-12-27):** prova a mano delle pagine della fase WP 3, poi commit e unione dei rami se l'utente lo chiede, poi la fase WP 4 (tema e URL). I punti sotto riguardano la roadmap sospesa del vecchio sito.
+
 1. L'utente esegue il «Prova tu» del prompt 23 (riepilogo della sessione), decide se fare il commit sul ramo `fase-23-booking-pricing-rules` e se unirlo a `main`, e se e quando fare `git push` (nessun commit, push o deploy senza una sua frase esplicita).
 2. Poi `prompts/24_ADMIN_OPERATIONS_COMMUNICATION.md` (operatività quotidiana e comunicazione con l'ospite), in un nuovo ramo di fase (da `main`, o dal ramo 23 se non è ancora unito). **Prima di modificare**: le domande [titolare] vanno all'utente. **Da ricordare:** la prossima migrazione libera è la `0015`; nessuna migrazione scrive contenuti (K5); le schermate nuove usano `admin.css`; la pagina «Arrivi» e la ricerca devono mostrare le prenotazioni «modificate» e le richieste «scadute» (`docs/TODO.md`).
 3. Promemoria per il prompt 26 (eccezione ad `AGENTS.md` per l'SMTP; controlli di sistema per le foto): `docs/TODO.md`.
 4. Le attività del titolare (contenuti, foto, autorizzazioni, hosting) restano indicate in `docs/TODO.md` e `docs/RELEASE_GUIDE.md`.
 
 ## Note per il prossimo agente
+
+### Plugin WordPress (fasi WP 1–3)
+
+- Il codice su cui si lavora è `wordpress/wp-content/plugins/lavolta-core/`; `app/` e `templates/` restano il riferimento del vecchio sito fino alla fase WP 7.
+- **Pagine admin:** estendono `RecordPage`; i POST vanno alla pagina stessa (`load-{hook}`), con `lavolta_form` e `verifyPost(azione, id)` (nonce solo dal corpo, più origine); redirect 303; i GET non scrivono. Una pagina nuova va in `Menu.php`, `AdminAccessTest::REVIEWED_PAGES` e `HttpTestCase::PLUGIN_PAGES`.
+- **Moduli:** `SiteSettingsService::save` e `ApartmentAdminService::update` sostituiscono tutti i campi: nessun campo va tolto. La versione si legge sempre con `RowVersion::parse` (mai `null`).
+- **Test:** HTTP con `sh docker/wordpress-test/run.sh`; Unit, Integration e Concurrency da root nel container `web` (`docs/COMMANDS.md`). Mai due suite insieme.
+- Testi con `__()` e text domain `lavolta`; nei template `e()` e `admin_link()`; niente `style=""` né `<script>`.
+
+### Vecchio sito (riferimento)
+
+Le note che seguono riguardano il codice in `app/`.
 
 - **Regole di prenotazione (23):** il minimo di persone, i limiti di bambini e animali e la capienza stanno in `GuestRules`; il servizio (`BookingService::prepareRequest`) e la lista pubblica devono dare gli stessi codici. Ogni operazione che sposta o libera date (modifica, ripristino, chiusura, conferma) passa da `BookingService` sotto il lock dell'appartamento; la chiusura su tutti blocca gli appartamenti in ordine di id. **«Oggi» è la data in Italia** (`BusinessDay`), mai `date('Y-m-d')` in UTC. Un avviso non bloccante si lancia con `WarningsException` e si riprende con la casella «salva comunque»; un messaggio dopo il salvataggio con `Flash::warning`.
 - **Aspetto dell'admin (22b):** ogni nuova schermata admin usa i componenti e le variabili di `public/assets/css/admin.css` (elenco in `docs/COMMANDS.md`); niente colori, `style=""` o `<script>` nei template admin (`AdminStyleTest`). L'admin non carica `site.css`: una regola serve a una sola delle due.
