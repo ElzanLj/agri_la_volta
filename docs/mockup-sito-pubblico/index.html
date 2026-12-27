@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup sito pubblico – Agriturismo La Volta</title>
+<!-- Font: Fraunces e Inter vanno ospitati sul proprio server (woff2), non caricati da Google Fonts. -->
+<style>
+:root{
+  --bg:#faf8f3;--cream:#f3efe2;--text:#2b2a26;--muted:#5f5b50;--primary:#4f6b3a;--primary-dark:#3a5129;
+  --border:#d8d2c4;--surface:#fff;--heading:#2f3b24;--focus:#b5651d;--deep:#26331c;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --shadow:0 1px 2px rgba(47,59,36,.06),0 10px 30px -12px rgba(47,59,36,.22);--shadow-sm:0 2px 8px rgba(47,59,36,.16);
+  --on-primary:#fff;--on-deep:#e9e5d4;--on-deep-muted:#d9d4c0;--on-deep-strong:#fff;--deep-line:#7a8f6c;--field-border:#6f6a58;--border-strong:#8f8978;--art-bg:#f6e7c1;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--primary-dark);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+h1,h2,h3{font-family:var(--serif);color:var(--heading);line-height:1.12;margin:0 0 .5em;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(2.3rem,5.2vw,3.9rem)}
+h2{font-size:clamp(1.65rem,3vw,2.3rem)}
+h3{font-size:1.3rem}
+p{margin:0 0 1em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.eyebrow{font:600 .8rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--primary-dark);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--primary)}
+
+/* Barra del mockup (non fa parte del sito) */
+.draft{background:#1f1e1b;color:#f1eee4;font-size:.82rem;padding:8px 16px;text-align:center}
+.draft button{background:none;border:1px solid #8a8678;color:inherit;border-radius:999px;padding:3px 12px;margin:2px;cursor:pointer;font:inherit}
+.draft button[aria-pressed=true]{background:#faf8f3;color:#1f1e1b;border-color:#faf8f3}
+
+.skip{position:absolute;left:8px;top:-70px;background:var(--surface);color:var(--heading);padding:10px 16px;border:2px solid var(--primary);border-radius:8px;z-index:20}
+.skip:focus{top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Intestazione */
+header.site{background:var(--bg);border-bottom:1px solid var(--border)}
+header.site .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font:600 1.4rem var(--serif);color:var(--heading);text-decoration:none}
+.brand svg{width:34px;height:34px}
+nav.main{display:flex;gap:2px 6px;flex-wrap:wrap;margin-left:auto;align-items:center}
+nav.main a:not(.btn){display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--text);padding:8px 12px;border-radius:999px;font-weight:500;font-size:.97rem}
+nav.main a:not(.btn):hover{background:var(--cream)}
+nav.main a[aria-current=page]{background:var(--cream);color:var(--primary-dark);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:var(--on-primary)!important;border:2px solid var(--primary);border-radius:999px;padding:12px 24px;font:600 1rem var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover{background:var(--primary-dark);border-color:var(--primary-dark)}
+.btn.ghost{background:transparent;color:var(--primary-dark)!important}
+.btn.ghost:hover{background:var(--cream)}
+.btn.sm{padding:9px 18px;font-size:.95rem;min-height:44px}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:56px 0 70px}
+.hero p.lead{font-size:1.2rem;color:var(--muted);max-width:34ch}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.arch{border-radius:300px 300px 22px 22px;overflow:hidden;box-shadow:var(--shadow);aspect-ratio:4/5;position:relative;background:var(--art-bg)}
+.arch svg{width:100%;height:100%;display:block}
+.badge{position:absolute;left:12px;bottom:12px;background:var(--bg);color:var(--text);font:500 .78rem var(--sans);padding:5px 12px;border-radius:999px;box-shadow:var(--shadow-sm)}
+
+/* Ricerca */
+.search{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:14px;align-items:end;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;margin:-40px 0 0;position:relative;box-shadow:var(--shadow)}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:6px;color:var(--heading)}
+input,select,textarea{width:100%;padding:12px 14px;border:1px solid var(--field-border);border-radius:12px;font:inherit;background:var(--surface);color:var(--text)}
+input[type=checkbox]{width:1.25rem;height:1.25rem;vertical-align:middle;margin-right:8px;accent-color:var(--primary)}
+
+/* Punti di forza */
+.points{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;padding:56px 0 20px}
+.point{display:flex;gap:16px}
+.point .ic{flex:none;width:48px;height:48px;border-radius:14px;background:var(--cream);display:grid;place-items:center;color:var(--primary-dark)}
+.point h2{font-size:1.1rem;margin-bottom:4px}
+.point p{margin:0;color:var(--muted);font-size:.97rem}
+
+/* Sezioni */
+section.block{padding:64px 0}
+.band{background:var(--cream)}
+.sechead{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+.sechead h2{margin:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.split .arch{aspect-ratio:1/1;border-radius:22px 220px 22px 22px}
+
+/* Card appartamenti */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:24px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .2s}
+.card:hover{transform:translateY(-3px)}
+.card .pic{position:relative;aspect-ratio:16/10;background:var(--tint);display:grid;place-items:center;overflow:hidden}
+.card .pic svg.fl{width:46%;height:auto}
+.card .pic svg.bgfl{position:absolute;width:60%;right:-12%;bottom:-30%;opacity:.35}
+.card .body{padding:22px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card h2,.card h3{margin:0;font-size:1.55rem}
+.facts{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:.93rem}
+.facts li{display:flex;align-items:center;gap:6px}
+.facts li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.more{display:inline-flex;align-items:center;min-height:44px;margin-top:auto;padding-top:6px;font-weight:600;text-decoration:none}
+.more:hover{text-decoration:underline}
+
+.crumbs{font-size:.9rem;color:var(--muted);padding:22px 0 8px}
+.crumbs a{color:var(--muted)}
+
+/* Pagina appartamento */
+.gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:200px 200px;gap:12px;margin:12px 0 36px}
+.gallery .pic{position:relative;border-radius:18px;overflow:hidden;background:var(--tint);display:grid;place-items:center}
+.gallery .pic:first-child{grid-row:span 2}
+.gallery .pic svg.fl{width:34%;height:auto}
+.gallery .pic:first-child svg.fl{width:38%}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:44px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:26px;box-shadow:var(--shadow)}
+.panel .facts{flex-direction:column;gap:8px;margin:12px 0 20px;font-size:1rem}
+.detail h2{font-size:1.5rem;margin-top:1.6em}
+.detail h2:first-child{margin-top:0}
+.placeholder-text{background:var(--cream);border:1px dashed var(--border-strong);border-radius:12px;padding:14px 16px;color:var(--muted);font-size:.97rem}
+
+/* Passi */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;list-style:none;padding:0;margin:0 0 30px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:12px;padding:10px 0;color:var(--muted);font-size:.95rem;font-weight:500;line-height:1.25}
+.steps li::before{content:counter(s);flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--border-strong);display:grid;place-items:center;font-weight:600;background:var(--surface);color:var(--text)}
+.steps li.done::before{content:"✓";background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.steps li[aria-current=step]{color:var(--heading);font-weight:600}
+.steps li[aria-current=step]::before{background:var(--heading);border-color:var(--heading);color:var(--on-primary)}
+.steps .st{display:block;font-size:.78rem;font-weight:400;color:var(--muted)}
+.formgrid{display:grid;gap:18px;grid-template-columns:1fr 1fr}
+.formgrid .full{grid-column:1/-1}
+.notice{background:var(--cream);border-left:5px solid var(--primary);padding:14px 18px;border-radius:12px;margin:18px 0;font-size:.97rem}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+th,td{padding:12px 16px;border-bottom:1px solid var(--border);text-align:left;font-size:.95rem}
+tr:last-child th,tr:last-child td{border-bottom:0}
+thead th{background:var(--cream);font-weight:600;color:var(--heading)}
+.opt{display:grid;grid-template-columns:200px 1fr auto;gap:22px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:14px;margin-bottom:16px;box-shadow:var(--shadow)}
+.opt .pic{position:relative;aspect-ratio:4/3;border-radius:14px;background:var(--tint);display:grid;place-items:center;overflow:hidden}
+.opt .pic svg.fl{width:44%;height:auto}
+.opt h2{font-size:1.4rem;margin:0 0 6px}
+.price{font:600 1.7rem var(--serif);color:var(--heading);text-align:right;line-height:1.1}
+.price small{display:block;font:400 .82rem var(--sans);color:var(--muted);margin-top:4px}
+.done-page{text-align:center;padding:70px 20px 40px;max-width:660px;margin:0 auto}
+.done-page .tick{width:84px;height:84px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;margin:0 auto 24px}
+
+footer.site{background:var(--deep);color:var(--on-deep);margin-top:40px;padding:48px 0 34px}
+footer.site .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:34px}
+footer.site h2{color:var(--on-deep-strong);font-size:1.1rem}
+footer.site a{color:var(--on-deep);display:inline-flex;align-items:center;min-height:44px}
+footer.site p{margin:0 0 6px;color:var(--on-deep-muted);font-size:.95rem}
+footer.site .legal{border-top:1px solid var(--deep-line);margin-top:30px;padding-top:18px;font-size:.88rem;color:var(--on-deep-muted)}
+
+.muted{color:var(--muted)}
+.prose{max-width:760px}
+.prose h2{font-size:1.45rem;margin-top:1.7em}
+.prose ul{padding-left:1.2em}
+.contacts{margin:0;display:grid;gap:16px}
+.contacts dt{font:600 .82rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--primary-dark)}
+.contacts dd{margin:2px 0 0;font-size:1.05rem}
+.view{display:none}.view.on{display:block}
+@media (max-width:860px){
+  .hero,.split,.two,.footer .cols{grid-template-columns:1fr}
+  .hero{padding:30px 0 56px;gap:30px}
+  .arch{aspect-ratio:4/3;border-radius:200px 200px 18px 18px}
+  .split .arch{aspect-ratio:4/3}
+  .search{grid-template-columns:1fr 1fr;margin-top:-28px}.search .full{grid-column:1/-1}
+  .points{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}
+  .gallery{grid-template-columns:1fr 1fr;grid-template-rows:230px 130px}.gallery .pic:first-child{grid-column:span 2;grid-row:auto}
+  .opt{grid-template-columns:1fr}.price{text-align:left}
+  nav.main{margin-left:0}
+  footer.site .cols{grid-template-columns:1fr}
+  .formgrid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="draft" role="note">
+  Mockup di lavoro: prezzi, testi e foto sono segnaposto. Schermata:
+  <button data-v="home" aria-pressed="true">Home</button>
+  <button data-v="apps" aria-pressed="false">Appartamenti</button>
+  <button data-v="app" aria-pressed="false">Un appartamento</button>
+  <button data-v="s1" aria-pressed="false">Richiesta 1</button>
+  <button data-v="s2" aria-pressed="false">Richiesta 2</button>
+  <button data-v="s3" aria-pressed="false">Richiesta 3</button>
+  <button data-v="s4" aria-pressed="false">Richiesta 4</button>
+  <button data-v="ok" aria-pressed="false">Ricevuta</button>
+  <button data-v="farm" aria-pressed="false">L’agriturismo</button>
+  <button data-v="around" aria-pressed="false">Dintorni</button>
+  <button data-v="contact" aria-pressed="false">Contatti</button>
+  <button data-v="privacy" aria-pressed="false">Privacy</button>
+  <button data-v="cookies" aria-pressed="false">Cookie</button>
+  <button data-v="nf" aria-pressed="false">Errore 404</button>
+</div>
+
+<a class="skip" href="#main">Salta al contenuto</a>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#" data-go="home">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#4f6b3a"/><path d="M4 28c6-8 12-9 16-4s10 3 16-6v18H4z" fill="#faf8f3" opacity=".92"/><circle cx="27" cy="13" r="4.5" fill="#f0c419"/></svg>
+      Agriturismo La Volta
+    </a>
+    <nav class="main" aria-label="Navigazione principale">
+      <a href="#" data-go="home" aria-current="page">Home</a>
+      <a href="#" data-go="farm">L’agriturismo</a>
+      <a href="#" data-go="apps">Appartamenti</a>
+      <a href="#" data-go="around">Dintorni</a>
+      <a href="#" data-go="contact">Contatti</a>
+      <a href="#" id="langsw" lang="en">English</a>
+      <a class="btn sm" href="#" data-go="s1">Richiedi disponibilità</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- HOME -->
+<section class="view on" id="home">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Agriturismo · [località]</p>
+        <h1>Appartamenti per il vostro soggiorno in agriturismo.</h1>
+        <p class="lead">Scegli le date e gli ospiti: ti mostriamo subito gli appartamenti disponibili e il prezzo.</p>
+        <div class="cta">
+          <a class="btn" href="#" data-go="apps">Vedi gli appartamenti</a>
+          <a class="btn ghost" href="#" data-go="s1">Richiedi disponibilità</a>
+        </div>
+      </div>
+      <div class="arch" role="img" aria-label="Illustrazione segnaposto di colline: la fotografia sarà inserita a breve">
+        <div id="heroart"></div>
+        <span class="badge">Fotografia in arrivo</span>
+      </div>
+    </div>
+    <form class="search" onsubmit="return false" aria-label="Verifica rapida disponibilità">
+      <div><label for="h1">Arrivo</label><input id="h1" type="date"></div>
+      <div><label for="h2">Partenza</label><input id="h2" type="date"></div>
+      <div><label for="h3">Adulti</label><select id="h3"><option>2</option></select></div>
+      <div><label for="h4">Bambini</label><select id="h4"><option>0</option></select></div>
+      <div><button class="btn" data-go="s2" style="width:100%;justify-content:center">Cerca</button></div>
+    </form>
+
+    <div class="points">
+      <div class="point"><span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></span><div><h2>Disponibilità online</h2><p>Vedi quali appartamenti sono liberi nelle tue date, senza telefonare.</p></div></div>
+      <div class="point"><span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><div><h2>Nessun account</h2><p>Basta compilare la richiesta: non serve registrarsi.</p></div></div>
+      <div class="point"><span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></span><div><h2>Risposta dal gestore</h2><p>Ogni richiesta è valutata di persona. Nessun pagamento online.</p></div></div>
+    </div>
+  </div>
+
+  <section class="block band" style="margin-top:40px"><div class="wrap split">
+    <div>
+      <p class="eyebrow">L’agriturismo</p>
+      <h2>[Titolo della sezione]</h2>
+      <p>[Testo della sezione «L’agriturismo»: da inserire a cura del titolare in Admin → Pagine.]</p>
+      <a class="btn ghost" href="#" data-go="farm">Scopri di più</a>
+    </div>
+    <div class="arch" role="img" aria-label="Illustrazione segnaposto: la fotografia sarà inserita a breve"><div id="farmart"></div><span class="badge">Fotografia in arrivo</span></div>
+  </div></section>
+
+  <section class="block"><div class="wrap">
+    <div class="sechead"><div><p class="eyebrow">Dove dormire</p><h2>I nostri appartamenti</h2></div><a class="btn ghost" href="#" data-go="apps">Vedi tutti</a></div>
+    <div class="cards" id="homecards"></div>
+  </div></section>
+</section>
+
+<!-- ELENCO APPARTAMENTI -->
+<section class="view" id="apps">
+  <div class="wrap">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › Appartamenti</div>
+    <h1>Appartamenti</h1>
+    <p style="color:var(--muted);max-width:56ch">Sei appartamenti, ognuno con il nome di un fiore. [Introduzione: testo del titolare.]</p>
+    <div class="cards" id="listcards" style="margin:28px 0 56px"></div>
+    <h2>Confronta gli appartamenti</h2>
+    <div style="overflow-x:auto;padding-bottom:6px" role="region" aria-label="Tabella di confronto, scorrevole in orizzontale" tabindex="0"><table>
+      <caption class="sr">Confronto tra gli appartamenti: persone, camere, letti, animali, piano e prezzo indicativo.</caption>
+      <thead><tr><th scope="col">Appartamento</th><th scope="col">Persone</th><th scope="col">Camere</th><th scope="col">Letti</th><th scope="col">Animali</th><th scope="col">Piano</th><th scope="col">Prezzo da (a notte)</th></tr></thead>
+      <tbody id="cmp"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- SINGOLO APPARTAMENTO -->
+<section class="view" id="app">
+  <div class="wrap">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › <a href="#" data-go="apps">Appartamenti</a> › Margherita</div>
+    <h1>Margherita</h1>
+    <div class="gallery" id="gallery" role="group" aria-label="Foto"></div>
+    <div class="two">
+      <div class="detail">
+        <h2>Descrizione</h2>
+        <p class="placeholder-text">[Descrizione dell’appartamento: da inserire a cura del titolare.]</p>
+        <h2>Servizi</h2>
+        <p class="placeholder-text">[Elenco dal catalogo servizi, Admin → Servizi.]</p>
+        <h2>Orari</h2>
+        <p>Arrivo dalle [HH:MM] · Partenza entro le [HH:MM]</p>
+        <h2>Regole della casa</h2>
+        <p class="placeholder-text">[Regole della casa: da inserire.]</p>
+      </div>
+      <aside class="panel" aria-labelledby="cta-t">
+        <h2 id="cta-t" style="font-size:1.4rem">Ti interessa questo appartamento?</h2>
+        <ul class="facts" style="--accent:#4f6b3a"><li>Fino a [N] ospiti</li><li>[N] camere da letto</li><li>[N] posti letto</li><li>Piano: [piano]</li><li>Da [prezzo] a notte (prezzo indicativo)</li></ul>
+        <a class="btn" href="#" data-go="s1" style="width:100%;justify-content:center">Richiedi disponibilità</a>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- RICHIESTA 1 -->
+<section class="view" id="s1">
+  <div class="wrap" style="max-width:780px;padding-top:34px">
+    <h1 style="font-size:clamp(2rem,4vw,2.8rem)">Richiedi disponibilità</h1>
+    <p style="color:var(--muted)">Indica le date e gli ospiti: ti mostreremo gli appartamenti disponibili e il prezzo. L’invio della richiesta non è una prenotazione.</p>
+    <ol class="steps" aria-label="Passaggi della richiesta">
+      <li aria-current="step">Date e ospiti</li><li>Appartamento</li><li>I tuoi dati</li><li>Riepilogo e invio</li>
+    </ol>
+    <form class="panel formgrid" onsubmit="return false">
+      <div><label for="a1">Arrivo</label><input id="a1" type="date"></div>
+      <div><label for="a2">Partenza</label><input id="a2" type="date"></div>
+      <div><label for="a3">Adulti</label><input id="a3" type="number" value="2" min="1"></div>
+      <div><label for="a4">Bambini</label><input id="a4" type="number" value="0" min="0"></div>
+      <div class="full"><label for="a5">Animali</label><input id="a5" type="number" value="0" min="0"></div>
+      <div class="full"><button class="btn" data-go="s2">Continua</button></div>
+    </form>
+  </div>
+</section>
+
+<!-- RICHIESTA 2 -->
+<section class="view" id="s2">
+  <div class="wrap" style="max-width:900px;padding-top:34px">
+    <h1 style="font-size:clamp(2rem,4vw,2.8rem)">Scegli l’appartamento</h1>
+    <ol class="steps" aria-label="Passaggi della richiesta"><li class="done">Date e ospiti</li><li aria-current="step">Appartamento</li><li>I tuoi dati</li><li>Riepilogo e invio</li></ol>
+    <p class="notice"><strong>Soggiorno minimo:</strong> [N] notti per il periodo scelto. <a href="#">Date vicine con disponibilità</a>: [data] – [data].</p>
+    <div id="opts"></div>
+  </div>
+</section>
+
+<!-- RICHIESTA 3 -->
+<section class="view" id="s3">
+  <div class="wrap" style="max-width:780px;padding-top:34px">
+    <h1 style="font-size:clamp(2rem,4vw,2.8rem)">I tuoi dati</h1>
+    <ol class="steps" aria-label="Passaggi della richiesta"><li class="done">Date e ospiti</li><li class="done">Appartamento</li><li aria-current="step">I tuoi dati</li><li>Riepilogo e invio</li></ol>
+    <form class="panel formgrid" onsubmit="return false">
+      <div><label for="n1">Nome</label><input id="n1" autocomplete="given-name"></div>
+      <div><label for="n2">Cognome</label><input id="n2" autocomplete="family-name"></div>
+      <div><label for="n3">Email</label><input id="n3" type="email" autocomplete="email"></div>
+      <div><label for="n4">Telefono</label><input id="n4" type="tel" autocomplete="tel"></div>
+      <div class="full"><label for="n5">Note (facoltative)</label><textarea id="n5" rows="4"></textarea></div>
+      <div class="full"><button class="btn" data-go="s4">Continua</button></div>
+    </form>
+  </div>
+</section>
+
+<!-- RICHIESTA 4 -->
+<section class="view" id="s4">
+  <div class="wrap" style="max-width:780px;padding-top:34px">
+    <h1 style="font-size:clamp(2rem,4vw,2.8rem)">Riepilogo e invio</h1>
+    <ol class="steps" aria-label="Passaggi della richiesta"><li class="done">Date e ospiti</li><li class="done">Appartamento</li><li class="done">I tuoi dati</li><li aria-current="step">Riepilogo e invio</li></ol>
+    <div class="panel">
+      <table><tbody>
+        <tr><th scope="row">Appartamento</th><td>Margherita</td></tr>
+        <tr><th scope="row">Arrivo – Partenza</th><td>[data] – [data] ([N] notti)</td></tr>
+        <tr><th scope="row">Ospiti</th><td>[N] adulti, [N] bambini, [N] animali</td></tr>
+        <tr><th scope="row">Totale</th><td><strong>[Importo calcolato dal server]</strong> oppure «prezzo da confermare»</td></tr>
+      </tbody></table>
+      <p class="notice"><strong>Condizioni di cancellazione e pagamento:</strong> [testo del titolare].<br><strong>Tassa di soggiorno:</strong> [nota del titolare].</p>
+      <p><label style="font-weight:400;font-size:1rem"><input type="checkbox">Ho letto l’<a href="#" data-go="privacy">informativa sulla privacy</a>.</label></p>
+      <p style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:0"><button class="btn" data-go="ok">Invia la richiesta</button> <a href="#" data-go="s3">Indietro</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- RICEVUTA -->
+<section class="view" id="ok">
+  <div class="done-page">
+    <div class="tick" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 style="font-size:clamp(2rem,4vw,2.8rem)">Richiesta ricevuta</h1>
+    <p style="font-size:1.1rem;color:var(--muted)">Grazie! Abbiamo ricevuto la tua richiesta. <strong style="color:var(--text)">Non è ancora una prenotazione confermata</strong>: ti risponderemo via email dopo averla valutata.</p>
+    <p><a class="btn" href="#" data-go="home">Torna alla pagina iniziale</a></p>
+  </div>
+</section>
+
+<!-- L'AGRITURISMO -->
+<section class="view" id="farm">
+  <div class="wrap">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › L’agriturismo</div>
+    <div class="split" style="padding:12px 0 40px">
+      <div><p class="eyebrow">L’agriturismo</p><h1>L’agriturismo</h1>
+        <p class="placeholder-text">[Testo della pagina: sezioni modificabili da Admin → Pagine. Finché una sezione è «[DA SCRIVERE]» non viene mostrata.]</p>
+        <p style="margin-top:22px"><a class="btn" href="#" data-go="apps">Vedi gli appartamenti</a></p></div>
+      <div class="arch" role="img" aria-label="Illustrazione segnaposto: la fotografia sarà inserita a breve"><div class="art"></div><span class="badge">Fotografia in arrivo</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DINTORNI -->
+<section class="view" id="around">
+  <div class="wrap">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › Dintorni</div>
+    <h1>Dintorni</h1>
+    <p style="color:var(--muted);max-width:56ch">Cosa vedere nei dintorni dell’agriturismo La Volta.</p>
+    <div class="cards" style="margin:26px 0 20px">
+      <article class="card" style="--tint:#d3dcaf;--accent:#4f6b3a"><div class="pic" role="img" aria-label="Fotografia segnaposto">Fotografia in arrivo</div><div class="body"><h2>[Luogo 1]</h2><p class="placeholder-text">[Descrizione e distanza: da inserire a cura del titolare.]</p></div></article>
+      <article class="card" style="--tint:#f6e7c1;--accent:#b5651d"><div class="pic" role="img" aria-label="Fotografia segnaposto">Fotografia in arrivo</div><div class="body"><h2>[Luogo 2]</h2><p class="placeholder-text">[Descrizione e distanza: da inserire a cura del titolare.]</p></div></article>
+      <article class="card" style="--tint:#e6dff4;--accent:#5a3fa0"><div class="pic" role="img" aria-label="Fotografia segnaposto">Fotografia in arrivo</div><div class="body"><h2>[Luogo 3]</h2><p class="placeholder-text">[Descrizione e distanza: da inserire a cura del titolare.]</p></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- CONTATTI -->
+<section class="view" id="contact">
+  <div class="wrap">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › Contatti</div>
+    <h1>Contatti</h1>
+    <p class="notice" style="max-width:640px">Se un recapito non è ancora stato inserito, il sito lo omette. Nel frattempo puoi <a href="#" data-go="s1">inviarci una richiesta di disponibilità</a>.</p>
+    <div class="two" style="margin-top:26px">
+      <div class="panel">
+        <dl class="contacts">
+          <div><dt>Telefono</dt><dd>[numero] <span class="muted">· Orari del telefono: [orari]</span></dd></div>
+          <div><dt>Cellulare</dt><dd>[numero]</dd></div>
+          <div><dt>Email</dt><dd>[indirizzo email]</dd></div>
+          <div><dt>Indirizzo</dt><dd>[via, CAP, località]<br><a href="#">Apri la posizione su Google Maps</a></dd></div>
+        </dl>
+        <p style="margin:22px 0 4px"><a class="btn" href="#">Scrivici su WhatsApp</a></p>
+        <p class="muted" style="font-size:.9rem;margin:0">(il messaggio è precompilato e puoi modificarlo prima di inviarlo)</p>
+      </div>
+      <div class="arch" style="aspect-ratio:1/1;border-radius:22px" role="img" aria-label="Mappa: segnaposto"><div class="art"></div><span class="badge">Mappa in arrivo</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRIVACY -->
+<section class="view" id="privacy">
+  <div class="wrap prose">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › Privacy</div>
+    <h1>Informativa sulla privacy</h1>
+    <p class="notice">Bozza: questo testo deve essere verificato e completato dal titolare o da un consulente prima della pubblicazione.</p>
+    <h2>Quali dati raccogliamo</h2>
+    <p>Con la richiesta di disponibilità raccogliamo nome, cognome, indirizzo email, numero di telefono, le eventuali note, le date e il numero di ospiti e animali, e la data in cui hai accettato questa informativa. Non chiediamo e non raccogliamo dati di pagamento.</p>
+    <h2>Perché li usiamo</h2>
+    <p>Usiamo i dati solo per rispondere alla tua richiesta e, se la richiesta viene confermata, per gestire il soggiorno.</p>
+    <h2>Misure tecniche</h2>
+    <p>Per limitare gli abusi del modulo conserviamo per poco tempo un’impronta non reversibile dell’indirizzo di rete del dispositivo. Il sito pubblico non usa cookie né strumenti di tracciamento.</p>
+    <h2>Da completare a cura del titolare</h2>
+    <ul><li>Titolare del trattamento e recapiti: [da completare]</li><li>Base giuridica del trattamento: [da completare]</li><li>Tempi di conservazione dei dati: [da completare]</li><li>Destinatari e fornitori (hosting, posta elettronica): [da completare]</li><li>Diritti dell’interessato e come esercitarli: [da completare]</li></ul>
+  </div>
+</section>
+
+<!-- COOKIE -->
+<section class="view" id="cookies">
+  <div class="wrap prose">
+    <div class="crumbs"><a href="#" data-go="home">Home</a> › Cookie</div>
+    <h1>Cookie</h1>
+    <h2>Sito pubblico</h2>
+    <p>Le pagine pubbliche e il modulo di richiesta non impostano cookie e non usano strumenti di tracciamento o di marketing.</p>
+    <h2>Area riservata</h2>
+    <p>L’area riservata al gestore usa un solo cookie tecnico di sessione, necessario all’accesso. Non riguarda i visitatori del sito.</p>
+    <h2>Aggiornamenti</h2>
+    <p>Se in futuro verranno introdotti strumenti di analisi o altri cookie non tecnici, questa pagina sarà aggiornata e, dove necessario, verrà richiesto il consenso.</p>
+  </div>
+</section>
+
+<!-- 404 -->
+<section class="view" id="nf">
+  <div class="done-page">
+    <p class="eyebrow" style="justify-content:center">Errore 404</p>
+    <h1 style="font-size:clamp(2rem,4vw,2.8rem)">Pagina non trovata</h1>
+    <p style="font-size:1.1rem;color:var(--muted)">L’indirizzo che hai aperto non esiste o è stato spostato. Puoi tornare alla pagina iniziale o vedere gli appartamenti.</p>
+    <p style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><a class="btn" href="#" data-go="home">Torna alla pagina iniziale</a><a class="btn ghost" href="#" data-go="apps">Vedi gli appartamenti</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site"><div class="wrap">
+  <div class="cols">
+    <div><h2>Agriturismo La Volta</h2><p>[indirizzo]</p><p>P.IVA [numero]</p></div>
+    <div><h2>Contatti</h2><p>[telefono]</p><p>[email]</p></div>
+    <div><h2>Informazioni</h2><p><a href="#" data-go="privacy">Privacy</a></p><p><a href="#" data-go="cookies">Cookie</a></p></div>
+  </div>
+  <div class="legal">Il sito non usa cookie né strumenti di tracciamento.</div>
+</div></footer>
+
+<script>
+/* ---- Illustrazioni (segnaposto: nessuna fotografia reale) ---- */
+const FLOWERS={
+  Margherita:{tint:'#fdf3c8',accent:'#8a6d00',petal:'#ffffff',stroke:'#d9cfa0',center:'#e8b923',n:14,len:34,wid:7},
+  Girasole:{tint:'#fbe3a4',accent:'#8a5a00',petal:'#f2b705',stroke:'#c98f00',center:'#5c3b1e',n:18,len:34,wid:6.5,big:1},
+  Rosa:{tint:'#f9dde2',accent:'#a03358',petal:'#e0708c',stroke:'#b94a68',center:'#a63d57',n:8,len:30,wid:14,rose:1},
+  Mimosa:{tint:'#fbf0b0',accent:'#7a6200',petal:'#f0c419',stroke:'#f0c419',center:'#f0c419',pom:1},
+  Ciclamino:{tint:'#f1dcec',accent:'#8e2f6b',petal:'#c0529a',stroke:'#9b3a7b',center:'#6b1f4f',n:5,len:36,wid:15,back:1},
+  Viola:{tint:'#e6dff4',accent:'#5a3fa0',petal:'#8466cc',stroke:'#6a4cb3',center:'#f0c419',n:5,len:34,wid:17}
+};
+function flower(name,cls){
+  const f=FLOWERS[name];let s='';
+  if(f.pom){
+    const pts=[[50,50,13],[34,40,10],[66,40,10],[40,66,10],[62,64,11],[50,28,9],[26,58,8],[74,56,8]];
+    s=pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${f.petal}" stroke="#d9a900" stroke-width="1"/>`).join('')+
+      `<path d="M50 50 L48 98" stroke="#4f6b3a" stroke-width="3" fill="none"/>`;
+  }else{
+    for(let i=0;i<f.n;i++){
+      const a=360/f.n*i;
+      s+=`<ellipse cx="50" cy="${50-f.len/2-2}" rx="${f.wid/2}" ry="${f.len/2}" fill="${f.petal}" stroke="${f.stroke}" stroke-width="1" transform="rotate(${a} 50 50)"/>`;
+    }
+    if(f.rose)s+=`<circle cx="50" cy="50" r="13" fill="${f.petal}" stroke="${f.stroke}"/><circle cx="50" cy="50" r="8" fill="none" stroke="${f.stroke}" stroke-width="1.5"/><circle cx="50" cy="50" r="3.5" fill="${f.center}"/>`;
+    else s+=`<circle cx="50" cy="50" r="${f.big?15:8}" fill="${f.center}"/>`;
+  }
+  return `<svg class="${cls||'fl'}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${s}</svg>`;
+}
+function hills(w,h){
+  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="sky${w}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dfa4"/><stop offset=".55" stop-color="#fbeed1"/><stop offset="1" stop-color="#faf8f3"/></linearGradient></defs>
+  <rect width="400" height="500" fill="url(#sky${w})"/>
+  <circle cx="290" cy="150" r="46" fill="#f6c453" opacity=".95"/>
+  <path d="M0 290 C80 240 150 270 220 245 C300 215 350 250 400 235 V500 H0z" fill="#d3dcaf"/>
+  <path d="M0 340 C70 300 140 335 210 312 C290 285 350 320 400 305 V500 H0z" fill="#a9be83"/>
+  <path d="M0 410 C90 370 170 405 250 385 C320 368 370 390 400 380 V500 H0z" fill="#7b9a58"/>
+  <path d="M0 470 C100 440 180 465 260 452 C330 442 370 455 400 450 V500 H0z" fill="#58773d"/>
+  <g fill="#3d5a2c"><ellipse cx="70" cy="322" rx="6" ry="26"/><ellipse cx="92" cy="330" rx="5" ry="22"/><ellipse cx="312" cy="305" rx="6" ry="27"/></g>
+  <g><rect x="168" y="290" width="62" height="34" fill="#e9d9b6"/><path d="M160 292 L199 262 L238 292z" fill="#b5651d"/><rect x="192" y="304" width="14" height="20" fill="#7a5a3a"/><rect x="176" y="299" width="9" height="9" fill="#8fa4b0"/><rect x="213" y="299" width="9" height="9" fill="#8fa4b0"/></g>
+  <g stroke="#58773d" stroke-width="2" fill="none" opacity=".6"><path d="M20 485 C120 458 220 478 380 462"/><path d="M0 495 C120 470 240 490 400 475"/></g>
+  </svg>`;
+}
+document.getElementById('heroart').innerHTML=hills('h');
+document.getElementById('farmart').innerHTML=hills('f');
+document.querySelectorAll('.art').forEach((d,i)=>{d.innerHTML=hills('a'+i)});
+document.querySelectorAll('.arch > div').forEach(d=>{d.style.height='100%'});
+
+const names=Object.keys(FLOWERS);
+const photoBadge='<span class="badge">Foto in arrivo</span>';
+const card=(n,h='h3')=>`<article class="card" style="--tint:${FLOWERS[n].tint};--accent:${FLOWERS[n].accent}">
+  <div class="pic" role="img" aria-label="Fotografia di ${n}: segnaposto, la fotografia sarà inserita a breve">${flower(n,'bgfl')}${flower(n)}${photoBadge}</div>
+  <div class="body"><${h}>${n}</${h}>
+  <ul class="facts"><li>Fino a [N] ospiti</li><li>[N] camere</li><li>Da [prezzo] a notte</li></ul>
+  <a class="more" href="#" data-go="app">Scopri l’appartamento ${n} →</a></div></article>`;
+document.getElementById('homecards').innerHTML=names.map(n=>card(n)).join('');
+document.getElementById('listcards').innerHTML=names.map(n=>card(n,'h2')).join('');
+document.getElementById('cmp').innerHTML=names.map(n=>`<tr><th scope="row">${n}</th><td>[N]</td><td>[N]</td><td>[N]</td><td>[non indicato]</td><td>[piano]</td><td>[prezzo]</td></tr>`).join('');
+document.getElementById('gallery').innerHTML=['Margherita','Margherita','Margherita','Margherita','Margherita'].map((n,i)=>
+  `<div class="pic" style="--tint:${['#fdf3c8','#fbf0b0','#e6dff4','#f9dde2','#fbe3a4'][i]}" role="img" aria-label="Foto ${i+1} di Margherita: segnaposto">${flower(n)}${i===0?photoBadge:''}</div>`).join('');
+document.getElementById('opts').innerHTML=names.slice(0,3).map(n=>`<div class="opt" style="--tint:${FLOWERS[n].tint};--accent:${FLOWERS[n].accent}">
+  <div class="pic" role="img" aria-label="Fotografia di ${n}: segnaposto">${flower(n)}</div>
+  <div><h2>${n}</h2><ul class="facts"><li>Fino a [N] ospiti</li><li>[N] camere</li></ul></div>
+  <div><div class="price">[Totale]<small>per [N] notti</small></div><p style="margin:12px 0 0;text-align:right"><a class="btn sm" href="#" data-go="s3">Scegli<span class="sr"> ${n}</span></a></p></div></div>`).join('');
+
+document.querySelectorAll('.steps li.done').forEach(li=>li.insertAdjacentHTML('beforeend','<span class="st">Completato</span>'));
+document.querySelectorAll('.steps li[aria-current=step]').forEach(li=>li.insertAdjacentHTML('beforeend','<span class="st">Passo corrente</span>'));
+document.querySelectorAll('.steps li').forEach(li=>{ if(!li.querySelector('.st')) return; const t=li.firstChild; const wrap=document.createElement('span'); wrap.append(t, li.querySelector('.st')); li.append(wrap); });
+
+const views=[...document.querySelectorAll('.view')];
+function show(id){
+  views.forEach(v=>v.classList.toggle('on',v.id===id));
+  document.querySelectorAll('.draft button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===id));
+  const curMap={home:'home',apps:'apps',app:'apps',farm:'farm',around:'around',contact:'contact'};
+  document.querySelectorAll('nav.main a[data-go]:not(.btn)').forEach(a=>{
+    if(a.dataset.go===curMap[id])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  });
+  document.title=(document.querySelector('.view.on h1')?.textContent||'')+' – Agriturismo La Volta (mockup)';
+  scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-go],[data-v]');if(!t)return;
+  e.preventDefault();show(t.dataset.go||t.dataset.v);
+});
+
+/* ---- Inglese: sostituisce i testi per corrispondenza esatta (testi di content/en.php dove esistono) ---- */
+const EN={
+'Salta al contenuto':'Skip to content','Home':'Home','L’agriturismo':'The farm','Appartamenti':'Apartments','Dintorni':'Around us','Contatti':'Contact','Richiedi disponibilità':'Request availability',
+'Agriturismo · [località]':'Agriturismo · [location]','Appartamenti per il vostro soggiorno in agriturismo.':'Apartments for your stay at our agriturismo.',
+'Scegli le date e gli ospiti: ti mostriamo subito gli appartamenti disponibili e il prezzo.':'Choose your dates and guests: we will show you the available apartments and the price.',
+'Vedi gli appartamenti':'See the apartments','Arrivo':'Arrival','Partenza':'Departure','Adulti':'Adults','Bambini':'Children','Animali':'Pets','Cerca':'Search',
+'Disponibilità online':'Availability online','Vedi quali appartamenti sono liberi nelle tue date, senza telefonare.':'See which apartments are free on your dates, without calling.',
+'Nessun account':'No account','Basta compilare la richiesta: non serve registrarsi.':'Just fill in the request: no sign-up needed.',
+'Risposta dal gestore':'Reply from the manager','Ogni richiesta è valutata di persona. Nessun pagamento online.':'Every request is reviewed in person. No online payment.',
+'[Titolo della sezione]':'[Section title]','Scopri di più':'Find out more','Dove dormire':'Where to stay','I nostri appartamenti':'Our apartments','Vedi tutti':'See all',
+'Fino a [N] ospiti':'Up to [N] guests','[N] camere':'[N] bedrooms','[N] camere da letto':'[N] bedrooms','[N] posti letto':'[N] beds','Da [prezzo] a notte':'From [prezzo] per night',
+'Da [prezzo] a notte (prezzo indicativo)':'From [prezzo] per night (indicative price)','Piano: [piano]':'Floor: [piano]',
+'Confronta gli appartamenti':'Compare the apartments','Appartamento':'Apartment','Persone':'Guests','Camere':'Bedrooms','Letti':'Beds','Piano':'Floor','Prezzo da (a notte)':'From (per night)','[non indicato]':'[not stated]',
+'Descrizione':'Description','Servizi':'Amenities','Orari':'Times','Regole della casa':'House rules','Ti interessa questo appartamento?':'Interested in this apartment?',
+'Arrivo dalle [HH:MM] · Partenza entro le [HH:MM]':'Arrival from [HH:MM] · Departure by [HH:MM]',
+'Indica le date e gli ospiti: ti mostreremo gli appartamenti disponibili e il prezzo. L’invio della richiesta non è una prenotazione.':'Enter your dates and guests: we will show you the available apartments and the price. Sending the request is not a booking.',
+'Date e ospiti':'Dates and guests','I tuoi dati':'Your details','Riepilogo e invio':'Summary and send','Completato':'Completed','Passo corrente':'Current step','Continua':'Continue',
+'Scegli l’appartamento':'Choose the apartment','Scegli':'Choose','Nome':'First name','Cognome':'Last name','Email':'Email','Telefono':'Phone','Note (facoltative)':'Notes (optional)',
+'Invia la richiesta':'Send the request','Indietro':'Back','Totale':'Total','Richiesta ricevuta':'Request received','Torna alla pagina iniziale':'Back to the home page',
+'Grazie! Abbiamo ricevuto la tua richiesta.':'Thank you! We have received your request.','Non è ancora una prenotazione confermata':'It is not yet a confirmed booking',': ti risponderemo via email dopo averla valutata.':': we will reply by email after reviewing it.',
+'Contatti':'Contact','Informazioni':'Information','Privacy':'Privacy','Cookie':'Cookies','Il sito non usa cookie né strumenti di tracciamento.':'The site uses no cookies and no tracking tools.',
+'Indirizzo':'Address','Cellulare':'Mobile','Apri la posizione su Google Maps':'Open the location on Google Maps','Scrivici su WhatsApp':'Write to us on WhatsApp','(il messaggio è precompilato e puoi modificarlo prima di inviarlo)':'(the message is pre-filled and you can edit it before sending)',
+'Cosa vedere nei dintorni dell’agriturismo La Volta.':'What to see around the agriturismo La Volta.',
+'Informativa sulla privacy':'Privacy notice','Bozza: questo testo deve essere verificato e completato dal titolare o da un consulente prima della pubblicazione.':'Draft: this text must be checked and completed by the owner or an advisor before publication.',
+'Quali dati raccogliamo':'What data we collect','Con la richiesta di disponibilità raccogliamo nome, cognome, indirizzo email, numero di telefono, le eventuali note, le date e il numero di ospiti e animali, e la data in cui hai accettato questa informativa. Non chiediamo e non raccogliamo dati di pagamento.':'With the availability request we collect your first name, last name, email address, phone number, any notes, the dates and the number of guests and pets, and the date on which you accepted this notice. We do not ask for or collect payment data.',
+'Perché li usiamo':'Why we use it','Usiamo i dati solo per rispondere alla tua richiesta e, se la richiesta viene confermata, per gestire il soggiorno.':'We use the data only to answer your request and, if the request is confirmed, to manage your stay.',
+'Misure tecniche':'Technical measures','Per limitare gli abusi del modulo conserviamo per poco tempo un’impronta non reversibile dell’indirizzo di rete del dispositivo. Il sito pubblico non usa cookie né strumenti di tracciamento.':'To limit abuse of the form we keep, for a short time, a non-reversible fingerprint of the network address of the device. The public site uses no cookies and no tracking tools.',
+'Da completare a cura del titolare':'To be completed by the owner','Titolare del trattamento e recapiti: [da completare]':'Data controller and contact details: [to be completed]','Base giuridica del trattamento: [da completare]':'Legal basis for the processing: [to be completed]','Tempi di conservazione dei dati: [da completare]':'Data retention periods: [to be completed]','Destinatari e fornitori (hosting, posta elettronica): [da completare]':'Recipients and providers (hosting, email): [to be completed]','Diritti dell’interessato e come esercitarli: [da completare]':'Rights of the data subject and how to exercise them: [to be completed]',
+'Sito pubblico':'Public site','Le pagine pubbliche e il modulo di richiesta non impostano cookie e non usano strumenti di tracciamento o di marketing.':'The public pages and the request form set no cookies and use no tracking or marketing tools.',
+'Area riservata':'Private area','L’area riservata al gestore usa un solo cookie tecnico di sessione, necessario all’accesso. Non riguarda i visitatori del sito.':'The private area for the manager uses a single technical session cookie, needed to sign in. It does not concern visitors of the site.',
+'Aggiornamenti':'Updates','Se in futuro verranno introdotti strumenti di analisi o altri cookie non tecnici, questa pagina sarà aggiornata e, dove necessario, verrà richiesto il consenso.':'If analytics tools or other non-technical cookies are introduced in the future, this page will be updated and, where required, consent will be asked for.',
+'Pagina non trovata':'Page not found','L’indirizzo che hai aperto non esiste o è stato spostato. Puoi tornare alla pagina iniziale o vedere gli appartamenti.':'The address you opened does not exist or has been moved. You can go back to the home page or see the apartments.','Errore 404':'Error 404',
+'Soggiorno minimo:':'Minimum stay:','[N] notti per il periodo scelto.':'[N] nights for the chosen period.','Date vicine con disponibilità':'Nearby dates with availability','per [N] notti':'for [N] nights',
+'Condizioni di cancellazione e pagamento:':'Cancellation and payment terms:','Tassa di soggiorno:':'Tourist tax:','[testo del titolare]':'[owner’s text]','[nota del titolare]':'[owner’s note]',
+'Se un recapito non è ancora stato inserito, il sito lo omette. Nel frattempo puoi':'If a contact detail has not been entered yet, the site leaves it out. In the meantime you can','inviarci una richiesta di disponibilità':'send us an availability request',
+'Sei appartamenti, ognuno con il nome di un fiore. [Introduzione: testo del titolare.]':'Six apartments, each named after a flower. [Introduction: owner’s text.]','Fotografia in arrivo':'Photograph coming soon','Foto in arrivo':'Photo coming soon','Mappa in arrivo':'Map coming soon','Italiano':'Italiano'
+};
+const ARIA={'Navigazione principale':'Main navigation','Passaggi della richiesta':'Request steps','Verifica rapida disponibilità':'Quick availability check'};
+const orig=new Map();let lang='it';
+function walk(root,fn){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const a=[];while(w.nextNode())a.push(w.currentNode);a.forEach(fn)}
+function translate(en){
+  walk(document.body,n=>{
+    if(n.parentElement.closest('script,style,.draft'))return;
+    const raw=n.nodeValue;const k=raw.trim();if(!k)return;
+    if(!orig.has(n))orig.set(n,raw);
+    const base=orig.get(n).trim();
+    const m=base.match(/^Scopri l’appartamento (\S+) →$/);
+    if(en&&m)n.nodeValue='Discover the '+m[1]+' apartment →';
+    else if(en&&EN[base])n.nodeValue=orig.get(n).replace(base,EN[base]);
+    else if(!en)n.nodeValue=orig.get(n);
+  });
+  document.querySelectorAll('[aria-label]').forEach(e=>{
+    if(!e.dataset.al)e.dataset.al=e.getAttribute('aria-label');
+    const b=e.dataset.al;
+    e.setAttribute('aria-label',en?(ARIA[b]||b.replace(/^Fotografia di (.+): segnaposto.*/,'Photograph of $1: placeholder, the photograph will be added soon')):b);
+  });
+  document.documentElement.lang=en?'en':'it';
+  const sw=document.getElementById('langsw');sw.textContent=en?'Italiano':'English';sw.lang=en?'it':'en';
+}
+document.getElementById('langsw').addEventListener('click',e=>{e.preventDefault();lang=lang==='it'?'en':'it';translate(lang==='en')});
+</script>
+</body>
+</html>

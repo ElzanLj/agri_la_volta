@@ -23,7 +23,7 @@ abstract class HttpTestCase extends TestCase
     private const WATCHED = [
         'apartments', 'apartment_translations', 'booking_requests', 'bookings', 'availability_blocks',
         'seasonal_rates', 'pricing_rules', 'audit_log', 'amenities', 'apartment_amenities',
-        'site_settings',
+        'site_settings', 'pages', 'page_translations', 'page_sections', 'page_section_translations',
     ];
 
     protected const PLUGIN_PAGES = [
@@ -276,6 +276,8 @@ abstract class HttpTestCase extends TestCase
             $row = $this->db->query("CHECKSUM TABLE {{{$table}}}")->fetch();
             $result[$table] = (string) $row['Checksum'];
         }
+        $result['wp_pages'] = serialize($this->db->query("SELECT p.ID, p.post_name, p.post_parent, p.post_status, m.meta_key, m.meta_value FROM {{_}}posts p
+            JOIN {{_}}postmeta m ON m.post_id = p.ID AND m.meta_key IN ('_lavolta_page_key', '_lavolta_locale') ORDER BY p.ID, m.meta_key")->fetchAll());
         $result['users'] = serialize($this->db->query('SELECT ID, user_login, user_pass, user_email FROM {{_}}users ORDER BY ID')->fetchAll());
         return $result;
     }

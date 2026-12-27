@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Guardians that stay active for the whole roadmap: they fail when a later change breaks a rule
  * the project relies on. Each check also has a "deliberate violation" test, to prove it can fail.
- * The guardians of the templates come back with the theme; "no WordPress outside src/Wp" is in WordPressBoundaryTest.
+ * "No WordPress outside src/Wp" is in WordPressBoundaryTest, "no data access in the theme" in ThemeBoundaryTest.
  */
 final class ArchitectureGuardTest extends TestCase
 {
@@ -17,6 +17,187 @@ final class ArchitectureGuardTest extends TestCase
     private static function root(): string
     {
         return (string) realpath(__DIR__ . '/../..');
+    }
+
+    // === Output escaping in the theme ===========================================
+
+    private static function theme(): string
+    {
+        return (string) realpath(self::root() . '/../../themes/lavolta');
+    }
+
+    /** @return list<string> the PHP files of the theme, relative to its folder */
+    private function themeFiles(): array
+    {
+        $files = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::theme(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() === 'php') {
+                $files[] = str_replace('\\', '/', substr($file->getPathname(), strlen(self::theme()) + 1));
+            }
+        }
+        sort($files);
+        return $files;
+    }
+
+    /** Output that is safe without `e()`: values reviewed one by one. */
+    private const SAFE_ECHO = [
+        // helpers that escape (or build escaped markup) themselves
+        '/^e\(/', '/^nl2br\(e\(/',
+        // a closure of _compare.php that escapes what it prints
+        '/^\$cell\(/',
+        // integers: heading level, counters
+        '/^\(int\) \$[a-zA-Z_]+$/',
+    ];
+
+    /** The icons of the home page: fixed SVG written in the same file. */
+    private const SAFE_ECHO_BY_FILE = [
+        'template-parts/home.php' => ['/^\$icon$/'],
+    ];
+
+    /**
+     * Every `<?= expression ?>` that is not on the allowlist.
+     *
+     * @return list<string> "file: expression"
+     */
+    private function unsafeEchoes(string $file, string $source): array
+    {
+        preg_match_all('/<\?=\s*(.*?)\s*\?>/s', $source, $matches);
+        $allowed = array_merge(self::SAFE_ECHO, self::SAFE_ECHO_BY_FILE[$file] ?? []);
+        $bad = [];
+        foreach ($matches[1] as $expression) {
+            $expression = trim($expression);
+            if ($this->isTernaryOfSafeValues($expression)) {
+                continue;
+            }
+            foreach ($allowed as $pattern) {
+                if (preg_match($pattern, $expression) === 1) {
+                    continue 2;
+                }
+            }
+            $bad[] = $file . ': ' . $expression;
+        }
+        return $bad;
+    }
+
+    /**
+     * "condition ? A : B" where A and B can only be fixed text or escaped text: single-quoted literals,
+     * `e(...)` calls, and their concatenations. Whatever the condition says, the output is safe.
+     * Nested ternaries and anything else are not recognised (and so must be reviewed).
+     */
+    private function isTernaryOfSafeValues(string $expression): bool
+    {
+        $split = $this->splitTopLevel($expression, ['?', ':']);
+        if ($split === null || count($split) !== 3) {
+            return false;
+        }
+        foreach ([$split[1], $split[2]] as $branch) {
+            $parts = $this->splitTopLevel(trim($branch), ['.']);
+            if ($parts === null) {
+                return false;
+            }
+            foreach ($parts as $part) {
+                $part = trim($part);
+                if (preg_match('/^\'(?:[^\'\\\\]|\\\\.)*\'$/s', $part) !== 1 && preg_match('/^e\(.*\)$/s', $part) !== 1) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Splits at the given single characters when they are outside quotes and brackets.
+     *
+     * @param list<string> $separators
+     * @return list<string>|null the pieces, or null when quotes or brackets are not balanced
+     */
+    private function splitTopLevel(string $text, array $separators): ?array
+    {
+        $pieces = [];
+        $current = '';
+        $depth = 0;
+        $quote = null;
+        $length = strlen($text);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $text[$i];
+            if ($quote !== null) {
+                $current .= $char;
+                if ($char === '\\' && $i + 1 < $length) {
+                    $current .= $text[++$i];
+                } elseif ($char === $quote) {
+                    $quote = null;
+                }
+                continue;
+            }
+            if ($char === "'" || $char === '"') {
+                $quote = $char;
+            } elseif (str_contains('([{', $char)) {
+                $depth++;
+            } elseif (str_contains(')]}', $char)) {
+                $depth--;
+            } elseif ($depth === 0 && in_array($char, $separators, true) && !($char === ':' && ($text[$i + 1] ?? '') === ':') && !($char === ':' && ($text[$i - 1] ?? '') === ':')) {
+                // "??" and "?->" are not ternary separators
+                if ($char === '?' && ($text[$i + 1] ?? '') === '?') {
+                    $current .= '??';
+                    $i++;
+                    continue;
+                }
+                if ($char === '?' && ($text[$i + 1] ?? '') === '-') {
+                    $current .= $char;
+                    continue;
+                }
+                $pieces[] = $current;
+                $current = '';
+                continue;
+            }
+            $current .= $char;
+        }
+        $pieces[] = $current;
+        return $quote === null && $depth === 0 ? $pieces : null;
+    }
+
+    public function testEveryOutputInTheThemeIsEscapedOrOnTheReviewedList(): void
+    {
+        $bad = [];
+        $echoes = 0;
+        foreach ($this->themeFiles() as $file) {
+            $source = (string) file_get_contents(self::theme() . '/' . $file);
+            $echoes += preg_match_all('/<\?=/', $source);
+            array_push($bad, ...$this->unsafeEchoes($file, $source));
+        }
+
+        self::assertGreaterThan(150, $echoes, 'the scan must really read the outputs');
+        self::assertSame([], $bad, "These outputs are not escaped with e() and are not on the reviewed list.\n"
+            . 'Escape them, or review them and add a pattern to SAFE_ECHO with the reason.');
+    }
+
+    public function testTheOutputGuardianCatchesAnUnescapedValue(): void
+    {
+        $bad = $this->unsafeEchoes('x.php', '<p><?= $row[\'notes\'] ?></p><p><?= e($row[\'notes\']) ?></p><p><?= $_GET[\'q\'] ?></p><p><?= $icon ?></p>');
+
+        self::assertSame(["x.php: \$row['notes']", "x.php: \$_GET['q']", 'x.php: $icon'], $bad);
+    }
+
+    public function testTheTernaryRuleAcceptsFixedValuesAndRefusesAnythingElse(): void
+    {
+        $bad = $this->unsafeEchoes('x.php', implode('', [
+            "<?= \$a === 1 ? ' selected' : '' ?>",
+            "<?= \$a ? e(\$b) : '' ?>",
+            "<?= \$a ? ', ' . e(\$b) : '' ?>",
+            "<?= \$a ? 'x' : \$b ?>",
+            "<?= \$a ? \$b : 'x' ?>",
+            "<?= \$a ? 'x' : (\$b ? 'y' : 'z') ?>",
+            "<?= \$a ? 'x' . \$b : '' ?>",
+            "<?= \$a ?? \$b ?>",
+        ]));
+
+        self::assertSame([
+            "x.php: \$a ? 'x' : \$b",
+            "x.php: \$a ? \$b : 'x'",
+            "x.php: \$a ? 'x' : (\$b ? 'y' : 'z')",
+            "x.php: \$a ? 'x' . \$b : ''",
+            'x.php: $a ?? $b',
+        ], $bad);
     }
 
     // === Functions that run commands or code ===================================
@@ -79,6 +260,7 @@ final class ArchitectureGuardTest extends TestCase
     private function codeFiles(): array
     {
         $files = [self::root() . '/bootstrap.php', self::root() . '/lavolta-core.php', self::root() . '/uninstall.php', self::root() . '/bin/send-queued-mail.php'];
+        $files[] = self::root() . '/dropins/db-error.php';
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root() . '/src', \FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file->getExtension() === 'php') {
                 $files[] = $file->getPathname();
@@ -150,11 +332,21 @@ PHP);
         }));
     }
 
-    public function testTheTextsOfTheSiteLoadNothingFromOtherSites(): void
+    public function testTheTextsOfTheSiteAndTheThemeLoadNothingFromOtherSites(): void
     {
         foreach (glob(self::root() . '/content/*.php') ?: [] as $file) {
             self::assertSame([], $this->externalAddresses((string) file_get_contents($file)), basename($file));
         }
+        $scanned = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::theme(), \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (in_array($file->getExtension(), ['php', 'css', 'svg', 'json'], true)) {
+                $scanned++;
+                // theme.json names its schema, read only by editors.
+                $source = str_replace('https://schemas.wp.org/wp/6.6/theme.json', '', (string) file_get_contents($file->getPathname()));
+                self::assertSame([], $this->externalAddresses($source), $file->getFilename());
+            }
+        }
+        self::assertGreaterThan(30, $scanned);
     }
 
     public function testTheAddressGuardianCatchesExternalResourcesAndAcceptsNamespaces(): void
@@ -170,7 +362,7 @@ PHP);
 
     public function testEveryPrivateFolderHasADenialFileForApache22And24(): void
     {
-        foreach (['bin', 'content', 'migrations', 'src', 'templates', 'tests'] as $folder) {
+        foreach (['bin', 'content', 'dropins', 'migrations', 'src', 'templates', 'tests'] as $folder) {
             $file = self::root() . "/$folder/.htaccess";
             self::assertFileExists($file, "$folder/ needs a denial .htaccess");
             $content = (string) file_get_contents($file);

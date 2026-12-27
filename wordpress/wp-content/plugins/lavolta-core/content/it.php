@@ -22,12 +22,24 @@ return [
     'nav.breadcrumb' => 'Percorso',
     'footer.contacts' => 'Contatti',
     'error.home' => 'Torna alla pagina iniziale',
+    'error.not_found_title' => 'Pagina non trovata',
+    'error.not_found' => 'La pagina richiesta non esiste o è stata spostata.',
+    'error.method_title' => 'Metodo non consentito',
+    'error.method' => 'Questa operazione non è consentita su questa pagina.',
 
     // Home
     'home.description' => 'Agriturismo La Volta: appartamenti per il tuo soggiorno. Richiedi la disponibilità online.',
     'home.lead' => 'Appartamenti per il vostro soggiorno in agriturismo.',
     'home.see_apartments' => 'Vedi gli appartamenti',
     'home.more' => 'Scopri di più',
+    'home.subtitle' => 'Scegli le date e gli ospiti: ti mostriamo subito gli appartamenti disponibili e il prezzo.',
+    'home.search' => 'Cerca',
+    'home.point.online.h' => 'Disponibilità online',
+    'home.point.online.p' => 'Vedi quali appartamenti sono liberi nelle tue date, senza telefonare.',
+    'home.point.account.h' => 'Nessun account',
+    'home.point.account.p' => 'Basta compilare la richiesta: non serve registrarsi.',
+    'home.point.reply.h' => 'Risposta dal gestore',
+    'home.point.reply.p' => 'Ogni richiesta è valutata di persona. Nessun pagamento online.',
 
     // Pagine informative
     'page.pending' => 'I testi di questa pagina saranno inseriti a cura del titolare.',
@@ -132,6 +144,7 @@ return [
     'request.title' => 'Richiedi disponibilità',
     'request.description' => 'Chiedi la disponibilità di un appartamento: scegli le date e gli ospiti.',
     'request.intro' => 'Indica le date e gli ospiti: ti mostreremo gli appartamenti disponibili e il prezzo. L’invio della richiesta non è una prenotazione.',
+    'request.phase5' => '[FASE 5]', // placeholder of the request page: removed in phase WP 5
     'flow.step.label' => 'Passaggi della richiesta',
     'flow.step.1' => 'Date e ospiti',
     'flow.step.2' => 'Appartamento',

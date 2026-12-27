@@ -22,12 +22,24 @@ return [
     'nav.breadcrumb' => 'Breadcrumb',
     'footer.contacts' => 'Contact',
     'error.home' => 'Back to the home page',
+    'error.not_found_title' => 'Page not found',
+    'error.not_found' => 'The page you asked for does not exist or has been moved.',
+    'error.method_title' => 'Method not allowed',
+    'error.method' => 'This operation is not allowed on this page.',
 
     // Home
     'home.description' => 'Agriturismo La Volta: apartments for your stay. Request availability online.',
     'home.lead' => 'Apartments for your stay at our agriturismo.',
     'home.see_apartments' => 'See the apartments',
     'home.more' => 'Find out more',
+    'home.subtitle' => 'Choose your dates and guests: we will show you the available apartments and the price.',
+    'home.search' => 'Search',
+    'home.point.online.h' => 'Availability online',
+    'home.point.online.p' => 'See which apartments are free on your dates, without calling.',
+    'home.point.account.h' => 'No account',
+    'home.point.account.p' => 'Just fill in the request: no sign-up needed.',
+    'home.point.reply.h' => 'Reply from the manager',
+    'home.point.reply.p' => 'Every request is reviewed in person. No online payment.',
 
     // Information pages
     'page.pending' => 'The text of this page will be added by the owner.',
@@ -132,6 +144,7 @@ return [
     'request.title' => 'Request availability',
     'request.description' => 'Ask for the availability of an apartment: choose your dates and guests.',
     'request.intro' => 'Enter your dates and guests: we will show you the available apartments and the price. Sending the request is not a booking.',
+    'request.phase5' => '[FASE 5]', // placeholder of the request page: removed in phase WP 5
     'flow.step.label' => 'Request steps',
     'flow.step.1' => 'Dates and guests',
     'flow.step.2' => 'Apartment',

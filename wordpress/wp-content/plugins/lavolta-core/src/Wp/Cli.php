@@ -66,8 +66,9 @@ final class Cli
     }
 
     /**
-     * Controlla la coerenza dei dati (sovrapposizioni, richieste senza prenotazione, email bloccate, file delle foto).
-     * Non modifica nulla; termina con codice 1 se trova problemi.
+     * Controlla la coerenza dei dati (sovrapposizioni, richieste senza prenotazione, email bloccate, file delle foto)
+     * e il sito pubblico (indirizzi, pagine, tema, drop-in del database, visibilità ai motori di ricerca).
+     * Non modifica nulla; termina con codice 1 se trova problemi (la sola visibilità è un avviso).
      *
      * ## EXAMPLES
      *
@@ -86,7 +87,14 @@ final class Cli
             WP_CLI::error($e->getMessage());
         }
 
-        if ($problems === []) {
+        $broken = false;
+        foreach (SiteChecks::all() as $check) {
+            if (!$check['ok']) {
+                WP_CLI::warning($check['message']);
+                $broken = $broken || $check['critical'];
+            }
+        }
+        if ($problems === [] && !$broken) {
             WP_CLI::success(__('Nessuna incoerenza trovata.', 'lavolta'));
             return;
         }

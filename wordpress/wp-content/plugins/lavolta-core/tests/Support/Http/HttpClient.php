@@ -24,6 +24,12 @@ final class HttpClient
         return $this->send('GET', $path, null, $headers);
     }
 
+    /** @param array<string, string> $headers */
+    public function head(string $path, array $headers = []): HttpResponse
+    {
+        return $this->send('HEAD', $path, null, $headers);
+    }
+
     /**
      * @param array<string, mixed> $fields
      * @param array<string, string> $headers
@@ -77,6 +83,7 @@ final class HttpClient
         $curl = curl_init($url);
         curl_setopt_array($curl, [
             CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_NOBODY => $method === 'HEAD',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_HTTPHEADER => $lines,

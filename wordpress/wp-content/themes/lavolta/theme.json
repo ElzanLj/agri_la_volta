@@ -1,0 +1,41 @@
+{
+    "$schema": "https://schemas.wp.org/wp/6.6/theme.json",
+    "version": 3,
+    "settings": {
+        "color": {
+            "defaultPalette": false,
+            "defaultGradients": false,
+            "defaultDuotone": false,
+            "custom": false,
+            "customGradient": false,
+            "customDuotone": false,
+            "palette": [
+                { "slug": "bg", "name": "Sfondo", "color": "#faf8f3" },
+                { "slug": "text", "name": "Testo", "color": "#2b2a26" },
+                { "slug": "muted", "name": "Testo secondario", "color": "#5f5b50" },
+                { "slug": "primary", "name": "Verde", "color": "#4f6b3a" },
+                { "slug": "primary-dark", "name": "Verde scuro", "color": "#3a5129" },
+                { "slug": "heading", "name": "Titoli", "color": "#2f3b24" },
+                { "slug": "border", "name": "Bordo", "color": "#d8d2c4" },
+                { "slug": "surface", "name": "Superficie", "color": "#ffffff" }
+            ]
+        },
+        "typography": {
+            "defaultFontSizes": false,
+            "customFontSize": false
+        },
+        "spacing": {
+            "defaultSpacingSizes": false
+        },
+        "shadow": {
+            "defaultPresets": false
+        },
+        "dimensions": {
+            "defaultAspectRatios": false
+        },
+        "layout": {
+            "contentSize": "50rem",
+            "wideSize": "70rem"
+        }
+    }
+}

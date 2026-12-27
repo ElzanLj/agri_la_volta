@@ -26,7 +26,7 @@ wp-content/plugins/lavolta-core/        namespace LaVolta\   prefisso lavolta_
   src/Wp/          l'unico codice che chiama WordPress: Plugin, Roles, Admin\, Front\, Cli\, Cron, Privacy, SiteHealth
   tests/Unit, Integration, Concurrency, Http
 wp-content/themes/lavolta/               tema classico + theme.json
-  header.php, footer.php, front-page.php, page.php, 404.php, template-parts/, patterns/, assets/site.css
+  header.php, footer.php, front-page.php, page.php, 404.php, template-parts/, assets/site.css (patterns/ dalla fase 6)
 ```
 
 - **Riuso quasi invariato:** Domain, Repository, Service, Database, Support, RateLimiter, PasswordPolicy, FormToken, MessageBuilder, Media, testi; test Unit, Integration e Concurrency (cambiano il namespace e il prefisso delle tabelle).
@@ -95,10 +95,10 @@ Costo: due connessioni al database nelle richieste del plugin; `pdo_mysql` da ve
 
 ## 6. Modulo, email, foto, sicurezza
 
-- **Modulo:** restano FormToken HMAC (`LAVOLTA_SECRET` in `wp-config`), honeypot, tempo minimo, controllo dell'origine, limite 6/ora, deduplica `submission_key`, ricevuta di 15 minuti. I nonce WP non vanno bene per i visitatori anonimi. **Obbligatori** `nocache_headers()`, `DONOTCACHEPAGE` e `no-store` su tutte le pagine del flusso e su `/appartamenti`.
+- **Modulo:** restano FormToken HMAC (`LAVOLTA_SECRET` in `wp-config`), honeypot, tempo minimo, controllo dell'origine, limite 6/ora, deduplica `submission_key`, ricevuta di 15 minuti. I nonce WP non vanno bene per i visitatori anonimi. **Obbligatori** `nocache_headers()`, `DONOTCACHEPAGE` e `no-store` su tutte le pagine del flusso (non su `/appartamenti`: come nel vecchio sito, deciso in fase 4).
 - **Email:** `SmtpTransport` sopra il PHPMailer **incluso in WordPress** (la dipendenza Composer sparisce); credenziali in `wp-config`; coda invariata; **cron di sistema** ogni 5 minuti; `DISABLE_WP_CRON`. Scartato `wp_mail`: risponde solo vero/falso e i filtri di terzi possono modificare i messaggi.
 - **Foto:** controlli attuali in `wp_handle_upload_prefilter`; **originale ricodificato senza EXIF/GPS** prima delle miniature; dimensioni 480/800/1200/1600, WebP. Perdita: il master non sta più fuori dalla radice web, ma è già ripulito.
-- **Intestazioni:** CSP pubblica con nonce sugli script (`style-src 'unsafe-inline'` per `theme.json`); nell'admin solo `frame-ancestors`, `no-store`, `noindex`.
+- **Intestazioni:** CSP pubblica senza nonce, perché il pubblico non ha script (`style-src 'unsafe-inline'` per `theme.json`; deciso in fase 4); nell'admin solo `frame-ancestors`, `no-store`, `noindex`.
 
 ## 7. Test e sviluppo
 

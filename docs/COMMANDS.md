@@ -421,6 +421,26 @@ docker compose --profile test stop wordpress-test                # ferma il serv
 
 Comandi da riga di comando e password: `wp user update` e `wp user reset-password` **non applicano** le regole sulla password del plugin (12 caratteri, password comuni). Usarli solo in emergenza, con una password forte.
 
+### Sito pubblico: tema, pagine e pagina di cortesia (fase WP 4)
+
+```bash
+docker compose up -d wordpress    # ricrea il contenitore se sono cambiati i montaggi (tema, db-error.php)
+docker compose --profile tools run --rm -T wpcli wp theme activate lavolta
+docker compose --profile tools run --rm -T wpcli wp lavolta pages install   # crea o ripara le 14 pagine e la pagina iniziale
+docker compose --profile tools run --rm -T wpcli wp lavolta pages check     # controlla senza modificare (codice 1 se trova problemi)
+docker compose --profile tools run --rm -T wpcli wp rewrite flush           # solo se Salute del sito dice che gli indirizzi non sono registrati
+docker compose --profile tools run --rm -T wpcli wp lavolta doctor          # dati e sito pubblico (indirizzi, pagine, tema, db-error.php, visibilità)
+```
+
+Passi di installazione su un hosting, dopo aver copiato plugin e tema:
+
+1. attivare il plugin, poi il tema (*Aspetto → Temi*) e lanciare `wp lavolta pages install` (senza SSH/WP-CLI oggi non c'è un equivalente dal pannello);
+2. copiare `wp-content/plugins/lavolta-core/dropins/db-error.php` in `wp-content/db-error.php`, e ricopiarlo quando cambia dopo un aggiornamento (Salute del sito e `doctor` lo segnalano);
+3. in *Impostazioni → Lettura* lasciare spenta la visibilità ai motori di ricerca solo durante le prove: prima del lancio va accesa;
+4. `LAVOLTA_HSTS_MAX_AGE` in `wp-config.php` solo quando HTTPS funziona su tutto il dominio.
+
+In sviluppo `db-error.php` è montato da `docker-compose.yml` (in sola lettura): dopo averlo modificato ricreare i contenitori (`docker compose up -d --force-recreate wordpress`).
+
 ### Passo di installazione: nome pubblico dell'amministratore (fase WP 2)
 
 WordPress crea l'account con nome pubblico e indirizzo autore uguali al nome utente. Dopo aver creato l'amministratore, cambiarli:

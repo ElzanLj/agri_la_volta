@@ -4,6 +4,8 @@
 
 ## Snapshot
 
+> **Aggiornamento 2026-12-27 — fase WP 4 «Tema e URL» (stato corrente).** Il progetto è in corso di migrazione a WordPress; il vecchio sito in `app/` resta come riferimento fino alla fase WP 7. Fasi WP 0–3 committate (`f91d63e`, `6c83a87`, `a519eb6`, `cb45274`). **La fase WP 4 è nel working tree del ramo `fase-wp-04-tema`, NON committata:** blocco A (indirizzi, pagine, superficie di WordPress, intestazioni), blocco B (tema `lavolta` con la grafica del mockup, ricerca in home, 404, 503), blocco C (Open Graph, JSON-LD, robots, sitemap, drop-in `db-error.php`, controlli in Salute del sito e `doctor`, documenti). Progetto in `docs/WORDPRESS_FASE4_PROGETTO.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 4», test e risultati in `docs/WORDPRESS_FASE4_TEST.md`. **Rami in attesa di merge in `main`** (in catena): `fase-23-booking-pricing-rules`, `fase-wp-00-decisioni`, `fase-wp-01-fondamenta`, `fase-wp-02-gestione`, `fase-wp-03-listino`, poi `fase-wp-04-tema` dopo il commit. **Prossima fase: WP 5 — modulo pubblico.** Le note più sotto su «Obiettivo corrente», «Working tree» e «Test più recenti» riguardano il vecchio sito (prompt 23).
+
 > **Aggiornamento 2026-12-26 — migrazione a WordPress.** Il prompt 23 è committato (`6b4e00a`, ramo `fase-23-booking-pricing-rules`). L'utente ha chiesto di trasferire il progetto su WordPress: fase 0 (decisioni) completata e committata (`f91d63e`, ramo `fase-wp-00-decisioni`): `docs/WORDPRESS_MAPPA.md`, `docs/WORDPRESS_ARCHITETTURA.md` (piano a fasi), `docs/WORDPRESS_MODIFICHE_SPEC.md`, risposte alle 14 domande in `docs/DECISIONS.md`, `docs/SPEC.md` e `AGENTS.md` aggiornati con approvazione dell'utente. **Fase corrente: WP 1 — fondamenta del plugin `lavolta-core`** sul ramo `fase-wp-01-fondamenta` (da `fase-wp-00-decisioni`). La roadmap dei prompt 24–32 è sospesa: va riletta alla luce dell'architettura WordPress. Il codice in `app/` resta invariato e funzionante come riferimento fino alla fase WP 7. Le note sotto descrivono lo stato al prompt 23.
 >
 > **Fase WP 1 (2026-12-26), nel working tree non committato:** plugin in `wordpress/wp-content/plugins/lavolta-core/` (dominio e servizi portati con namespace `LaVolta\`, prefisso tabelle con segnaposto `{{nome}}`, connessione PDO propria, schema consolidato, fuso esplicito, `wp lavolta migrate|status|doctor`, test «niente WP nel dominio»). Test del plugin: 1246, 2 fallimenti ambientali (MediaServiceTest, permessi come root), in ordine normale e casuale; 487 test esclusi in `docs/WORDPRESS_FASE1_TEST.md`. Attivazione in WordPress provata: `pdo_mysql` aggiunto alle immagini di sviluppo (`docker/wordpress`, `docker/wpcli`), plugin attivo nel WordPress locale. Docker: servizi `wordpress` (http://localhost:8081, database `agriturismo_wp`) e `wpcli` (profilo `tools`). Baseline della radice: 1830/1832 (stessi 2 fallimenti). Scelte in `docs/DECISIONS.md` «Decisioni fase WP 1».
@@ -77,16 +79,20 @@ Vedi `docs/DECISIONS.md`: P1–P7 approvate; decisioni Fase 1, 1b, 2A, 2B, 3, 4,
 
 ## Prossimo passo esatto
 
-**Migrazione a WordPress (2026-12-27):** prova a mano delle pagine della fase WP 3, poi commit e unione dei rami se l'utente lo chiede, poi la fase WP 4 (tema e URL). I punti sotto riguardano la roadmap sospesa del vecchio sito.
+**Migrazione a WordPress (2026-12-27):**
 
-1. L'utente esegue il «Prova tu» del prompt 23 (riepilogo della sessione), decide se fare il commit sul ramo `fase-23-booking-pricing-rules` e se unirlo a `main`, e se e quando fare `git push` (nessun commit, push o deploy senza una sua frase esplicita).
-2. Poi `prompts/24_ADMIN_OPERATIONS_COMMUNICATION.md` (operatività quotidiana e comunicazione con l'ospite), in un nuovo ramo di fase (da `main`, o dal ramo 23 se non è ancora unito). **Prima di modificare**: le domande [titolare] vanno all'utente. **Da ricordare:** la prossima migrazione libera è la `0015`; nessuna migrazione scrive contenuti (K5); le schermate nuove usano `admin.css`; la pagina «Arrivi» e la ricerca devono mostrare le prenotazioni «modificate» e le richieste «scadute» (`docs/TODO.md`).
-3. Promemoria per il prompt 26 (eccezione ad `AGENTS.md` per l'SMTP; controlli di sistema per le foto): `docs/TODO.md`.
-4. Le attività del titolare (contenuti, foto, autorizzazioni, hosting) restano indicate in `docs/TODO.md` e `docs/RELEASE_GUIDE.md`.
+1. L'utente prova nel browser il sito pubblico della fase WP 4 (http://localhost:8081, anche da telefono e solo tastiera) e le pagine della fase WP 3, poi decide commit e unione dei rami (nessun commit, push o deploy senza una sua frase esplicita).
+2. Poi la **fase WP 5 — modulo pubblico** (6 passi della richiesta, anti-spam, idempotenza, nocache, date alternative): si cambia il gestore della rotta `request`, si toglie il segnaposto `[FASE 5]` e si usano le date della ricerca in home come valori iniziali. Verificare anche con una cache di pagina attiva.
+3. Da rivedere col titolare: traduzione inglese dei nuovi testi della home (`docs/MISSING_DATA.md`).
+
+La roadmap dei prompt 24–32 del vecchio sito resta sospesa.
 
 ## Note per il prossimo agente
 
-### Plugin WordPress (fasi WP 1–3)
+### Plugin WordPress (fasi WP 1–4)
+
+- **Sito pubblico (fase 4):** il plugin (`src/Wp/Front`) decide rotta, lingua, stato, intestazioni e SEO; il tema `wp-content/themes/lavolta` presenta soltanto (`ThemeBoundaryTest`). Passano solo gli indirizzi di `Routes::PATHS`, robots e sitemap: tutto il resto è 404. Un indirizzo nuovo va in `Routes::PATHS` e, se è una pagina WordPress, in `Pages`; se è virtuale, cambiare `Rewrites::VERSION`. I testi vengono da `PageContent` e `content/*.php`, non da `post_content` (fino alla fase 6).
+- **Database spento:** `dropins/db-error.php` va copiato in `wp-content/`; in sviluppo lo monta `docker-compose.yml`.
 
 - Il codice su cui si lavora è `wordpress/wp-content/plugins/lavolta-core/`; `app/` e `templates/` restano il riferimento del vecchio sito fino alla fase WP 7.
 - **Pagine admin:** estendono `RecordPage`; i POST vanno alla pagina stessa (`load-{hook}`), con `lavolta_form` e `verifyPost(azione, id)` (nonce solo dal corpo, più origine); redirect 303; i GET non scrivono. Una pagina nuova va in `Menu.php`, `AdminAccessTest::REVIEWED_PAGES` e `HttpTestCase::PLUGIN_PAGES`.

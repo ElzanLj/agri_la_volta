@@ -25,10 +25,9 @@ final class HardeningTest extends HttpTestCase
 
         foreach (['/wp-json/wp/v2/users', '/wp-json/wp/v2/users/1', '/wp-json/wp/v2/Users', '/?rest_route=/wp/v2/users', '/?rest_route=/wp/v2/users/1', '/wp-json/wp/v2/users/me'] as $path) {
             $response = $client->get($path);
-            self::assertSame(404, $response->status, $path);
+            self::assertSame(401, $response->status, $path); // the whole API is closed to visitors
             self::assertStringNotContainsString($this->accounts['ADMIN_USER'], $response->body, $path);
         }
-        self::assertSame(200, $client->get('/wp-json/')->status, 'the rest of the API is there');
     }
 
     public function testAnEditorCannotListUsersButTheAdminCan(): void
@@ -51,23 +50,19 @@ final class HardeningTest extends HttpTestCase
         self::assertStringNotContainsString('sitemap-users', $client->get('/wp-sitemap.xml')->body);
     }
 
-    public function testTheFeedsDoNotPrintTheNameUsedToSignIn(): void
+    public function testTheFeedsAreNotFound(): void
     {
         $login = $this->accounts['ADMIN_USER'];
-        // Even when the public name of the account is still the user name, as WordPress creates it.
-        $this->wp('user', 'update', $login, "--display_name=$login", '--skip-email');
         $post = trim($this->wp('post', 'create', '--post_title=Notizia di prova', '--post_status=publish', '--post_author=' . $this->userId($login), '--porcelain'));
         try {
-            foreach (['/feed', '/feed/atom', '/feed/rdf'] as $path) {
+            foreach (['/feed', '/feed/atom', '/feed/rdf', '/?feed=rss2', '/comments/feed'] as $path) {
                 $response = $this->client()->get($path);
-                self::assertSame(200, $response->status, $path);
-                self::assertStringContainsString('Notizia di prova', $response->body, $path);
-                self::assertStringContainsString('La Volta test', $response->body, $path);
+                self::assertSame(404, $response->status, $path);
+                self::assertStringNotContainsString('Notizia di prova', $response->body, $path);
                 self::assertStringNotContainsString($login, $response->body, $path);
             }
         } finally {
             $this->wp('post', 'delete', $post, '--force');
-            $this->wp('user', 'update', $login, '--display_name=Titolare di prova', '--skip-email');
         }
     }
 
@@ -76,6 +71,7 @@ final class HardeningTest extends HttpTestCase
         $client = $this->loggedInClient();
 
         self::assertStringNotContainsString('new_application_password_name', $client->get('/wp-admin/profile.php')->body);
-        self::assertStringContainsString('"authentication":[]', $this->client()->get('/wp-json/')->body);
+        $index = $client->get('/wp-json/', ['X-WP-Nonce' => $this->restNonce($client)]);
+        self::assertStringContainsString('"authentication":[]', $index->body);
     }
 }

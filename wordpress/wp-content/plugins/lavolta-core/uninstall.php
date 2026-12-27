@@ -11,6 +11,7 @@ require __DIR__ . '/bootstrap.php';
 // The capability and the options that only serve the running plugin go away in any case.
 LaVolta\Wp\Capability::uninstall();
 delete_option('lavolta_login_limit_failure');
+delete_option('lavolta_rewrite_version');
 global $wpdb;
 // The data of the sessions: one user meta per session, so they are found by the beginning of the name.
 $wpdb->query($wpdb->prepare(

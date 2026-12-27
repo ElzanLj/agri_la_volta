@@ -395,7 +395,7 @@ Motivo: strato HTTP del vecchio sito (router, richiesta, sessione, CSRF, control
 
 ### `tests/Http/PublicAdditionsTest.php` (5 di 5)
 
-Motivo: strato HTTP del vecchio sito (router, richiesta, sessione, CSRF, controller, template): non portato; va riscritto con test a scatola nera contro WordPress (fase 4).
+Motivo: strato HTTP del vecchio sito (router, richiesta, sessione, CSRF, controller, template): non portato; va riscritto con test a scatola nera contro WordPress (fase 4; in fase WP 4 si è visto che i metodi ai righi 290 e 318 riguardano in parte il modulo pubblico, fase 5: vedi `docs/WORDPRESS_FASE4_TEST.md`).
 
 - `testTheAdminEditsAmenitiesAndThePublicPageListsThemInEachLanguage`
 - `testNoAmenitiesSectionWithoutAmenities`

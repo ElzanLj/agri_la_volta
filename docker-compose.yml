@@ -48,6 +48,8 @@ services:
     volumes:
       - wp_core:/var/www/html
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+      - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
+      - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
     depends_on:
       db:
         condition: service_healthy
@@ -66,6 +68,8 @@ services:
     volumes:
       - wp_core:/var/www/html
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+      - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
+      - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
     depends_on:
       db:
         condition: service_healthy
@@ -106,6 +110,8 @@ services:
     volumes: &wp_test_volumes
       - wp_core:/var/www/html
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+      - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
+      - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
       - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
     depends_on:
       db:
@@ -120,9 +126,12 @@ services:
     volumes:
       - wp_core:/var/www/html
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
+      - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
+      - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
       - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
       - ./vendor:/repo/vendor:ro
       - ./wordpress/wp-content/plugins/lavolta-core:/repo/wordpress/wp-content/plugins/lavolta-core
+      - ./wordpress/wp-content/themes/lavolta:/repo/wordpress/wp-content/themes/lavolta
     depends_on:
       db:
         condition: service_healthy

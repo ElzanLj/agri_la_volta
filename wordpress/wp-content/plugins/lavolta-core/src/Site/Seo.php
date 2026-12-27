@@ -50,6 +50,19 @@ final class Seo
         return $xml . "</urlset>\n";
     }
 
+    /** The <title> of a document: "X – Agriturismo La Volta", or the name alone. */
+    public static function pageTitle(string $title, string $siteName): string
+    {
+        return $title === '' || $title === $siteName ? $siteName : $title . ' – ' . $siteName;
+    }
+
+    /** The start of a text, on one line, at most 155 characters: a description for search engines. */
+    public static function excerpt(string $text): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        return mb_strlen($text) > 155 ? rtrim(mb_substr($text, 0, 154)) . '…' : $text;
+    }
+
     private static function esc(string $value): string
     {
         return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');

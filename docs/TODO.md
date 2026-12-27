@@ -15,9 +15,13 @@ La roadmap 24–32 è sospesa: l'ordine è quello delle fasi di `docs/WORDPRESS_
 - [x] WP 0 — decisioni (`f91d63e`)
 - [x] WP 1 — fondamenta del plugin (`6c83a87`, ramo `fase-wp-01-fondamenta`)
 - [x] WP 2 — «Gestione» e accesso (`a519eb6`)
-- [x] WP 3 — Listino e configurazione: tariffe, regole, copia periodi, simulatore, appartamenti, servizi, impostazioni (ramo `fase-wp-03-listino`, **nel working tree, non committato**; `docs/WORDPRESS_FASE3_TEST.md`)
-- [ ] WP 4 — tema e URL (**prossima fase**)
-- [ ] WP 5 in poi — modulo pubblico, foto e pagine, vedi il piano a fasi
+- [x] WP 3 — Listino e configurazione: tariffe, regole, copia periodi, simulatore, appartamenti, servizi, impostazioni (`cb45274`; `docs/WORDPRESS_FASE3_TEST.md`)
+- [x] WP 4 — tema e URL: indirizzi IT/EN, tema con la grafica del mockup, SEO, 404, 503 (ramo `fase-wp-04-tema`, **nel working tree, non committato**; `docs/WORDPRESS_FASE4_TEST.md`)
+- [ ] WP 4: prova a mano del sito pubblico (tastiera, telefono, screen reader) e revisione inglese dei nuovi testi della home
+- [ ] WP 5 — modulo pubblico (**prossima fase**): 6 passi, anti-spam, date alternative; via il segnaposto `[FASE 5]`
+- [ ] WP 6 in poi — foto e pagine modificabili, rifinitura e consegna, vedi il piano a fasi
+- [ ] WP 7: installazione su hosting (copia di `db-error.php`, `WP_DEBUG` e errori a video spenti, altrimenti il 503 di cortesia esce come 200, visibilità ai motori di ricerca, cache di pagina da escludere per la richiesta, HSTS)
+- [ ] Pagine del pannello con la sola connessione del plugin giù: oggi è l'errore generico di WordPress, non il messaggio «Il database non risponde» del vecchio sito
 - [ ] Prova a mano nel browser delle pagine della fase 3 (Listino, Simulatore, Appartamenti, Servizi, Impostazioni), anche da telefono
 - [ ] WP 6: galleria degli appartamenti e numero di foto nell'elenco; rivedere «Spazio massimo per le foto» nelle Impostazioni
 

@@ -9,11 +9,20 @@ use LaVolta\App;
 use LaVolta\Database\Connection;
 use LaVolta\Database\Migrator;
 use LaVolta\Support\Paths;
+use LaVolta\Support\Url;
 use LaVolta\Wp\Admin\Menu;
 use LaVolta\Wp\Auth\Hardening;
 use LaVolta\Wp\Auth\LoginGuard;
 use LaVolta\Wp\Auth\PasswordRules;
 use LaVolta\Wp\Auth\SessionGuard;
+use LaVolta\Wp\Front\Head;
+use LaVolta\Wp\Front\Headers;
+use LaVolta\Wp\Front\Pages;
+use LaVolta\Wp\Front\Redirects;
+use LaVolta\Wp\Front\Resolver;
+use LaVolta\Wp\Front\Rewrites;
+use LaVolta\Wp\Front\SeoEndpoints;
+use LaVolta\Wp\Front\Surface;
 use LaVolta\Wp\Mail\Delivery;
 use RuntimeException;
 use Throwable;
@@ -41,10 +50,22 @@ final class Plugin
         PasswordRules::register();
         Delivery::register();
         Menu::register($pluginFile);
+        require_once __DIR__ . '/Front/helpers.php';
+        Surface::register();
+        Headers::register();
+        Head::register();
+        SeoEndpoints::register();
+        SiteChecks::register();
+        Rewrites::register();
+        Pages::register();
+        Redirects::register();
+        Resolver::register();
+        add_action('init', [self::class, 'app'], 1); // the addresses of the plugin follow home_url()
         add_action('admin_init', [self::class, 'upgrade']);
         if (defined('WP_CLI') && WP_CLI) {
             WP_CLI::add_command('lavolta', Cli::class);
             WP_CLI::add_command('lavolta mail:send', MailSendCommand::class);
+            WP_CLI::add_command('lavolta pages', PagesCommand::class);
         }
     }
 
@@ -58,6 +79,8 @@ final class Plugin
                 return Connection::fromWpConfig($refused ? ['127.0.0.1', 1, null] : $wpdb->parse_db_host(DB_HOST), $wpdb->prefix);
             });
             self::$app->useRequestLink(Delivery::requestUrl(...));
+            // WordPress knows where the site is; APP_URL is not set there.
+            Url::useBasePath((string) wp_parse_url(home_url(), PHP_URL_PATH));
         }
         return self::$app;
     }
@@ -92,6 +115,7 @@ final class Plugin
     {
         try {
             self::install();
+            Rewrites::forget();
         } catch (Throwable $e) {
             self::app()->logger->error('Activation failed', ['exception' => $e]);
             wp_die(esc_html__('Attivazione non riuscita: il database del plugin non è stato preparato. I dettagli sono nel registro in wp-content/lavolta-storage/logs.', 'lavolta'), '', ['back_link' => true]);

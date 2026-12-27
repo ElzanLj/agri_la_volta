@@ -511,6 +511,41 @@ Progetto in `docs/WORDPRESS_FASE3_PROGETTO.md`; le prime sei righe sono le decis
 | 2026-12-27 | **Blocco C, un campo che manca del tutto dalla richiesta delle Impostazioni mantiene il valore salvato.** `SiteSettingsService::save` (invariato) sostituisce tutti i campi e svuoterebbe quelli assenti, come faceva il vecchio controller; un browser invia sempre tutti i campi, quindi l'uso normale non cambia. Un campo inviato vuoto si svuota; la casella dell'avviso assente vale «spento» | lasciare che si svuoti (comportamento del vecchio sito); rifiutare la richiesta con un testo nuovo | il progetto chiede che un campo assente non sia azzerato in silenzio | `SettingsPage` |
 | 2026-12-27 | **Blocco C, scostamenti (tecnici):** cambia solo il testo sulla cache non scritta, che indica `wp-content/lavolta-storage/cache` (decisione di fase 1); il prefisso per WhatsApp si legge ancora da `WHATSAPP_DEFAULT_COUNTRY_CODE` (predefinito 39); l'avviso del preavviso nel simulatore usa la classe `lv-notice`; il simulatore rifiuta ogni POST con 403; la tabella `site_settings` è nel controllo `CHECKSUM TABLE` dei test | - | progetto, provato dai test | `SettingsPage`, `SimulatorPage`, `templates/admin/{settings,simulator}` |
 
+## Decisioni fase WP 4 — Tema e URL (2026-12-27)
+
+Progetto in `docs/WORDPRESS_FASE4_PROGETTO.md`, test in `docs/WORDPRESS_FASE4_TEST.md`. Ramo `fase-wp-04-tema`. Le prime righe sono le decisioni del §9 del progetto; poi le risposte dell'utente alle domande del §10; infine gli scostamenti tecnici emersi scrivendo il codice.
+
+| Data | Decisione | Alternative | Motivo | Impatto/file |
+|---|---|---|---|---|
+| 2026-12-27 | 14 pagine WordPress con meta `_lavolta_page_key` + `_lavolta_locale`; traduzione = stessa chiave | meta con l'id della traduzione | gli id cambiano se una pagina si ricrea | `src/Wp/Front/Pages.php` |
+| 2026-12-27 | Testi da `PageContent` (seed 0013) e `content/*.php`; `post_content` ignorato fino alla fase 6 | `post_content` subito; solo `content/*.php` | parità col vecchio sito; in fase 6 cambia una sola fonte | `ViewData`, tema |
+| 2026-12-27 | Scheda appartamento e passi della richiesta con regole di riscrittura da `Routes::PATHS` | pagina WordPress «richiedi» | una sola tabella degli URL | `Rewrites.php` |
+| 2026-12-27 | Elenco di ciò che passa (rotte del plugin, 14 pagine, robots, sitemap): tutto il resto è 404 | spegnere funzione per funzione | copre anche le funzioni future | `Resolver.php` |
+| 2026-12-27 | 404 (non 410) per gli indirizzi di WordPress | 410 | nulla è mai stato pubblicato | - |
+| 2026-12-27 | Segnaposto `noindex`/`no-store` su `/richiedi-disponibilita`, altri passi 404 | tutto 404 | nessun lavoro doppio in fase 5 | `request.php` |
+| 2026-12-27 | CSP pubblica **senza nonce** (cambia `WORDPRESS_ARCHITETTURA.md` §6) | nonce | il pubblico non ha script; il JSON-LD non si esegue | `src/Http/SecurityHeaders.php` |
+| 2026-12-27 | SEO, intestazioni e redirect nel plugin; il tema è solo presentazione | SEO nel tema | sopravvive a un cambio di tema | `src/Wp/Front` |
+| 2026-12-27 | Template copiati nel tema con le stesse variabili (`part`) | `get_template_part` con `$args` | differenze minime, test riusati | tema |
+| 2026-12-27 | 503: se cade la connessione del plugin risponde il tema (Contatti 200); se cade il database di WordPress risponde il drop-in, anche per Contatti (cambia `CMS_DESIGN.md` §6) | pagina di errore di WordPress | senza database WordPress non arriva al plugin | `dropins/db-error.php`, `src/Site/UnavailablePage.php` |
+| 2026-12-27 | Drop-in nel repository, copiato a mano in installazione e controllato da Salute del sito e `doctor` | scritto dal plugin all'attivazione | nessuna scrittura fuori dal plugin | `src/Wp/SiteChecks.php` |
+| 2026-12-27 | Permalink `/%postname%` forzato; indirizzo, genitore, stato e cestino delle 14 pagine bloccati | solo un avviso | SPEC §21: URL identici | `Pages.php` |
+| 2026-12-27 | URL di base da `home_url()`; `CanonicalHost` portato | costante `LAVOLTA_URL` | una sola fonte | `Redirects.php` |
+| 2026-12-27 | Menu Articoli e Commenti nascosti | lasciarli | gli articoli sarebbero 404 | `Surface.php` |
+| 2026-12-27 | Lingua dalla rotta; `switch_to_locale('en_US')` solo per le stringhe di WordPress | filtro `locale` | nessun pacchetto di lingua | `Resolver.php` |
+| 2026-12-27 | `blog_public` = 0 rispettato: `noindex` ovunque e `Disallow: /` | ignorarlo | prova prima del lancio | `SeoEndpoints.php` |
+| 2026-12-27 | `no-store` solo sui passi della richiesta, non su `/appartamenti` (corregge `WORDPRESS_ARCHITETTURA.md` §6) | anche su `/appartamenti` | così faceva il vecchio sito | `Headers.php` |
+| 2026-12-27 | **Utente: aspetto = il mockup** `docs/mockup-sito-pubblico/index.html`, riferimento grafico del tema | `site.css` del vecchio sito; solo palette | scelta dell'utente | `wp-content/themes/lavolta/` |
+| 2026-12-27 | **Utente: caratteri di sistema** (Georgia per i titoli, `system-ui` per il testo); nessun file di carattere | Fraunces/Inter del mockup | niente caratteri inutili | `assets/site.css` |
+| 2026-12-27 | **Utente: testi nuovi della home approvati** (sottotitolo e tre riquadri); l'inglese è una bozza (`MISSING_DATA.md`) | - | scelta dell'utente | `content/it.php`, `content/en.php` |
+| 2026-12-27 | **Utente: la ricerca in home porta alla richiesta** (modulo GET con date e ospiti; in fase 4 il segnaposto le riassume, in fase 5 saranno i valori iniziali) | nessuna ricerca; risultati in questa fase | scelta dell'utente | `template-parts/home.php`, `ViewData::searchSummary` |
+| 2026-12-27 | **Utente: niente `wp-phpunit`** | aggiungerlo | scatola nera e unitari bastano, nessuna dipendenza nuova | - |
+| 2026-12-27 | **Utente: barra di amministrazione nascosta** sul sito, Customizer spento | visibile con CSP a nonce | scelta dell'utente | `Surface.php` |
+| 2026-12-27 | **Utente: REST chiusa ai visitatori** (401) | aperta | scelta dell'utente | `Surface.php` |
+| 2026-12-27 | **Blocco A, scostamenti (tecnici):** `redirect_canonical` di WordPress rimosso (decidono `Redirects` e `Resolver`); i redirect verso gli indirizzi vecchi e senza barra finale scartano la query, come il vecchio sito; la REST anonima è 401 senza eccezioni; i testi delle pagine di errore sono copiati dal vecchio sito; `ExistingFixesTest` 68 non portato (`home_url()` non è mai vuoto) | - | provato dai test | `Surface.php`, `Redirects.php`, `content/*.php` |
+| 2026-12-27 | **Blocco B, scostamenti:** `h1` della home = `home.lead` (il nome è già in intestazione); i campi della ricerca si chiamano `check_in`, `check_out`, `adults`, `children`; i testi del mockup non approvati (segnaposto compresi) non sono usati; le foto sono sempre segnaposto; contorno di focus chiaro nel piè di pagina per il contrasto; `ScopeTest` esclude la sola frase approvata «Nessun pagamento online»; il test admin sui servizi a testo libero non è portato (il campo non esiste più dal prompt 20) | - | mockup adattato ai vincoli | tema, test |
+| 2026-12-27 | **Blocco C, scostamenti (tecnici):** le intestazioni di sicurezza stanno in `src/Http/SecurityHeaders.php`, usate sia dal sito sia dal drop-in; titolo e troncamento della descrizione sono in `Site\Seo` per provarli senza WordPress; il drop-in da riga di comando non stampa una pagina: scrive su STDERR ed esce con codice 1 (cron e WP-CLI devono vedere il guasto); un POST a `robots.txt` o alla sitemap dà 405 come nel vecchio sito (WordPress stampava `robots.txt` con qualsiasi metodo); in `doctor` il sito nascosto ai motori di ricerca è un avviso (codice 0), gli altri controlli del sito pubblico danno codice 1; nessun `og:image` e nessuna `image` nei dati strutturati finché non c'è una foto vera | - | provato dai test | `src/Wp/Front/{Head,Resolver,SeoEndpoints}.php`, `src/Wp/SiteChecks.php`, `src/Wp/Cli.php` |
+| 2026-12-27 | I feed sono disattivati (SPEC §21): supera l'alternativa «scartata» della riga sulle correzioni di sicurezza della fase 2 | - | fatto in fase 4 | `Surface.php`, `Resolver.php` |
+
 ## Template nuova decisione
 
 - **Data:** YYYY-MM-DD

@@ -19,6 +19,12 @@ wp rewrite structure '/%postname%'
 wp plugin is-active lavolta-core || wp plugin activate lavolta-core
 wp lavolta migrate
 
+# The public site: the theme, the 14 pages behind the fixed addresses, indexing as on a live site.
+wp theme is-active lavolta || wp theme activate lavolta
+wp lavolta pages install
+wp option update blog_public 1
+wp rewrite flush
+
 wp user get "$ADMIN_USER" --field=ID >/dev/null 2>&1 || wp user create "$ADMIN_USER" "$ADMIN_EMAIL" --role=administrator --user_pass="$ADMIN_PASSWORD" >/dev/null
 wp user update "$ADMIN_USER" --user_pass="$ADMIN_PASSWORD" --user_email="$ADMIN_EMAIL" --skip-email >/dev/null
 # As on a real installation: the public name and the address of the author are not the name used to sign in.

@@ -157,6 +157,7 @@ Una migrazione **per fase**, sempre il prossimo numero libero (da `0008`): `0008
 - **Cache** `storage/cache/settings.php`: un array PHP con i soli dati **pubblici** (recapiti, dati aziendali, link, avviso, orari del telefono). Nessun segreto, nessun dato personale, nessuna password. Si riscrive **a ogni salvataggio** delle impostazioni, in modo atomico (file temporaneo + `rename`); se la scrittura fallisce si cancella la cache vecchia e si registra l'evento (mai una cache obsoleta).
 - **Lettura**: cache → altrimenti database. Le pagine con sezioni leggono sempre il database. **Dal prompt 21:** con il database spento la pagina Contatti risponde ancora (testi di `content/*.php` e recapiti dalla cache); agriturismo, dintorni, privacy e cookie rispondono con il 503.
 - **503**: se la connessione al database fallisce su una pagina pubblica, risposta **503** con `Retry-After`, `noindex`, italiano o inglese secondo il percorso, e i contatti letti dalla cache (se manca, solo il testo generico). L'admin mostra un errore chiaro. Il 503 non rivela host, utenti né messaggi del database.
+- **In WordPress (fase WP 4):** quanto sopra vale quando cade la sola connessione del plugin. Se è spento il database di WordPress il plugin non si carica: risponde il drop-in `wp-content/db-error.php` con un 503 IT/EN e i contatti dalla cache, **anche sulla pagina Contatti**.
 - La pagina 503 serve anche per la modalità manutenzione (prompt 26) e per le migrazioni in attesa (prompt 27).
 
 ## 7. Due persone che salvano insieme (D14 = A)

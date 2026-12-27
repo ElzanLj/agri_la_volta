@@ -22,7 +22,7 @@ final class ScopeTest extends TestCase
     private function siteFiles(): array
     {
         $files = [self::root() . '/bootstrap.php', self::root() . '/lavolta-core.php', self::root() . '/uninstall.php'];
-        foreach (['bin', 'src', 'content', 'migrations', 'templates', 'assets'] as $dir) {
+        foreach (['bin', 'src', 'content', 'dropins', 'migrations', 'templates', 'assets'] as $dir) {
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::root() . '/' . $dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
                 if (preg_match('/\.(php|sql|css|js|svg|txt|json)$/', $file->getFilename()) === 1) {
                     $files[] = $file->getPathname();
@@ -39,7 +39,9 @@ final class ScopeTest extends TestCase
         self::assertGreaterThan(90, count($files));
         $hits = [];
         foreach ($files as $file) {
-            if (preg_match_all($pattern, (string) file_get_contents($file), $m) > 0) {
+            // The one approved sentence that names payments, to say there are none (home page).
+            $source = str_replace('Nessun pagamento online', '', (string) file_get_contents($file));
+            if (preg_match_all($pattern, $source, $m) > 0) {
                 $hits[] = basename($file) . ': ' . implode(', ', array_unique($m[0]));
             }
         }

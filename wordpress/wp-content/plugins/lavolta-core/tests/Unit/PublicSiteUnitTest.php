@@ -104,6 +104,51 @@ final class PublicSiteUnitTest extends TestCase
         }
     }
 
+    /** @return list<string> the files that build the public pages: the theme and the front controllers */
+    private static function publicFiles(): array
+    {
+        $plugin = dirname(__DIR__, 2);
+        return array_merge(
+            glob($plugin . '/../../themes/lavolta/*.php') ?: [],
+            glob($plugin . '/../../themes/lavolta/template-parts/*.php') ?: [],
+            glob($plugin . '/src/Wp/Front/*.php') ?: [],
+            glob($plugin . '/src/Site/*.php') ?: [],
+        );
+    }
+
+    public function testEveryTextKeyUsedInTheCodeExists(): void
+    {
+        $keys = [];
+        foreach (self::publicFiles() as $file) {
+            // t('key'), Text::get('key', ...), Text::has('key', ...): complete literal keys only,
+            // a dynamic key such as t('nav.' . $key) is not matched.
+            preg_match_all("/(?<![A-Za-z_>])t\\('([a-z0-9_.]+)'[,)]|Text::(?:get|has)\\('([a-z0-9_.]+)'[,)]/", (string) file_get_contents($file), $m);
+            foreach (array_merge($m[1], $m[2]) as $key) {
+                if ($key !== '') {
+                    $keys[$key] = basename($file);
+                }
+            }
+        }
+
+        self::assertGreaterThan(70, count($keys), 'the scan should find the keys used by the templates');
+        foreach ($keys as $key => $file) {
+            self::assertTrue(Text::has($key, 'it'), "$file uses the missing text key $key");
+        }
+    }
+
+    public function testEveryRouteKeyUsedInTemplatesExists(): void
+    {
+        $count = 0;
+        foreach (self::publicFiles() as $file) {
+            preg_match_all("/lurl\\('([a-z.]+)'/", (string) file_get_contents($file), $m);
+            foreach ($m[1] as $key) {
+                $count++;
+                self::assertArrayHasKey($key, Routes::PATHS, basename($file) . " links to the unknown route $key");
+            }
+        }
+        self::assertGreaterThan(15, $count);
+    }
+
     public function testEveryValidationCodeHasAMessageInBothLanguages(): void
     {
         $codes = [
