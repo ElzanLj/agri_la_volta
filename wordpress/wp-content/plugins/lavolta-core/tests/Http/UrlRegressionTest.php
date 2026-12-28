@@ -27,15 +27,24 @@ final class UrlRegressionTest extends HttpTestCase
     public function testEveryAddressOfTheTableAnswersInItsLanguageWithoutARedirect(): void
     {
         foreach (self::addresses() as $path => $address) {
-            // The steps after the first one of the request have no handler until phase WP 5.
-            $expected = str_starts_with($address['key'], 'request.') ? 404 : 200;
+            // The summary and the sending of a request only take a POST; without a search, steps 2 and 3 send back.
+            $expected = match ($address['key']) {
+                'request.summary', 'request.submit' => 405,
+                'request.apartments', 'request.details' => 303,
+                default => 200,
+            };
             $response = $this->client()->get($path);
 
             self::assertSame($expected, $response->status, $path);
+            if ($expected === 303) {
+                $back = $address['key'] === 'request.apartments' ? 'request' : 'request.apartments';
+                self::assertSame(Routes::path($back, $address['locale']), $response->location(), $path);
+                continue;
+            }
             self::assertNull($response->location(), $path);
             self::assertStringContainsString('<html lang="' . $address['locale'] . '">', $response->body, $path);
             self::assertSame($expected, $this->client()->head($path)->status, "HEAD $path");
-            if ($expected === 200 && $address['key'] !== 'request') {
+            if (!str_starts_with($address['key'], 'request')) {
                 self::assertStringContainsString('<link rel="canonical" href="' . self::BASE_URL . $path . '">', $response->body, $path);
             } else {
                 self::assertStringNotContainsString('rel="canonical"', $response->body, $path);

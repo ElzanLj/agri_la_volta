@@ -36,6 +36,11 @@ final class PublicInputTest extends PublicSiteHttpTestCase
             ];
             foreach (array_keys($search) as $name) {
                 $urls[] = '/richiedi-disponibilita?' . http_build_query([$name => $payload] + $search);
+                $urls[] = '/richiedi-disponibilita/appartamenti?' . http_build_query([$name => $payload] + $search);
+                $urls[] = '/richiedi-disponibilita/dati?' . http_build_query([$name => $payload] + $search + ['apartment' => 'margherita']);
+            }
+            foreach (['apartment', 'pets', 'first_name', 'notes'] as $name) {
+                $urls[] = '/richiedi-disponibilita/dati?' . http_build_query([$name => $payload] + $search + ['apartment' => 'margherita']);
             }
             foreach ($urls as $url) {
                 $response = $this->client()->get($url);
@@ -50,5 +55,58 @@ final class PublicInputTest extends PublicSiteHttpTestCase
             }
         }
         $this->assertDatabaseUnchanged($before, 'hostile GET parameters must not change anything');
+    }
+
+    public function testHostileInputInEveryPostedFieldIsHarmless(): void
+    {
+        $this->seedRequest();
+        $before = $this->snapshot();
+        $fields = ['check_in', 'check_out', 'adults', 'children', 'pets', 'apartment', 'first_name', 'last_name', 'email', 'phone',
+            'notes', '_form', 'contact_website', 'privacy_accepted', 'locale'];
+
+        $bodies = [];
+        foreach ($this->payloads() as $payload) {
+            $bodies[$payload] = array_fill_keys($fields, $payload);
+        }
+        $bodies['arrays'] = array_fill_keys($fields, ['x' => ['y']]);
+
+        foreach (['request.details', 'request.summary', 'request.submit'] as $key) {
+            foreach ($bodies as $label => $body) {
+                $url = self::path($key);
+                $response = $this->client()->post($url, $body);
+                $label = "$url " . substr((string) $label, 0, 40);
+
+                self::assertLessThan(500, $response->status, $label);
+                self::assertNull($response->header('Set-Cookie'), $label);
+                self::assertNull($response->header('X-Injected'), "header injection through $label");
+                self::assertStringNotContainsString('<script>alert(1)</script>', $response->body, $label);
+                self::assertStringNotContainsString('<img src=x', $response->body, $label);
+                self::assertStringNotContainsString('root:x:0', $response->body, $label);
+                self::assertStringNotContainsString('SQLSTATE', $response->body, $label);
+            }
+        }
+        $this->assertDatabaseUnchanged($before, 'hostile POST fields must not change anything');
+    }
+
+    /** PublicInput inside WordPress, with the slashes WordPress adds to what the browser sends. */
+    public function testThePostedFieldsAreReadAsTheVisitorTypedThem(): void
+    {
+        $code = <<<'PHP'
+            $sent = [
+                'first_name' => "  \u{200B}O'Brien\u{202E}  ", 'last_name' => 'Rossi \\ "Bianchi"', 'email' => ['a@example.test'],
+                'notes' => "  Arriviamo <tardi>\r\nverso le 22 %20  ",
+            ];
+            $_POST = wp_slash($sent);
+            $_GET = wp_slash(['first_name' => "D'Amico", 'adults' => ['2']]);
+            $input = 'LaVolta\Wp\Front\PublicInput';
+            try { $input::post('locale'); $refused = false; } catch (InvalidArgumentException $e) { $refused = true; }
+            echo wp_json_encode([$input::post('first_name'), $input::post('last_name'), $input::post('email'), $input::post('phone'),
+                $input::post('notes'), $input::query('first_name'), $input::query('adults'), $refused]);
+            PHP;
+
+        self::assertSame(
+            ["O'Brien", 'Rossi \ "Bianchi"', '', '', "Arriviamo <tardi>\r\nverso le 22 %20", "D'Amico", '', true],
+            json_decode($this->wp('eval', $code), true),
+        );
     }
 }

@@ -42,6 +42,15 @@ final class Headers
         header('X-Robots-Tag: noindex');
     }
 
+    /** Every answer of the request flow: not indexed, not kept by browsers, proxies or page-cache plugins. */
+    public static function flow(): void
+    {
+        self::private();
+        if (!defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true);
+        }
+    }
+
     public static function unavailable(): void
     {
         status_header(503);

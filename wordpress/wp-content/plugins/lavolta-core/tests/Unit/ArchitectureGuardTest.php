@@ -43,6 +43,8 @@ final class ArchitectureGuardTest extends TestCase
     private const SAFE_ECHO = [
         // helpers that escape (or build escaped markup) themselves
         '/^e\(/', '/^nl2br\(e\(/',
+        // error message and ARIA attributes of a form field (src/Wp/Front/helpers.php): both escape what they print
+        '/^field_error\(/', '/^invalid_attrs\(/',
         // a closure of _compare.php that escapes what it prints
         '/^\$cell\(/',
         // integers: heading level, counters

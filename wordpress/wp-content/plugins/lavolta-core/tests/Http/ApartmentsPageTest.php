@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaVolta\Tests\Http;
 
 use LaVolta\Domain\StateException;
+use LaVolta\Domain\ValidationException;
 use LaVolta\Service\PricingConfigService;
 use LaVolta\Tests\Support\Http\SiteHttpTestCase;
 use LaVolta\Tests\Support\PricingFixtures as F;
@@ -224,6 +225,18 @@ final class ApartmentsPageTest extends SiteHttpTestCase
         $audit = (string) $this->scalar("SELECT new_values FROM {{audit_log}} WHERE entity_type = 'apartment' AND action = 'updated' ORDER BY id DESC LIMIT 1");
         self::assertStringContainsString('"consequences_confirmed":2', $audit);
         self::assertStringContainsString('Appartamento modificato', $this->page('lavolta-storico')->body);
+    }
+
+    public function testApartmentLimitsAreAppliedByThePublicRequest(): void
+    {
+        self::assertSame(303, $this->sendForm($this->apartmentForm(), ['max_pets' => '0'])->status);
+
+        try {
+            $this->makeRequest('2027-06-10', '2027-06-15', ['pets' => 1]);
+            self::fail('Expected a ValidationException');
+        } catch (ValidationException $e) {
+            self::assertSame(['pets' => 'pets_not_allowed'], $e->errors());
+        }
     }
 
     public function testADeactivatedApartmentTakesNoNewRequests(): void

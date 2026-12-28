@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace LaVolta\Tests\Unit;
 
 use LaVolta\Config;
+use LaVolta\Http\ClientAddress;
 use LaVolta\Support\DeferredWork;
 use LaVolta\Support\Logger;
 use PHPUnit\Framework\TestCase;
 
-/** Small hardening fixes of phase 15: APP_ENV, logs, deferred work. (Request input and client address: HTTP layer, not ported.) */
+/** Small hardening fixes of phase 15: APP_ENV, logs, deferred work, client address. (Request input: see the HTTP tests.) */
 final class HardeningUnitTest extends TestCase
 {
     private ?string $savedEnv = null;
@@ -247,5 +248,24 @@ final class HardeningUnitTest extends TestCase
         } finally {
             ignore_user_abort((bool) $previous);
         }
+    }
+
+    // === Client address =========================================================
+
+    public function testTheClientAddressIsAlwaysTheConnectionAddress(): void
+    {
+        $server = [
+            'REMOTE_ADDR' => '203.0.113.5',
+            'HTTP_X_FORWARDED_FOR' => '198.51.100.99',
+            'HTTP_CF_CONNECTING_IP' => '198.51.100.98',
+            'HTTP_X_REAL_IP' => '198.51.100.97',
+            'HTTP_FORWARDED' => 'for=198.51.100.96',
+            'HTTP_CLIENT_IP' => '198.51.100.95',
+        ];
+
+        self::assertSame('203.0.113.5', ClientAddress::of($server));
+        unset($server['REMOTE_ADDR']);
+        self::assertSame('', ClientAddress::of($server), 'no header stands in for the connection');
+        self::assertSame('', ClientAddress::of(['REMOTE_ADDR' => ['203.0.113.5']]));
     }
 }

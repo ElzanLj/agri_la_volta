@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaVolta\Wp\Auth;
 
+use LaVolta\Http\ClientAddress;
 use LaVolta\Security\LoginThrottle;
 use LaVolta\Security\RateCounter;
 use LaVolta\Security\RateLimiter;
@@ -41,7 +42,8 @@ final class LoginGuard
     /** The address of the connection. Behind a proxy it is the proxy's: to be checked on the hosting. */
     public static function client(): string
     {
-        return isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- set by the web server, only hashed to count attempts.
+        return ClientAddress::of($_SERVER);
     }
 
     /**

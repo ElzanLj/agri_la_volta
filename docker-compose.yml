@@ -91,6 +91,8 @@ services:
       WORDPRESS_CONFIG_EXTRA: |
         define('LAVOLTA_TIMEZONE', 'Europe/Rome');
         define('LAVOLTA_ENV', 'testing');
+        define('LAVOLTA_SECRET', 'fictitious-public-form-secret-for-tests-only');
+        define('LAVOLTA_PUBLIC_FORM_MIN_SECONDS', '3');
         define('DISALLOW_FILE_EDIT', true);
         define('WP_DEBUG_LOG', '/var/www/html/wp-content/lavolta-storage/debug.log');
         define('WP_DEBUG_DISPLAY', false);
@@ -113,6 +115,10 @@ services:
       - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
       - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
       - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
+      # Sonda dei test: segnala con un'intestazione che la pagina ha chiesto di non essere messa in cache.
+      - ./wordpress/wp-content/plugins/lavolta-core/tests/Support/Http/cache-probe.php:/var/www/html/wp-content/mu-plugins/lavolta-test-cache-probe.php:ro
+      # L'indirizzo del visitatore è quello della connessione (vedi il file).
+      - ./docker/wordpress-test/remoteip-off.conf:/etc/apache2/conf-available/remoteip.conf:ro
     depends_on:
       db:
         condition: service_healthy

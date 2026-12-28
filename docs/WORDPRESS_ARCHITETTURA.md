@@ -19,7 +19,7 @@ Un plugin con tutta la logica e un tema sottile per la presentazione. **Correzio
 wp-content/plugins/lavolta-core/        namespace LaVolta\   prefisso lavolta_
   lavolta-core.php, uninstall.php (non cancella i dati senza una costante esplicita)
   migrations/0001_schema.sql (+ CHECKSUMS)   content/it.php, en.php
-  templates/admin/…, templates/public/request/…   assets/
+  templates/admin/…, templates/public/request/…   assets/      # public/request: superato, i passi sono nel tema (fase WP 5)
   src/Domain/      ← app/Domain invariato (cambia solo il namespace)
   src/Database/    Connection (PDO da wp-config), TransactionRunner, Migrator, RowVersion, Tables
   src/Repository/  src/Service/  src/Mail/  src/Media/  src/Security/  src/Support/
@@ -113,7 +113,7 @@ Costo: due connessioni al database nelle richieste del plugin; `pdo_mysql` da ve
 2. **Admin «Gestione» e accesso:** ruolo, LoginGuard, sessione, riautenticazione, richieste, prenotazioni, blocchi, calendario, storico, CSV, coda email + cron + SMTP.
 3. **Listino e configurazione:** tariffe, regole, copia, simulatore, impostazioni, appartamenti, servizi.
 4. **Tema e URL:** tema, pagine IT/EN, riscritture, redirect, sitemap, hreflang, robots, 404, intestazioni.
-5. **Modulo pubblico:** 6 passi, anti-spam, idempotenza, nocache, date alternative. *Verifica* anche con una cache di pagina attiva.
+5. **Modulo pubblico:** 6 passi *(superato: 4 passi, poi invio e ricevuta; vedi `WORDPRESS_FASE5_PROGETTO.md`)*, anti-spam, idempotenza, nocache, date alternative. *Verifica* anche con una cache di pagina attiva.
 6. **Contenuti e foto:** schemi bloccati, importazione, pulizia EXIF/GPS (test su `uploads/`), gallerie.
 7. **Rifinitura e consegna:** sicurezza, accessibilità, prestazioni, guida per l'hosting condiviso, matrice di accettazione; il vecchio `app/` va in archivio solo dopo l'approvazione.
 

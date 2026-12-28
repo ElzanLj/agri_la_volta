@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace LaVolta\Wp\Front;
 
 use LaVolta\Database\Connection;
-use LaVolta\Domain\GuestCounts;
-use LaVolta\Domain\StayDates;
-use LaVolta\Domain\ValidationException;
 use LaVolta\Repository\ApartmentRepository;
 use LaVolta\Site\ApartmentContent;
 use LaVolta\Site\Contacts;
-use LaVolta\Site\Format;
 use LaVolta\Site\Locale;
 use LaVolta\Site\PageContent;
 use LaVolta\Site\Routes;
@@ -41,6 +37,11 @@ final class ViewData
         'privacy' => 'privacy.title',
         'cookies' => 'cookies.title',
         'request' => 'request.title',
+        'request.apartments' => 'flow.apartments.title',
+        'request.details' => 'flow.details.title',
+        'request.summary' => 'flow.summary.title',
+        'request.submit' => 'flow.summary.title',
+        'request.received' => 'flow.received.title',
     ];
 
     /** @var ?array<string, mixed> */
@@ -113,7 +114,7 @@ final class ViewData
     /** True for a page that search engines may keep: it has a canonical address and no "noindex". */
     public static function isIndexable(): bool
     {
-        return Resolver::status() === 200 && Resolver::route() !== null && Resolver::route() !== 'request';
+        return Resolver::status() === 200 && Resolver::route() !== null && !RequestFlow::handles(Resolver::route());
     }
 
     /** The main heading. */
@@ -123,6 +124,7 @@ final class ViewData
         return match (true) {
             Resolver::status() === 503 => t('unavailable.title'),
             Resolver::status() === 405 => t('error.method_title'),
+            RequestFlow::titleKey() !== null => t(RequestFlow::titleKey()),
             $route === null => t('error.not_found_title'),
             $route === 'apartment' => (string) (self::apartment()['name'] ?? ''),
             // The home page opens with its sentence, not with the name already in the header.
@@ -156,7 +158,8 @@ final class ViewData
     public static function description(): string
     {
         $route = Resolver::route();
-        if ($route === null || Resolver::status() !== 200) {
+        // The steps after the first one have no description.
+        if ($route === null || Resolver::status() !== 200 || str_starts_with($route, 'request.')) {
             return '';
         }
         if ($route === 'apartment') {
@@ -178,7 +181,8 @@ final class ViewData
     }
 
     /**
-     * The path of this page in both languages; empty when the page does not exist.
+     * The path of this page in both languages; empty when the page does not exist. From any step of the request it
+     * is the first step, with the dates and guests only: nothing personal ever goes into an address.
      *
      * @return array<string, string> language => path without the installation prefix
      */
@@ -188,13 +192,19 @@ final class ViewData
         if ($route === null) {
             return [];
         }
+        $query = '';
+        if (RequestFlow::handles($route)) {
+            $route = 'request';
+            $search = PublicInput::search();
+            $query = $search === [] ? '' : '?' . http_build_query($search);
+        }
         $params = $route === 'apartment' ? ['slug' => (string) (self::apartment()['slug'] ?? '')] : [];
         if ($route === 'apartment' && $params['slug'] === '') {
             return []; // not read (503)
         }
         $paths = [];
         foreach (Locale::SUPPORTED as $locale) {
-            $paths[$locale] = Routes::path($route, $locale, $params);
+            $paths[$locale] = Routes::path($route, $locale, $params) . $query;
         }
         return $paths;
     }
@@ -245,32 +255,5 @@ final class ViewData
     public static function today(): string
     {
         return BusinessDay::today();
-    }
-
-    /**
-     * The dates and guests received from the search form of the home page, as one sentence. Null when there are no
-     * valid dates: what is not valid is ignored, never shown back. Nothing is written.
-     */
-    public static function searchSummary(): ?string
-    {
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- a public search: it only reads.
-        $value = static function (string $name): string {
-            return isset($_GET[$name]) && is_string($_GET[$name]) ? sanitize_text_field(wp_unslash($_GET[$name])) : '';
-        };
-        // phpcs:enable
-        try {
-            $stay = StayDates::fromStrings($value('check_in'), $value('check_out'));
-            $stay->assertBookableFromPublic(self::today());
-        } catch (ValidationException) {
-            return null;
-        }
-        $locale = Locale::current();
-        $dates = ['in' => Format::date($stay->checkIn, $locale), 'out' => Format::date($stay->checkOut, $locale)];
-        try {
-            $guests = GuestCounts::from($value('adults'), $value('children') === '' ? 0 : $value('children'));
-        } catch (ValidationException) {
-            return t('alt.dates', $dates);
-        }
-        return t('flow.stay_line', $dates + ['nights' => Format::nights($stay, $locale), 'guests' => Format::guests($guests, $locale)]);
     }
 }

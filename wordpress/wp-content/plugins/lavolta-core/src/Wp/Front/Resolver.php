@@ -19,6 +19,16 @@ defined('ABSPATH') || exit;
  */
 final class Resolver
 {
+    /** Methods of the routes that take something else than GET and HEAD. */
+    private const METHODS = [
+        'request' => ['GET', 'HEAD'],
+        'request.apartments' => ['GET', 'HEAD'],
+        'request.details' => ['GET', 'HEAD', 'POST'],
+        'request.summary' => ['POST'],
+        'request.submit' => ['POST'],
+        'request.received' => ['GET', 'HEAD'],
+    ];
+
     /** Route of this request, null when it is not found. */
     private static ?string $route = null;
 
@@ -86,23 +96,27 @@ final class Resolver
         }
 
         // The address must be exactly the one of the table: "/?page_id=", "/contatti/2" and the like are not.
-        // The request steps after the first one have no handler yet.
-        if ($key === null || rawurldecode($path) !== rawurldecode(Routes::path($key, $locale, $slug === '' ? [] : ['slug' => $slug]))
-            || str_starts_with($key, 'request.')) {
+        if ($key === null || rawurldecode($path) !== rawurldecode(Routes::path($key, $locale, $slug === '' ? [] : ['slug' => $slug]))) {
             self::setLocale(Locale::fromPath($path));
             self::notFound();
             return;
         }
         self::setLocale($locale);
+        // Before anything can answer: no page of the request may be cached, whatever its status.
+        if (RequestFlow::handles($key)) {
+            Headers::flow();
+        }
 
-        if (!Request::isRead()) {
-            self::methodNotAllowed($locale, $key);
+        $allowed = self::METHODS[$key] ?? ['GET', 'HEAD'];
+        if (!in_array(Request::method(), $allowed, true)) {
+            self::methodNotAllowed($locale, $key, $allowed);
             return;
         }
 
         // Everything the page shows is read now: an outage of the database must be known before the output.
         try {
             $found = ViewData::load($key, $locale, $slug);
+            $outcome = $found && RequestFlow::handles($key) ? RequestFlow::handle($key) : ['status' => 200];
         } catch (Throwable $e) {
             if (!Connection::isUnavailable($e)) {
                 throw $e;
@@ -120,14 +134,19 @@ final class Resolver
             self::notFound();
             return;
         }
+        if (isset($outcome['redirect'])) {
+            wp_safe_redirect($outcome['redirect'], 303);
+            exit;
+        }
 
         self::$route = $key;
         if ($virtual !== '') {
             self::virtualPage();
             status_header(200);
         }
-        if ($key === 'request') {
-            Headers::private();
+        if ($outcome['status'] !== 200) {
+            self::$status = $outcome['status'];
+            status_header($outcome['status']);
         }
     }
 
@@ -136,7 +155,7 @@ final class Resolver
         $name = match (true) {
             self::$status === 405, self::$status === 503 => 'index.php',
             self::$route === 'apartment' => 'apartment.php',
-            self::$route === 'request' => 'request.php',
+            RequestFlow::handles(self::$route) => 'request.php',
             default => null,
         };
         if ($name === null) {
@@ -154,7 +173,8 @@ final class Resolver
         }
     }
 
-    private static function methodNotAllowed(string $locale, ?string $route): void
+    /** @param list<string> $allowed */
+    private static function methodNotAllowed(string $locale, ?string $route, array $allowed = ['GET', 'HEAD']): void
     {
         global $wp_query;
         self::setLocale($locale);
@@ -162,7 +182,7 @@ final class Resolver
         self::$route = $route;
         self::$status = 405;
         status_header(405);
-        header('Allow: GET, HEAD');
+        header('Allow: ' . implode(', ', $allowed));
         Headers::private();
     }
 

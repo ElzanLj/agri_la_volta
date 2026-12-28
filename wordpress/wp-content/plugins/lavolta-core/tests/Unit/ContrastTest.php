@@ -85,7 +85,12 @@ final class ContrastTest extends TestCase
             'footer text' => ['color-on-deep', 'color-deep', 4.5],
             'footer secondary text' => ['color-on-deep-muted', 'color-deep', 4.5],
             'footer headings' => ['color-surface', 'color-deep', 4.5],
+            'error text on page' => ['color-error', 'color-bg', 4.5],
+            'error text on white' => ['color-error', 'color-surface', 4.5],
+            'error text on its box' => ['color-error', 'color-error-bg', 4.5],
+            'step number on the current step' => ['color-surface', 'color-heading', 4.5],
             // Non-text elements (WCAG 1.4.11) need 3:1.
+            'invalid field border on white' => ['color-error', 'color-surface', 3.0],
             'form field border on white' => ['color-field-border', 'color-surface', 3.0],
             'focus outline on page' => ['color-focus', 'color-bg', 3.0],
             'focus outline on white' => ['color-focus', 'color-surface', 3.0],

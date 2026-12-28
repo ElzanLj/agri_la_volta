@@ -74,6 +74,38 @@ final class ScopeTest extends TestCase
         self::assertMatchesRegularExpression("/CREATE TABLE `\{\{booking_requests\}\}`[^;]*`status` varchar\(20\) NOT NULL DEFAULT 'pending'/", $schema);
     }
 
+    public function testThePublicSiteAsksOnlyForTheDataOfTheRequestFormAndNoPassword(): void
+    {
+        $allowed = ['_form', 'check_in', 'check_out', 'adults', 'children', 'pets', 'privacy_accepted', 'first_name', 'last_name', 'email', 'phone', 'notes'];
+        $names = [];
+        $theme = self::root() . '/../../themes/lavolta';
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($theme, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $source = (string) file_get_contents($file->getPathname());
+            self::assertStringNotContainsString('type="password"', $source, $file->getFilename());
+            preg_match_all('#<(?:input|select|textarea)\b[^\n]*?\bname="([^"<]+)"#', $source, $m);
+            foreach ($m[1] as $name) {
+                $names[$name] = $file->getFilename();
+            }
+        }
+        // The other fields (the chosen apartment, the trap field) are printed from the lists of the plugin.
+        self::assertSame([], array_diff_key($names, array_flip($allowed)), 'unexpected public form field');
+        self::assertArrayHasKey('privacy_accepted', $names);
+    }
+
+    public function testThePublicFlowOnlyEverCreatesPendingRequests(): void
+    {
+        $front = '';
+        foreach (glob(self::root() . '/src/Wp/Front/*.php') ?: [] as $file) {
+            $front .= (string) file_get_contents($file);
+        }
+
+        self::assertStringContainsString('->createRequest(', $front);
+        self::assertStringContainsString('->previewRequest(', $front);
+        // Deciding about requests and stays belongs to the admin.
+        self::assertDoesNotMatchRegularExpression('/\b(confirmRequest|rejectRequest|cancelBooking|createManualBooking|createBlock|removeBlock)\s*\(/', $front);
+        self::assertDoesNotMatchRegularExpression('/status.{0,20}confirmed/i', $front);
+    }
+
     public function testNoPublicTextCallsARequestAConfirmedBooking(): void
     {
         foreach (['it', 'en'] as $locale) {

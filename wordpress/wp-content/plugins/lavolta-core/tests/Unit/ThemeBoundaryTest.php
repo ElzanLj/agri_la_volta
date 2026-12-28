@@ -58,6 +58,28 @@ final class ThemeBoundaryTest extends TestCase
         self::assertSame([], $found);
     }
 
+    /** What the guest writes about themselves must never end up in an address: neither in a GET form nor in a link. */
+    public function testNoPersonalFieldIsSentOrLinkedThroughAnAddress(): void
+    {
+        $personal = '(first_name|last_name|email|phone|notes)';
+        $theme = dirname(__DIR__, 2) . '/../../themes/lavolta';
+        $getForms = 0;
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($theme, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+            $source = (string) file_get_contents($file->getPathname());
+            preg_match_all('#<form\b[^\n]*method="get".*?</form>#s', $source, $forms);
+            foreach ($forms[0] as $form) {
+                $getForms++;
+                // No personal name written in the form, and none built from a list of them.
+                self::assertSame(0, preg_match('#name="' . $personal . '"|\'' . $personal . '\'#', $form), $file->getFilename());
+            }
+            self::assertSame(0, preg_match('#href="[^"]*[?&;]' . $personal . '=#', $source), $file->getFilename());
+        }
+        self::assertGreaterThanOrEqual(3, $getForms);
+    }
+
     public function testTheGuardianCatchesEachKindOfViolation(): void
     {
         $bad = [

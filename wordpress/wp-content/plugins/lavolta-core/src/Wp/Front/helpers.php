@@ -32,6 +32,18 @@ function lurl(string $key, array $params = [], ?string $locale = null): string
     return Routes::url($key, $locale ?? Locale::current(), $params);
 }
 
+/** Error message of one field, linked to it by invalid_attrs(). @param array<string, string> $errors */
+function field_error(array $errors, string $field): string
+{
+    return isset($errors[$field]) ? '<p class="field-error" id="err-' . e($field) . '">' . e($errors[$field]) . '</p>' : '';
+}
+
+/** @param array<string, string> $errors */
+function invalid_attrs(array $errors, string $field): string
+{
+    return isset($errors[$field]) ? ' aria-invalid="true" aria-describedby="err-' . e($field) . '"' : '';
+}
+
 /** A file of the theme under assets/; its modification time lets browsers keep it. */
 function asset(string $path): string
 {

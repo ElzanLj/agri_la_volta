@@ -26,6 +26,8 @@ return [
     'error.not_found' => 'The page you asked for does not exist or has been moved.',
     'error.method_title' => 'Method not allowed',
     'error.method' => 'This operation is not allowed on this page.',
+    'error.forbidden_title' => 'Request not allowed',
+    'error.forbidden' => 'The form has expired or is not valid. Reload the page and try again.',
 
     // Home
     'home.description' => 'Agriturismo La Volta: apartments for your stay. Request availability online.',
@@ -144,7 +146,6 @@ return [
     'request.title' => 'Request availability',
     'request.description' => 'Ask for the availability of an apartment: choose your dates and guests.',
     'request.intro' => 'Enter your dates and guests: we will show you the available apartments and the price. Sending the request is not a booking.',
-    'request.phase5' => '[FASE 5]', // placeholder of the request page: removed in phase WP 5
     'flow.step.label' => 'Request steps',
     'flow.step.1' => 'Dates and guests',
     'flow.step.2' => 'Apartment',

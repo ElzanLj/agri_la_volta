@@ -18,7 +18,10 @@ La roadmap 24–32 è sospesa: l'ordine è quello delle fasi di `docs/WORDPRESS_
 - [x] WP 3 — Listino e configurazione: tariffe, regole, copia periodi, simulatore, appartamenti, servizi, impostazioni (`cb45274`; `docs/WORDPRESS_FASE3_TEST.md`)
 - [x] WP 4 — tema e URL: indirizzi IT/EN, tema con la grafica del mockup, SEO, 404, 503 (ramo `fase-wp-04-tema`, **nel working tree, non committato**; `docs/WORDPRESS_FASE4_TEST.md`)
 - [ ] WP 4: prova a mano del sito pubblico (tastiera, telefono, screen reader) e revisione inglese dei nuovi testi della home
-- [ ] WP 5 — modulo pubblico (**prossima fase**): 6 passi, anti-spam, date alternative; via il segnaposto `[FASE 5]`
+- [x] WP 5 — modulo pubblico: 4 passi, invio e ricevuta, anti-spam, date alternative (ramo `fase-wp-05-modulo`, **nel working tree, non committato**; `docs/WORDPRESS_FASE5_TEST.md`)
+- [ ] WP 5: prova con una cache di pagina attiva nel sito di sviluppo (serve il consenso per scaricare il plugin)
+- [ ] WP 5: prova a mano del modulo (tastiera, telefono, screen reader) con un server di posta finto
+- [ ] WP 5: rivedere col titolare «Tutti i campi sono obbligatori» del passo 1 (`MISSING_DATA.md`)
 - [ ] WP 6 in poi — foto e pagine modificabili, rifinitura e consegna, vedi il piano a fasi
 - [ ] WP 7: installazione su hosting (copia di `db-error.php`, `WP_DEBUG` e errori a video spenti, altrimenti il 503 di cortesia esce come 200, visibilità ai motori di ricerca, cache di pagina da escludere per la richiesta, HSTS)
 - [ ] Pagine del pannello con la sola connessione del plugin giù: oggi è l'errore generico di WordPress, non il messaggio «Il database non risponde» del vecchio sito

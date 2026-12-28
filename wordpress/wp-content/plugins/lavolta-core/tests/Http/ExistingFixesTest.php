@@ -4,11 +4,114 @@ declare(strict_types=1);
 
 namespace LaVolta\Tests\Http;
 
-use LaVolta\Tests\Support\Http\HttpTestCase;
+use LaVolta\Tests\Support\Http\RequestFlowHttpTestCase;
 
-/** One address for the site, seen from outside (from the tests of phase 15 of the old site). */
-final class ExistingFixesTest extends HttpTestCase
+/**
+ * Fixes of phase 15 of the old site, seen from outside: one address for the site, a form sent twice, client
+ * addresses that cannot be forged, invisible characters. (The "received" page is in PublicRequestFlowTest.)
+ */
+final class ExistingFixesTest extends RequestFlowHttpTestCase
 {
+    /** @return array{string, string} */
+    private function prepare(): array
+    {
+        [$in, $out] = $this->stay();
+        $this->equip('margherita', 4, [$in, $out]);
+        return [$in, $out];
+    }
+
+    // === A form sent twice ======================================================
+
+    public function testTheSameFormSentTwiceIsOneRequestWithTheSameReferenceAndOneEmail(): void
+    {
+        [$in, $out] = $this->prepare();
+        $client = $this->client();
+        $summary = $this->toSummary($client, 'margherita', $in, $out);
+
+        $first = $this->sendFromSummary($client, $summary);
+        $second = $this->sendFromSummary($client, $summary); // double click, or a reload of the page
+
+        self::assertSame(303, $first->status);
+        self::assertSame(303, $second->status);
+        self::assertSame($first->location(), $second->location(), 'the same "received" page, with the same reference');
+        self::assertSame(1, $this->requestCount());
+        self::assertSame(1, $this->countRows('email_outbox', "type = 'new_request_admin'"));
+        self::assertSame(1, $this->countRows('audit_log', "entity_type = 'booking_request' AND action = 'created'"));
+    }
+
+    public function testAFreshFormWithTheSameDataIsAGenuinelyNewRequest(): void
+    {
+        [$in, $out] = $this->prepare();
+        $client = $this->client();
+
+        $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out));
+        // The token carries the time in seconds: a page loaded again within the same second would get the
+        // same token. A person cannot do that, so the test waits one second like a person would.
+        sleep(1);
+        $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out)); // new page load, new token
+
+        self::assertSame(2, $this->requestCount());
+        self::assertSame(2, $this->countRows('email_outbox', "type = 'new_request_admin'"));
+    }
+
+    public function testChangingTheDataOfTheSameFormIsANewRequestNotAReplay(): void
+    {
+        [$in, $out] = $this->prepare();
+        $client = $this->client();
+        $summary = $this->toSummary($client, 'margherita', $in, $out);
+
+        $this->sendFromSummary($client, $summary);
+        $this->sendFromSummary($client, $summary, ['notes' => 'Un messaggio diverso', 'privacy_accepted' => '1']);
+
+        self::assertSame(2, $this->requestCount(), 'the key covers the data: different data is not "the same form sent twice"');
+    }
+
+    public function testAnInvalidSecondSendDoesNotReplaceTheStoredRequest(): void
+    {
+        [$in, $out] = $this->prepare();
+        $client = $this->client();
+        $summary = $this->toSummary($client, 'margherita', $in, $out);
+        $this->sendFromSummary($client, $summary);
+
+        $withoutConsent = $this->sendFromSummary($client, $summary, []);
+
+        self::assertSame(422, $withoutConsent->status);
+        self::assertSame(1, $this->requestCount());
+    }
+
+    // === Client addresses cannot be forged ======================================
+
+    public function testForgedForwardingHeadersDoNotHelpToGetAroundThePublicLimit(): void
+    {
+        [$in, $out] = $this->prepare();
+        $client = $this->client();
+        $fields = $this->hiddenFields($this->toSummary($client, 'margherita', $in, $out)->body); // no consent: each send fails but counts
+
+        $statuses = [];
+        for ($i = 1; $i <= 7; $i++) {
+            $statuses[] = $client->post(self::path('request.submit'), $fields, [
+                'X-Forwarded-For' => "198.51.100.$i", 'CF-Connecting-IP' => "198.51.100.1$i", 'X-Real-IP' => "198.51.100.2$i", 'Forwarded' => "for=198.51.100.3$i",
+            ])->status;
+        }
+
+        self::assertSame([422, 422, 422, 422, 422, 422, 429], $statuses);
+    }
+
+    // === Invisible characters ===================================================
+
+    public function testInvisibleAndDirectionCharactersInANameDoNotReachTheDatabase(): void
+    {
+        [$in, $out] = $this->prepare();
+        $client = $this->client();
+        $customer = ['first_name' => "Ma\u{202E}rio\u{200B}", 'last_name' => "\u{FEFF}Ro\u{2066}ssi", 'notes' => "ciao\u{200F}"] + self::CUSTOMER;
+
+        $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out, $customer));
+
+        self::assertSame(['first_name' => 'Mario', 'last_name' => 'Rossi', 'notes' => 'ciao'], $this->row('SELECT first_name, last_name, notes FROM {{booking_requests}}'));
+    }
+
+    // === One address for the site ===============================================
+
     public function testAnotherHostNameIsSentToTheConfiguredAddressKeepingPathAndQuery(): void
     {
         $response = $this->client()->get('/appartamenti?x=1', ['Host' => 'www.altro.example.test']);

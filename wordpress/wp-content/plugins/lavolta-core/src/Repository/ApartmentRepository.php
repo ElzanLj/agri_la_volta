@@ -53,6 +53,19 @@ final class ApartmentRepository
     }
 
     /**
+     * The most people one of the apartments that take online requests can hold; null when there is no such limit
+     * (one of them has no capacity configured) or none takes requests.
+     */
+    public function onlineCapacity(): ?int
+    {
+        $row = $this->db->query(
+            'SELECT COUNT(*) AS apartments, COUNT(max_guests) AS limited, MAX(max_guests) AS biggest
+             FROM {{apartments}} WHERE is_active = 1 AND accepts_online_requests = 1'
+        )->fetch();
+        return $row['biggest'] !== null && (int) $row['apartments'] === (int) $row['limited'] ? (int) $row['biggest'] : null;
+    }
+
+    /**
      * Locking read: the apartment row is the per-apartment mutex that serialises every
      * operation able to change its occupation. Must be called inside a transaction.
      *

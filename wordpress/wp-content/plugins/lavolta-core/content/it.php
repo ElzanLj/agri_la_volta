@@ -26,6 +26,8 @@ return [
     'error.not_found' => 'La pagina richiesta non esiste o è stata spostata.',
     'error.method_title' => 'Metodo non consentito',
     'error.method' => 'Questa operazione non è consentita su questa pagina.',
+    'error.forbidden_title' => 'Richiesta non consentita',
+    'error.forbidden' => 'Il modulo è scaduto o non è valido. Ricarica la pagina e riprova.',
 
     // Home
     'home.description' => 'Agriturismo La Volta: appartamenti per il tuo soggiorno. Richiedi la disponibilità online.',
@@ -144,7 +146,6 @@ return [
     'request.title' => 'Richiedi disponibilità',
     'request.description' => 'Chiedi la disponibilità di un appartamento: scegli le date e gli ospiti.',
     'request.intro' => 'Indica le date e gli ospiti: ti mostreremo gli appartamenti disponibili e il prezzo. L’invio della richiesta non è una prenotazione.',
-    'request.phase5' => '[FASE 5]', // placeholder of the request page: removed in phase WP 5
     'flow.step.label' => 'Passaggi della richiesta',
     'flow.step.1' => 'Date e ospiti',
     'flow.step.2' => 'Appartamento',

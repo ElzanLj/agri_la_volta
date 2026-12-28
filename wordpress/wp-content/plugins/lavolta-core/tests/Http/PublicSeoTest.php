@@ -190,7 +190,12 @@ final class PublicSeoTest extends PublicSiteHttpTestCase
             }
             $pages[] = self::path('apartment', $locale, ['slug' => 'margherita']);
         }
-        $pages[] = '/richiedi-disponibilita?check_in=2027-06-10&check_out=2027-06-14&adults=2&children=0';
+        $search = '?check_in=2027-06-10&check_out=2027-06-14&adults=2&children=0';
+        foreach (['it', 'en'] as $locale) {
+            $pages[] = self::path('request', $locale) . $search;
+            $pages[] = self::path('request.apartments', $locale) . $search;
+            $pages[] = self::path('request.details', $locale) . $search . '&apartment=margherita';
+        }
         return $pages;
     }
 
@@ -222,6 +227,31 @@ final class PublicSeoTest extends PublicSiteHttpTestCase
             }
             self::assertStringContainsString('<a class="skip-link" href="#main">', $body, $path);
             self::assertStringContainsString('id="main"', $body, $path);
+        }
+    }
+
+    public function testEveryFormControlHasALabelAndErrorsPointToExistingElements(): void
+    {
+        foreach ($this->allPages() as $path) {
+            $body = $this->body($path);
+            preg_match_all('#<(?:input|select|textarea)\b([^>]*)>#', $body, $controls);
+            foreach ($controls[1] as $attributes) {
+                if (str_contains($attributes, 'type="hidden"')) {
+                    continue;
+                }
+                self::assertSame(1, preg_match('#\bid="([^"]+)"#', $attributes, $id), "$path: a control has no id: $attributes");
+                self::assertMatchesRegularExpression('#<label for="' . preg_quote($id[1], '#') . '">#', $body, "$path: no label for {$id[1]}");
+            }
+        }
+
+        // Errors: every aria-describedby and every link of the summary has its target, and the page announces them.
+        $bad = $this->client()->get('/richiedi-disponibilita/appartamenti?check_in=2027-06-14&check_out=2027-06-10&adults=0')->body;
+        self::assertStringContainsString('role="alert"', $bad);
+        preg_match_all('#aria-describedby="([^"]+)"|href="\#([^"]+)"#', $bad, $refs);
+        $targets = array_filter(array_merge($refs[1], $refs[2]));
+        self::assertNotEmpty(array_filter($refs[1]));
+        foreach ($targets as $target) {
+            self::assertStringContainsString('id="' . $target . '"', $bad, "target $target");
         }
     }
 
@@ -265,7 +295,10 @@ final class PublicSeoTest extends PublicSiteHttpTestCase
     public function testPublicPagesAreLightweight(): void
     {
         $this->saveSettings(['phone_landline' => '+39 0524 111111', 'email' => 'info@example.test', 'address' => "Via Esempio 1\n43000 Parma", 'whatsapp' => '393331234567']);
-        foreach (['/', '/appartamenti', '/appartamenti/rosa'] as $path) {
+        $search = '?check_in=2027-06-10&check_out=2027-06-14&adults=2';
+        $steps = ['/richiedi-disponibilita' . $search, '/richiedi-disponibilita/appartamenti' . $search,
+            '/richiedi-disponibilita/dati' . $search . '&apartment=margherita'];
+        foreach (['/', '/appartamenti', '/appartamenti/rosa', ...$steps] as $path) {
             self::assertLessThan(20_000, strlen($this->body($path)), "$path HTML size");
         }
         self::assertLessThan(30_000, strlen($this->client()->get('/wp-content/themes/lavolta/assets/site.css')->body), 'one small stylesheet, no JavaScript, no web fonts');

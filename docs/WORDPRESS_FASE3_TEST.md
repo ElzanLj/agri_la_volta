@@ -68,7 +68,7 @@ Cambiati: `AdminAccessTest` (pagine nuove nell'elenco controllato, ordine dei me
 | `ApartmentContentHttpTest` 411–647 | pagine pubbliche: fasi 4 e 6 |
 | `SiteSettingsTest` 106, 150, 162, 184, 316–408 | valori mostrati sul sito pubblico: fase 4 |
 | `SiteSettingsTest` 434, 487 | pagina 503 pubblica: fase 4 |
-| `RulesAndPricesHttpTest` 241, 261; `MinimumGuestsHttpTest` 25–147; `AdminActionsTest::testApartmentLimitsAreAppliedByThePublicRequest` | modulo pubblico: fase 5 |
+| `RulesAndPricesHttpTest` 241, 261; `MinimumGuestsHttpTest` 25–147; `AdminActionsTest::testApartmentLimitsAreAppliedByThePublicRequest` | modulo pubblico: fase 5 (i metodi di `MinimumGuestsHttpTest` sul pannello, dal 147, sono già coperti qui in fase 3) |
 | `RulesAndPricesHttpTest` 37–97 | richieste: già in fase 2 |
 | `EndToEndTest` | fase 5 |
 | `AdminStyleHttpTest` | menu e cornice sono di WordPress; resta `AdminStyleTest` |

@@ -305,7 +305,7 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
         self::assertStringContainsString('sull%27appartamento%20Mimosa', $this->body('/appartamenti/mimosa'), 'the apartment page pre-fills the apartment name');
         self::assertStringContainsString('Hello%2C%20I%20would%20like%20some%20information', $this->body('/en/contact'));
         self::assertStringContainsString('href="tel:+390521123456"', $this->body('/'), 'phone and email are reachable from every page');
-        self::assertStringContainsString('<dl class="details">', $this->body('/richiedi-disponibilita'), 'and from the request page');
+        self::assertStringContainsString('href="tel:+390521123456"', $this->body('/richiedi-disponibilita'), 'and from the request page');
     }
 
     public function testTheRequestPageIsNoindexAndNotCacheable(): void
@@ -317,7 +317,22 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
             self::assertMatchesRegularExpression("#<meta name='robots' content='[^']*noindex[^']*' />#", $response->body, $path);
             self::assertStringNotContainsString('rel="canonical"', $response->body, $path);
             self::assertStringContainsString('no-store', $response->headerLine('Cache-Control'), $path);
-            self::assertStringContainsString('[FASE 5]', $response->body, $path);
+            self::assertStringContainsString('name="check_in"', $response->body, $path);
+        }
+    }
+
+    public function testTheReadableStepsOfTheRequestAreNoindexAndNotCacheable(): void
+    {
+        foreach ([
+            self::path('request'),
+            self::path('request.apartments') . '?check_in=2027-06-10&check_out=2027-06-14&adults=2',
+            self::path('request.received') . '?rif=ABC234',
+        ] as $path) {
+            $response = $this->client()->get($path);
+
+            self::assertSame(200, $response->status, $path);
+            self::assertMatchesRegularExpression("#<meta name='robots' content='[^']*noindex[^']*' />#", $response->body, $path);
+            self::assertStringContainsString('no-store', $response->headerLine('Cache-Control'), $path);
         }
     }
 
@@ -336,32 +351,6 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
         }
     }
 
-    public function testTheRequestPageSumsUpTheValidDatesReceivedAndIgnoresTheRest(): void
-    {
-        $before = $this->snapshot();
-        $query = static fn (array $over = []): string => '?' . http_build_query($over + ['check_in' => '2027-06-10', 'check_out' => '2027-06-14', 'adults' => '2', 'children' => '1']);
-
-        self::assertStringContainsString('Dal 10/06/2027 al 14/06/2027 (4 notti) · 2 adulti, 1 bambino.', $this->body('/richiedi-disponibilita' . $query()));
-        self::assertStringContainsString('From 10 June 2027 to 14 June 2027 (4 nights) · 2 adults, 1 child.', $this->body('/en/request-availability' . $query()));
-
-        // Guests that are not valid: only the dates.
-        $dates = $this->mainOf('/richiedi-disponibilita' . $query(['adults' => '0']));
-        self::assertStringContainsString('Dal 10/06/2027 al 14/06/2027', $dates);
-        self::assertStringNotContainsString('adult', $dates);
-
-        // Dates that are not valid: no summary at all, and nothing of what was sent comes back.
-        foreach ([
-            ['check_in' => '2027-02-30'], ['check_in' => '2027-06-14'], ['check_out' => '2027-06-01'], ['check_in' => '2020-01-01'],
-            ['check_in' => '<script>alert(1)</script>'], ['check_in' => ['2027-06-10']], ['check_in' => ''], ['check_out' => '2027-12-31'],
-        ] as $over) {
-            $main = $this->mainOf('/richiedi-disponibilita' . $query($over));
-            self::assertStringNotContainsString('search-summary', $main, json_encode($over));
-            self::assertStringNotContainsString('alert(1)', $main);
-            self::assertStringContainsString('<h1>Richiedi disponibilità</h1>', $main);
-        }
-        $this->assertDatabaseUnchanged($before, 'the search only reads');
-    }
-
     public function testNoPublicPageWritesToTheDatabase(): void
     {
         $this->seedRequest();
@@ -370,7 +359,12 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
         foreach ($this->infoPages() as [$key, $locale]) {
             $this->client()->get(self::path($key, $locale));
         }
-        $this->client()->get('/richiedi-disponibilita?check_in=2027-06-10&check_out=2027-06-14&adults=2');
+        $search = '?check_in=2027-06-10&check_out=2027-06-14&adults=2';
+        foreach (['request' => $search, 'request.apartments' => $search, 'request.details' => $search . '&apartment=margherita', 'request.received' => '?rif=TEST-0001'] as $key => $query) {
+            foreach (['it', 'en'] as $locale) {
+                self::assertSame(200, $this->client()->get(self::path($key, $locale) . $query)->status, "$key $locale");
+            }
+        }
         $this->client()->get('/appartamenti/rosa');
 
         $this->assertDatabaseUnchanged($before, 'GET requests on public pages must never write');

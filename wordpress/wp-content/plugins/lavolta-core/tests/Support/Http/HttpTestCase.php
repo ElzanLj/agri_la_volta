@@ -24,6 +24,7 @@ abstract class HttpTestCase extends TestCase
         'apartments', 'apartment_translations', 'booking_requests', 'bookings', 'availability_blocks',
         'seasonal_rates', 'pricing_rules', 'audit_log', 'amenities', 'apartment_amenities',
         'site_settings', 'pages', 'page_translations', 'page_sections', 'page_section_translations',
+        'email_outbox', 'rate_limit_hits',
     ];
 
     protected const PLUGIN_PAGES = [

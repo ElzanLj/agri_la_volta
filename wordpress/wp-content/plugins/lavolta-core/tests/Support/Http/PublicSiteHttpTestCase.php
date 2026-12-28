@@ -18,6 +18,9 @@ abstract class PublicSiteHttpTestCase extends HttpTestCase
 {
     private const STORAGE = '/var/www/html/wp-content/lavolta-storage';
 
+    /** LAVOLTA_SECRET of the test site (docker-compose.yml): fictitious, it signs the tokens of the public forms. */
+    protected const TEST_SECRET = 'fictitious-public-form-secret-for-tests-only';
+
     protected const INFO_PAGES = ['home', 'farm', 'apartments', 'around', 'contact', 'privacy', 'cookies', 'request'];
     protected const SLUGS = ['margherita', 'girasole', 'rosa', 'mimosa', 'ciclamino', 'viola'];
 
@@ -69,6 +72,16 @@ abstract class PublicSiteHttpTestCase extends HttpTestCase
     {
         SettingsCache::delete();
         SiteSettings::forget();
+    }
+
+    /**
+     * A token of the public forms as the site would have issued it $secondsAgo seconds ago. The default is old
+     * enough for the minimum filling time; 0 gives a "too fast" one, more than 7200 an expired one.
+     */
+    protected static function formToken(int $secondsAgo = 100, ?string $secret = null): string
+    {
+        $time = (string) (time() - $secondsAgo);
+        return $time . '.' . hash_hmac('sha256', 'public-request|' . $time, $secret ?? self::TEST_SECRET);
     }
 
     /** @param array<string, string> $params */
