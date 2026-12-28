@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace LaVolta\Media;
 
 use LaVolta\Support\Paths;
+use LaVolta\Support\Url;
 
 /**
  * Where the photographs live. Names are always built here from a 32-hex-digit key: a path never contains
  * anything that came from the browser.
  *
  *   master    <storage>/media/<key>.jpg
- *   variants  <storage>/media-public/<aa>/<key>-<width>.webp|jpg   (not served yet: the media library of WordPress comes in phase 6)
+ *   variants  <public>/<aa>/<key>-<width>.webp|jpg
  *   scratch   <storage>/media/tmp/<random>/          (work area of one upload; always removed)
  *
- * <storage> is the private folder of the plugin (Paths::storage()).
+ * <storage> is the private folder of the plugin (Paths::storage()). <public> is the folder the web serves: in
+ * WordPress uploads/lavolta (set by the Wp layer with useWeb()), otherwise <storage>/media-public. The master
+ * is never in it.
  *
  * The two roots can be redirected for tests (override()) or, without touching the code, with the environment
  * variables MEDIA_STORAGE_PATH and MEDIA_PUBLIC_PATH (the tests use them so they never touch real photographs).
@@ -23,11 +26,20 @@ final class MediaPaths
 {
     private static ?string $storageOverride = null;
     private static ?string $publicOverride = null;
+    private static ?string $webRoot = null;
+    private static ?string $webUrl = null;
 
     public static function override(?string $storage, ?string $public): void
     {
         self::$storageOverride = $storage;
         self::$publicOverride = $public;
+    }
+
+    /** Where this site publishes the variants: folder and address of it (without the final slash). */
+    public static function useWeb(?string $root, ?string $url): void
+    {
+        self::$webRoot = $root;
+        self::$webUrl = $url === null ? null : rtrim($url, '/');
     }
 
     public static function storageRoot(): string
@@ -37,7 +49,7 @@ final class MediaPaths
 
     public static function publicRoot(): string
     {
-        return rtrim(self::$publicOverride ?? self::fromEnvironment('MEDIA_PUBLIC_PATH', Paths::storage('media-public')), '/\\');
+        return rtrim(self::$publicOverride ?? self::fromEnvironment('MEDIA_PUBLIC_PATH', self::$webRoot ?? Paths::storage('media-public')), '/\\');
     }
 
     public static function isKey(string $key): bool
@@ -85,10 +97,14 @@ final class MediaPaths
         return self::storageRoot() . '/tmp';
     }
 
-    /** Public address of a variant (without the version query), e.g. /media/ab/abcd…-800.webp */
+    /**
+     * Public address of a variant (without the version query), ready to print: under the address given by useWeb(),
+     * otherwise /media/ab/abcd…-800.webp under the base path of the site.
+     */
     public static function variantUrlPath(string $key, int $width, string $extension): string
     {
-        return '/media/' . substr(self::checked($key), 0, 2) . '/' . $key . '-' . $width . '.' . $extension;
+        $path = substr(self::checked($key), 0, 2) . '/' . $key . '-' . $width . '.' . $extension;
+        return (self::$webUrl ?? Url::to('/media')) . '/' . $path;
     }
 
     private static function checked(string $key): string

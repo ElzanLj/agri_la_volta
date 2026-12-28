@@ -16,6 +16,8 @@ use LaVolta\Wp\Admin\Pages\ConfirmPasswordPage;
 use LaVolta\Wp\Admin\Pages\EmailPage;
 use LaVolta\Wp\Admin\Pages\ExportPage;
 use LaVolta\Wp\Admin\Pages\HomePage;
+use LaVolta\Wp\Admin\Pages\MediaPage;
+use LaVolta\Wp\Admin\Pages\PagesOverviewPage;
 use LaVolta\Wp\Admin\Pages\PricingPage;
 use LaVolta\Wp\Admin\Pages\RequestsPage;
 use LaVolta\Wp\Admin\Pages\SettingsPage;
@@ -70,6 +72,8 @@ final class Menu
         self::top(__('Sito', 'lavolta'), $apartments, 'dashicons-admin-home', 3.2);
         self::sub($apartments->slug(), $apartments);
         self::sub($apartments->slug(), new AmenitiesPage());
+        self::sub($apartments->slug(), new PagesOverviewPage());
+        self::sub($apartments->slug(), new MediaPage());
         self::sub($apartments->slug(), new SettingsPage());
 
         $email = new EmailPage();

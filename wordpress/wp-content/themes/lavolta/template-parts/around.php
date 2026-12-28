@@ -19,7 +19,7 @@ $page = ViewData::page();
 <?php endif; ?>
 <?php if ($page['sections'] !== []): ?>
     <div class="section-cards">
-<?php part('_sections', ['sections' => $page['sections']]); ?>
+<?php part('_sections', ['sections' => $page['sections'], 'eagerFirst' => true]); ?>
     </div>
 <?php else: ?>
     <p class="notice"><?= e(t($page['pending'] ? 'page.preparing' : 'page.pending')) ?></p>

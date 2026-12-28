@@ -24,12 +24,12 @@ abstract class HttpTestCase extends TestCase
         'apartments', 'apartment_translations', 'booking_requests', 'bookings', 'availability_blocks',
         'seasonal_rates', 'pricing_rules', 'audit_log', 'amenities', 'apartment_amenities',
         'site_settings', 'pages', 'page_translations', 'page_sections', 'page_section_translations',
-        'email_outbox', 'rate_limit_hits',
+        'email_outbox', 'rate_limit_hits', 'media', 'apartment_photos',
     ];
 
     protected const PLUGIN_PAGES = [
         'lavolta', 'lavolta-richieste', 'lavolta-prenotazioni', 'lavolta-calendario', 'lavolta-blocchi', 'lavolta-listino',
-        'lavolta-simulatore', 'lavolta-appartamenti', 'lavolta-servizi', 'lavolta-impostazioni', 'lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-conferma-password',
+        'lavolta-simulatore', 'lavolta-appartamenti', 'lavolta-servizi', 'lavolta-foto', 'lavolta-pagine', 'lavolta-impostazioni', 'lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-conferma-password',
     ];
 
     protected PDO $db;
@@ -87,6 +87,7 @@ abstract class HttpTestCase extends TestCase
         $this->db->exec("DELETE FROM {{_}}usermeta WHERE meta_key IN ('session_tokens', 'lavolta_last_login', '_new_email')");
         $this->db->exec("DELETE FROM {{_}}usermeta WHERE meta_key LIKE 'lavolta\\_sess\\_%'");
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_test_refuse_db'");
+        $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_test_read_tables'");
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_login_limit_failure'");
         foreach (self::$users ?? [] as $id => $user) {
             $this->db->prepare("UPDATE {{_}}users SET user_pass = ?, user_email = ?, user_activation_key = '' WHERE ID = ?")
@@ -277,7 +278,7 @@ abstract class HttpTestCase extends TestCase
             $row = $this->db->query("CHECKSUM TABLE {{{$table}}}")->fetch();
             $result[$table] = (string) $row['Checksum'];
         }
-        $result['wp_pages'] = serialize($this->db->query("SELECT p.ID, p.post_name, p.post_parent, p.post_status, m.meta_key, m.meta_value FROM {{_}}posts p
+        $result['wp_pages'] = serialize($this->db->query("SELECT p.ID, p.post_name, p.post_parent, p.post_status, p.post_title, p.post_excerpt, p.post_content, m.meta_key, m.meta_value FROM {{_}}posts p
             JOIN {{_}}postmeta m ON m.post_id = p.ID AND m.meta_key IN ('_lavolta_page_key', '_lavolta_locale') ORDER BY p.ID, m.meta_key")->fetchAll());
         $result['users'] = serialize($this->db->query('SELECT ID, user_login, user_pass, user_email FROM {{_}}users ORDER BY ID')->fetchAll());
         return $result;

@@ -74,6 +74,94 @@ final class ImageFixtures
         return $this->path($name);
     }
 
+    // === Pictures full of private data (all invented) ==============================
+
+    /** Every string hidden in the fixtures below: none may be left in any file of the site. */
+    public const PRIVATE_MARKERS = ['FictitiousPhone 99', 'GPSLatitude', 'GPSLongitude', 'SEGRETO-XMP', 'SEGRETO-IPTC', 'ns.adobe.com', 'Photoshop 3.0', '8BIM', 'Exif\0\0', 'eXIf'];
+
+    /** A JPEG with EXIF (phone model and GPS position), XMP with the position and an IPTC block. */
+    public function jpegWithGps(int $width = 1700, int $height = 1100, string $name = 'gps.jpg'): string
+    {
+        $jpeg = (string) file_get_contents($this->jpeg($width, $height, 'plain-' . $name));
+        $segment = static fn (int $marker, string $data): string => "\xFF" . chr($marker) . pack('n', strlen($data) + 2) . $data;
+        $iptc = '';
+        foreach ([5 => 'SEGRETO-IPTC titolo', 116 => 'SEGRETO-IPTC autore', 120 => 'SEGRETO-IPTC didascalia'] as $dataset => $text) {
+            $iptc .= "\x1C\x02" . chr($dataset) . pack('n', strlen($text)) . $text;
+        }
+        $resource = "8BIM\x04\x04\x00\x00" . pack('N', strlen($iptc)) . $iptc . (strlen($iptc) % 2 === 1 ? "\x00" : '');
+        $private = $segment(0xE1, "Exif\0\0" . $this->tiffWithGps())
+            . $segment(0xE1, "http://ns.adobe.com/xap/1.0/\0" . $this->xmpWithGps())
+            . $segment(0xED, "Photoshop 3.0\0" . $resource);
+        return $this->write($name, substr($jpeg, 0, 2) . $private . substr($jpeg, 2));
+    }
+
+    /** A PNG with an eXIf chunk (model and GPS) and XMP in a text chunk. */
+    public function pngWithExif(string $name = 'gps.png'): string
+    {
+        $png = (string) file_get_contents($this->png(900, 600, false, 'plain-' . $name));
+        $png = $this->insertChunk($png, 'iTXt', "XML:com.adobe.xmp\0\0\0\0\0" . $this->xmpWithGps());
+        return $this->write($name, $this->insertChunk($png, 'eXIf', $this->tiffWithGps()));
+    }
+
+    /** A WebP in the extended format with EXIF (model and GPS) and XMP chunks. */
+    public function webpWithExif(string $name = 'gps.webp'): string
+    {
+        $simple = (string) file_get_contents($this->webp(900, 600, 'plain-' . $name));
+        $chunk = static fn (string $type, string $data): string => $type . pack('V', strlen($data)) . $data . (strlen($data) % 2 === 1 ? "\x00" : '');
+        $canvas = substr(pack('V', 899), 0, 3) . substr(pack('V', 599), 0, 3);
+        $payload = 'WEBP' . $chunk('VP8X', "\x0C\x00\x00\x00" . $canvas) . substr($simple, 12)
+            . $chunk('EXIF', $this->tiffWithGps()) . $chunk('XMP ', $this->xmpWithGps());
+        return $this->write($name, 'RIFF' . pack('V', strlen($payload)) . $payload);
+    }
+
+    /**
+     * What exif_read_data finds in a picture: PHP reads JPEG and TIFF only, so for PNG and WebP the EXIF chunk is
+     * taken out and read as the TIFF it is.
+     *
+     * @return array<string, mixed>
+     */
+    public function exifOf(string $path): array
+    {
+        $bytes = (string) file_get_contents($path);
+        if (str_starts_with($bytes, "\x89PNG") && ($at = strpos($bytes, 'eXIf')) !== false) {
+            $path = $this->write('exif-of.tif', substr($bytes, $at + 4, (int) unpack('N', substr($bytes, $at - 4, 4))[1]));
+        } elseif (str_starts_with($bytes, 'RIFF') && ($at = strpos($bytes, 'EXIF')) !== false) {
+            $path = $this->write('exif-of.tif', substr($bytes, $at + 8, (int) unpack('V', substr($bytes, $at + 4, 4))[1]));
+        }
+        $data = @exif_read_data($path);
+        return is_array($data) ? $data : [];
+    }
+
+    /** A big-endian TIFF written byte by byte: IFD0 with Model and GPSInfo, then the GPS IFD (invented position). */
+    private function tiffWithGps(): string
+    {
+        $entry = static fn (int $tag, int $type, int $count, string $value): string => pack('nnN', $tag, $type, $count) . str_pad($value, 4, "\x00");
+        $model = "FictitiousPhone 99\x00";
+        $modelAt = 8 + 2 + 2 * 12 + 4;
+        $gpsAt = $modelAt + strlen($model) + strlen($model) % 2;
+        $latitudeAt = $gpsAt + 2 + 5 * 12 + 4;
+        $ifd0 = pack('n', 2)
+            . $entry(0x0110, 2, strlen($model), pack('N', $modelAt))
+            . $entry(0x8825, 4, 1, pack('N', $gpsAt))
+            . pack('N', 0);
+        $gps = pack('n', 5)
+            . $entry(0x0000, 1, 4, "\x02\x03\x00\x00")
+            . $entry(0x0001, 2, 2, 'N')
+            . $entry(0x0002, 5, 3, pack('N', $latitudeAt))
+            . $entry(0x0003, 2, 2, 'E')
+            . $entry(0x0004, 5, 3, pack('N', $latitudeAt + 24))
+            . pack('N', 0);
+        $degrees = static fn (int $d, int $m, int $s): string => pack('NNNNNN', $d, 1, $m, 1, $s, 1);
+        return "MM\x00\x2A" . pack('N', 8) . $ifd0 . $model . str_repeat("\x00", strlen($model) % 2) . $gps . $degrees(45, 7, 30) . $degrees(9, 12, 15);
+    }
+
+    private function xmpWithGps(): string
+    {
+        return '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+            . '<rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:GPSLatitude="45,7.5N" exif:GPSLongitude="9,12.25E" exif:UserComment="SEGRETO-XMP"/>'
+            . '</rdf:RDF></x:xmpmeta>';
+    }
+
     /** A JPEG with a comment segment holding text (for example PHP code). */
     public function jpegWithComment(string $comment, string $name = 'comment.jpg'): string
     {

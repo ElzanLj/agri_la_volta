@@ -34,8 +34,12 @@ final class Surface
         add_filter('wp_speculation_rules_configuration', '__return_null');
         add_filter('wp_sitemaps_enabled', '__return_false');
 
-        // oEmbed.
+        // oEmbed: no embed view either, it would print a title and an excerpt as stored.
         remove_action('rest_api_init', 'wp_oembed_register_route');
+        add_filter('request', static function (array $vars): array {
+            unset($vars['embed']);
+            return $vars;
+        });
 
         // Comments and trackbacks.
         add_filter('comments_open', '__return_false', 99);

@@ -50,6 +50,8 @@ services:
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
       - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
       - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
+      # Limiti di caricamento del sito (12M/13M/128M), come un buon hosting condiviso.
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
     depends_on:
       db:
         condition: service_healthy
@@ -70,6 +72,8 @@ services:
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
       - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
       - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
+      # Limiti di caricamento del sito (12M/13M/128M), come un buon hosting condiviso.
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
     depends_on:
       db:
         condition: service_healthy
@@ -114,7 +118,11 @@ services:
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
       - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
       - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
+      # Limiti di caricamento del sito (12M/13M/128M), come un buon hosting condiviso.
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
       - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
+      # La «uploads» del sito di prova è separata: il volume wp_core è condiviso con il sito di sviluppo.
+      - ./wordpress/.dev-test-uploads:/var/www/html/wp-content/uploads
       # Sonda dei test: segnala con un'intestazione che la pagina ha chiesto di non essere messa in cache.
       - ./wordpress/wp-content/plugins/lavolta-core/tests/Support/Http/cache-probe.php:/var/www/html/wp-content/mu-plugins/lavolta-test-cache-probe.php:ro
       # L'indirizzo del visitatore è quello della connessione (vedi il file).
@@ -134,7 +142,11 @@ services:
       - ./wordpress/wp-content/plugins/lavolta-core:/var/www/html/wp-content/plugins/lavolta-core
       - ./wordpress/wp-content/themes/lavolta:/var/www/html/wp-content/themes/lavolta
       - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
+      # Limiti di caricamento del sito (12M/13M/128M), come un buon hosting condiviso.
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
       - ./wordpress/.dev-test-storage:/var/www/html/wp-content/lavolta-storage
+      # La «uploads» del sito di prova è separata: il volume wp_core è condiviso con il sito di sviluppo.
+      - ./wordpress/.dev-test-uploads:/var/www/html/wp-content/uploads
       - ./vendor:/repo/vendor:ro
       - ./wordpress/wp-content/plugins/lavolta-core:/repo/wordpress/wp-content/plugins/lavolta-core
       - ./wordpress/wp-content/themes/lavolta:/repo/wordpress/wp-content/themes/lavolta

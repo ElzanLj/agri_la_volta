@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LaVolta\Wp\Front;
+
+use LaVolta\Security\OriginCheck;
+use LaVolta\Service\PageAdminService;
+use LaVolta\Wp\Capability;
+use LaVolta\Wp\Plugin;
+use WP_Post;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Under the editor of the fixed pages: title and description for search engines, "Bozza" on the legal pages, and the
+ * main heading of the home page (whose WordPress title "Home" is never shown).
+ */
+final class PageMetaBox
+{
+    private const NONCE_FIELD = 'lavolta_page_nonce';
+
+    public static function register(): void
+    {
+        add_action('add_meta_boxes_page', [self::class, 'add']);
+        add_action('save_post_page', [self::class, 'save']);
+    }
+
+    public static function add(WP_Post $post): void
+    {
+        if (Pages::definitionFor($post->ID) !== null && current_user_can(Capability::MANAGE)) {
+            add_meta_box('lavolta-page', __('Testi per Google e bozza', 'lavolta'), [self::class, 'render'], 'page', 'normal', 'high');
+        }
+    }
+
+    public static function render(WP_Post $post): void
+    {
+        $page = Pages::definitionFor($post->ID);
+        if ($page === null) {
+            return;
+        }
+        echo '<input type="hidden" name="' . esc_attr(self::NONCE_FIELD) . '" value="' . esc_attr(wp_create_nonce(self::action($post->ID))) . '">';
+        if ($page['key'] === 'home') {
+            self::field($post->ID, BlockContent::META_HEADING, __('Titolo in alto nella home (facoltativo)', 'lavolta'), PageAdminService::TITLE_MAX, __('Il titolo «Home» qui sopra non compare sul sito. Se lasci vuoto questo campo, il sito usa il titolo di prima.', 'lavolta'));
+        } else {
+            echo '<p>' . e(__('Il titolo in alto è il titolo della pagina: se lo lasci vuoto, il sito usa il titolo di prima.', 'lavolta')) . '</p>';
+        }
+        self::field($post->ID, BlockContent::META_TITLE, __('Titolo per Google', 'lavolta'), PageAdminService::META_TITLE_MAX, sprintf(__('Facoltativo. Consigliati al massimo %d caratteri.', 'lavolta'), PageAdminService::META_TITLE_ADVISED));
+        self::field($post->ID, BlockContent::META_DESCRIPTION, __('Descrizione per Google', 'lavolta'), PageAdminService::META_DESCRIPTION_MAX, sprintf(__('Facoltativa. Consigliati al massimo %d caratteri.', 'lavolta'), PageAdminService::META_DESCRIPTION_ADVISED));
+        if (in_array($page['key'], PageAdminService::DRAFT_PAGES, true)) {
+            echo '<p><label><input type="checkbox" name="' . esc_attr(BlockContent::META_DRAFT) . '" value="1"' . (BlockContent::isDraft($post->ID, $page['key']) ? ' checked' : '') . '> '
+                . e(__('Bozza: mostra sul sito l\'avviso che il testo va ancora verificato', 'lavolta')) . '</label></p>';
+        }
+    }
+
+    private static function field(int $id, string $name, string $label, int $max, string $hint): void
+    {
+        echo '<p><label for="' . esc_attr($name) . '"><strong>' . e($label) . '</strong></label><br>'
+            . '<input type="text" class="large-text" id="' . esc_attr($name) . '" name="' . esc_attr($name) . '" maxlength="' . (int) $max . '"'
+            . ' value="' . e((string) get_post_meta($id, $name, true)) . '" aria-describedby="' . esc_attr($name) . '-hint">'
+            . '<span class="description" id="' . esc_attr($name) . '-hint">' . e($hint) . '</span></p>';
+    }
+
+    private static function action(int $id): string
+    {
+        return 'lavolta_page_meta_' . $id;
+    }
+
+    /** The meta box is sent by the editor as a POST of its own, to post.php. */
+    public static function save(int $id): void
+    {
+        $page = Pages::definitionFor($id);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified below, read from the body only
+        $nonce = isset($_POST[self::NONCE_FIELD]) && is_string($_POST[self::NONCE_FIELD]) ? sanitize_key(wp_unslash($_POST[self::NONCE_FIELD])) : '';
+        if ($page === null || $nonce === '' || !current_user_can(Capability::MANAGE) || !current_user_can('edit_post', $id)) {
+            return;
+        }
+        if (!wp_verify_nonce($nonce, self::action($id))
+            || !OriginCheck::allowed((string) wp_unslash($_SERVER['HTTP_ORIGIN'] ?? ''), (string) wp_unslash($_SERVER['HTTP_REFERER'] ?? ''), admin_url())) {
+            Plugin::app()->logger->warning('CSRF check failed');
+            return;
+        }
+        $fields = [BlockContent::META_TITLE => PageAdminService::META_TITLE_MAX, BlockContent::META_DESCRIPTION => PageAdminService::META_DESCRIPTION_MAX];
+        if ($page['key'] === 'home') {
+            $fields[BlockContent::META_HEADING] = PageAdminService::TITLE_MAX;
+        }
+        foreach ($fields as $name => $max) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- plain text, escaped on output
+            $value = isset($_POST[$name]) && is_string($_POST[$name]) ? wp_unslash($_POST[$name]) : null;
+            if ($value === null) {
+                continue;
+            }
+            // Plain text, kept as written ("<" included): it is encoded wherever it is printed.
+            $value = trim((string) preg_replace('/[\s\x00-\x1F\x7F]+/u', ' ', wp_check_invalid_utf8($value)));
+            if (mb_strlen($value) <= $max && $value !== (string) get_post_meta($id, $name, true)) {
+                update_post_meta($id, $name, wp_slash($value));
+            }
+        }
+        if (in_array($page['key'], PageAdminService::DRAFT_PAGES, true)) {
+            $draft = !empty($_POST[BlockContent::META_DRAFT]); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+            if ($draft !== BlockContent::isDraft($id, $page['key'])) {
+                update_post_meta($id, BlockContent::META_DRAFT, $draft ? '1' : '0');
+            }
+        }
+    }
+}

@@ -15,6 +15,7 @@ use LaVolta\Domain\StateException;
 use LaVolta\Domain\ValidationException;
 use LaVolta\Service\AmenityService;
 use LaVolta\Service\ApartmentAdminService;
+use LaVolta\Service\ApartmentGalleryService;
 use LaVolta\Wp\Admin\AdminUrl;
 use LaVolta\Wp\Admin\Flash;
 use LaVolta\Wp\Admin\Input;
@@ -22,8 +23,9 @@ use LaVolta\Wp\Admin\RecordPage;
 use LaVolta\Wp\Plugin;
 
 /**
- * The apartments: list and details (&id=N). The gallery of photos arrives with the photos (phase 6). All writes go
- * through ApartmentAdminService, which replaces every field: the form must always carry all of them.
+ * The apartments: list and, for one of them (&id=N), its gallery of photographs and its details. The details are
+ * written by ApartmentAdminService, which replaces every field: the form must always carry all of them. The gallery
+ * has small forms of its own, written by ApartmentGalleryService.
  */
 final class ApartmentsPage extends RecordPage
 {
@@ -47,7 +49,7 @@ final class ApartmentsPage extends RecordPage
     protected function prepare(): void
     {
         if (!$this->hasId()) {
-            $this->show('apartments/index', $this->title(), ['rows' => $this->queries()->apartments()]);
+            $this->show('apartments/index', $this->title(), ['rows' => $this->queries()->apartments(), 'photoCounts' => $this->photoCounts()]);
             return;
         }
         $row = $this->row();
@@ -56,16 +58,108 @@ final class ApartmentsPage extends RecordPage
             return;
         }
         $id = (int) $row['id'];
-        $this->form($row, $this->valuesFromDatabase($row), array_map('strval', $this->assignedAmenityIds($id)), (int) $row['row_version']);
+        $this->storedForm($row);
     }
 
     protected function handlePost(): void
     {
-        if (Input::post('lavolta_form') !== 'apartment_update') {
-            $this->refuse();
+        $id = $this->id() ?? 0;
+        switch (Input::post('lavolta_form')) {
+            case 'apartment_update':
+                $this->verifyPost('apartment_update', $id);
+                $this->update();
+                return;
+            case 'photo_add':
+                $this->verifyPost('photo_add', $id);
+                $this->addPhoto();
+                return;
+            case 'photo_up':
+                $this->verifyPost('photo_up', $id);
+                $this->changeEntry(static fn (ApartmentGalleryService $gallery, int $apartment, int $entry) => $gallery->move($apartment, $entry, 'up'), __('Foto spostata.', 'lavolta'));
+                return;
+            case 'photo_down':
+                $this->verifyPost('photo_down', $id);
+                $this->changeEntry(static fn (ApartmentGalleryService $gallery, int $apartment, int $entry) => $gallery->move($apartment, $entry, 'down'), __('Foto spostata.', 'lavolta'));
+                return;
+            case 'photo_remove':
+                $this->verifyPost('photo_remove', $id);
+                $this->changeEntry(static fn (ApartmentGalleryService $gallery, int $apartment, int $entry) => $gallery->remove($apartment, $entry), __('Foto tolta dalla galleria (resta nella libreria).', 'lavolta'));
+                return;
+            default:
+                $this->refuse();
         }
-        $this->verifyPost('apartment_update', $this->id() ?? 0);
-        $this->update();
+    }
+
+    private function addPhoto(): void
+    {
+        $row = $this->row();
+        if ($row === null) {
+            $this->notFound();
+            return;
+        }
+        $media = RowVersion::parse(Input::post('media_id')); // a positive integer, or 0 (not found)
+        $this->changeGallery($row, static fn (ApartmentGalleryService $gallery) => $gallery->add((int) $row['id'], $media), __('Foto aggiunta alla galleria.', 'lavolta'));
+    }
+
+    /** @param \Closure(ApartmentGalleryService, int, int): void $action on one entry of the gallery */
+    private function changeEntry(\Closure $action, string $done): void
+    {
+        $row = $this->row();
+        $entry = Input::post('entry_id');
+        if ($row === null || preg_match('/^[1-9]\d{0,9}\z/', $entry) !== 1) {
+            $this->notFound();
+            return;
+        }
+        $this->changeGallery($row, static fn (ApartmentGalleryService $gallery) => $action($gallery, (int) $row['id'], (int) $entry), $done);
+    }
+
+    /**
+     * Saved: a message and a redirect. Refused: the page of the apartment again, saying why.
+     *
+     * @param array<string, mixed> $row
+     * @param \Closure(ApartmentGalleryService): void $action
+     */
+    private function changeGallery(array $row, \Closure $action, string $done): void
+    {
+        try {
+            $action(new ApartmentGalleryService(Plugin::app()->db()));
+        } catch (StateException $e) {
+            match ($e->reason) {
+                'apartment_not_found' => $this->notFound(),
+                // What was chosen does not exist: an invalid value of the field.
+                'media_not_found' => $this->storedForm($row, ['media_id' => ErrorMessages::forCode($e->reason)], 422),
+                // The gallery is not what the page showed (full, already there, entry gone or of another apartment).
+                default => $this->storedForm($row, status: 409, notice: ErrorMessages::forCode($e->reason)),
+            };
+            return;
+        } catch (BusyException) {
+            $this->storedForm($row, status: 409, notice: self::busyMessage());
+            return;
+        }
+        Flash::ok($done);
+        $this->redirect(AdminUrl::page('appartamenti', ['id' => (int) $row['id']]));
+    }
+
+    /** @return array<int, int> number of photographs by apartment id */
+    private function photoCounts(): array
+    {
+        $counts = [];
+        foreach (Plugin::app()->db()->query('SELECT apartment_id, COUNT(*) AS n FROM {{apartment_photos}} GROUP BY apartment_id')->fetchAll() as $row) {
+            $counts[(int) $row['apartment_id']] = (int) $row['n'];
+        }
+        return $counts;
+    }
+
+    /**
+     * The page of an apartment with what is saved in it.
+     *
+     * @param array<string, mixed> $row
+     * @param array<string, string> $errors
+     */
+    private function storedForm(array $row, array $errors = [], int $status = 200, ?string $notice = null): void
+    {
+        $selected = array_map('strval', $this->assignedAmenityIds((int) $row['id']));
+        $this->form($row, $this->valuesFromDatabase($row), $selected, (int) $row['row_version'], $errors, $status, $notice);
     }
 
     private function update(): void
@@ -174,7 +268,10 @@ final class ApartmentsPage extends RecordPage
      */
     private function form(array $row, array $values, array $selected, int $version, array $errors = [], int $status = 200, ?string $notice = null, bool $stale = false, ?array $affected = null): void
     {
+        $gallery = new ApartmentGalleryService(Plugin::app()->db());
         $this->show('apartments/edit', sprintf(__('Appartamento %s', 'lavolta'), (string) $row['name']), [
+            'photos' => $gallery->gallery((int) $row['id']),
+            'available' => $gallery->available((int) $row['id']),
             'row' => $row,
             'values' => $values,
             'selected' => $selected,

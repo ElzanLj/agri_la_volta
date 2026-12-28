@@ -10,7 +10,7 @@ use LaVolta\Service\PricingConfigService;
 use LaVolta\Tests\Support\Http\SiteHttpTestCase;
 use LaVolta\Tests\Support\PricingFixtures as F;
 
-/** The screen of the apartments, without the gallery (phase 6). All prices are FICTITIOUS. */
+/** The screen of the apartments (its gallery is in ApartmentPhotosHttpTest). All prices are FICTITIOUS. */
 final class ApartmentsPageTest extends SiteHttpTestCase
 {
     /** @return array<string, string> a whole set of valid details */
@@ -30,14 +30,15 @@ final class ApartmentsPageTest extends SiteHttpTestCase
         return $this->scalar("SELECT $column FROM {{apartments}} WHERE slug = ?", [$slug]);
     }
 
-    public function testTheListShowsTheApartmentsWithoutPhotos(): void
+    public function testTheListShowsTheApartments(): void
     {
         $page = $this->page(self::APARTMENTS);
 
         self::assertSame(200, $page->status);
         self::assertStringContainsString('Margherita', $page->body);
         self::assertStringContainsString('page=lavolta-appartamenti&#038;id=' . $this->apartmentId(), $page->body);
-        self::assertStringNotContainsString('<th scope="col">Foto</th>', $page->body);
+        self::assertStringContainsString('<th scope="col">Foto</th>', $page->body);
+        self::assertSame(6, substr_count($page->body, 'senza foto'));
     }
 
     public function testTheFormShowsEveryFieldWithItsHints(): void
@@ -65,7 +66,11 @@ final class ApartmentsPageTest extends SiteHttpTestCase
         self::assertStringContainsString('Non indicato', $body);
         self::assertStringContainsString('Regola «numero minimo di persone» attiva', $body);
         self::assertStringContainsString('margherita', $body);
-        self::assertStringNotContainsString('lavolta-foto', $body, 'there is no page of photos yet');
+        // The gallery, empty: the screen (not only the menu of WordPress) links to Sito > Foto.
+        $screen = substr($body, (int) strpos($body, 'class="wrap lavolta-admin"'), (int) strpos($body, 'id="wpfooter"') - (int) strpos($body, 'class="wrap lavolta-admin"'));
+        self::assertStringContainsString('name="_version"', $screen);
+        self::assertStringContainsString('Foto (0 di 20)', $screen);
+        self::assertStringContainsString('lavolta-foto', $screen);
         self::assertStringContainsString('page=lavolta-impostazioni', $body, 'the hint links to the settings');
     }
 

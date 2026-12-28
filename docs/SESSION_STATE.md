@@ -4,6 +4,8 @@
 
 ## Snapshot
 
+> **Aggiornamento 2026-12-28 — fase WP 6 «Contenuti e foto» (stato corrente).** Ramo `fase-wp-06-contenuti`. La fase WP 5 è committata (`ea9ad38`: la riga sotto che la dà «non committata» è superata). Blocchi A (libreria foto), B (gallerie) e C (pagine nell'editor, conversione, «Sito › Pagine», importazione dal vecchio database) **nel working tree, NON committati**. Test e risultati in `docs/WORDPRESS_FASE6_TEST.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 6». Sul database di sviluppo la conversione dei testi è già avvenuta (14 pagine); l'importazione dal vecchio database è stata solo simulata. **Restano:** prova a mano dell'editor e delle foto, decisione su `import legacy --apply`, revisione di `wp-architect`, commit. **Prossima fase: WP 7.**
+
 > **Aggiornamento 2026-12-28 — fase WP 5 «Modulo pubblico» (stato corrente).** Ramo `fase-wp-05-modulo` (da `70cf168`, fase WP 4 committata). Blocchi A, B e C **nel working tree, NON committati**: rotte e guardie, passi 1–4, invio, ricevuta, pagina «problema», anti-spam, email al gestore. Test e risultati in `docs/WORDPRESS_FASE5_TEST.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 5». **Restano:** prova con una cache di pagina (serve il consenso per scaricare il plugin), prova a mano del modulo, revisione di `wp-architect`, commit. **Prossima fase: WP 6.**
 
 > **Aggiornamento 2026-12-27 — fase WP 4 «Tema e URL».** Il progetto è in corso di migrazione a WordPress; il vecchio sito in `app/` resta come riferimento fino alla fase WP 7. Fasi WP 0–3 committate (`f91d63e`, `6c83a87`, `a519eb6`, `cb45274`). **La fase WP 4 è nel working tree del ramo `fase-wp-04-tema`, NON committata:** blocco A (indirizzi, pagine, superficie di WordPress, intestazioni), blocco B (tema `lavolta` con la grafica del mockup, ricerca in home, 404, 503), blocco C (Open Graph, JSON-LD, robots, sitemap, drop-in `db-error.php`, controlli in Salute del sito e `doctor`, documenti). Progetto in `docs/WORDPRESS_FASE4_PROGETTO.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 4», test e risultati in `docs/WORDPRESS_FASE4_TEST.md`. **Rami in attesa di merge in `main`** (in catena): `fase-23-booking-pricing-rules`, `fase-wp-00-decisioni`, `fase-wp-01-fondamenta`, `fase-wp-02-gestione`, `fase-wp-03-listino`, poi `fase-wp-04-tema` dopo il commit. **Prossima fase: WP 5 — modulo pubblico.** Le note più sotto su «Obiettivo corrente», «Working tree» e «Test più recenti» riguardano il vecchio sito (prompt 23).
@@ -81,11 +83,11 @@ Vedi `docs/DECISIONS.md`: P1–P7 approvate; decisioni Fase 1, 1b, 2A, 2B, 3, 4,
 
 ## Prossimo passo esatto
 
-**Migrazione a WordPress (2026-12-27):**
+**Migrazione a WordPress (2026-12-28):**
 
-1. L'utente prova nel browser il sito pubblico della fase WP 4 (http://localhost:8081, anche da telefono e solo tastiera) e le pagine della fase WP 3, poi decide commit e unione dei rami (nessun commit, push o deploy senza una sua frase esplicita).
-2. Poi la **fase WP 5 — modulo pubblico** (6 passi della richiesta, anti-spam, idempotenza, nocache, date alternative): si cambia il gestore della rotta `request`, si toglie il segnaposto `[FASE 5]` e si usano le date della ricerca in home come valori iniziali. Verificare anche con una cache di pagina attiva.
-3. Da rivedere col titolare: traduzione inglese dei nuovi testi della home (`docs/MISSING_DATA.md`).
+1. L'utente prova nel browser le pagine nell'editor, Sito › Pagine, le foto e il modulo di richiesta (`docs/WORDPRESS_FASE6_TEST.md`, «Prova a mano»).
+2. Revisione di `wp-architect`, poi commit solo su richiesta esplicita (nessun commit, push o deploy senza una sua frase).
+3. **Fase WP 7** — rifinitura e consegna (vedi `WORDPRESS_ARCHITETTURA.md` §8).
 
 La roadmap dei prompt 24–32 del vecchio sito resta sospesa.
 

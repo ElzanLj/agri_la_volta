@@ -7,6 +7,7 @@ namespace LaVolta\Wp\Front;
 use LaVolta\Site\Locale;
 use LaVolta\Site\Routes;
 use LaVolta\Site\Text;
+use LaVolta\Wp\Capability;
 use RuntimeException;
 use WP_Post;
 
@@ -41,9 +42,9 @@ final class Pages
         add_filter('pre_trash_post', [self::class, 'refuseRemoval'], 10, 2);
         add_filter('pre_delete_post', [self::class, 'refuseRemoval'], 10, 2);
         add_filter('map_meta_cap', [self::class, 'noDeleteCapability'], 10, 4);
+        add_filter('map_meta_cap', [self::class, 'onlyTheManagerEdits'], 10, 4);
         add_filter('pre_update_option_show_on_front', [self::class, 'keepShowOnFront'], 10, 2);
         add_filter('pre_update_option_page_on_front', [self::class, 'keepPageOnFront'], 10, 2);
-        add_action('enqueue_block_editor_assets', [self::class, 'noteInTheEditor']);
     }
 
     /**
@@ -243,20 +244,6 @@ final class Pages
         return $problems;
     }
 
-    /** Until phase WP 6 the public text of these pages does not come from the editor: it says so. */
-    public static function noteInTheEditor(): void
-    {
-        $post = get_post();
-        if (!$post instanceof WP_Post || self::definitionFor($post->ID) === null) {
-            return;
-        }
-        $text = __('Quello che scrivi qui non compare ancora sul sito: il testo di questa pagina si modifica dalla fase 6.', 'lavolta');
-        wp_add_inline_script(
-            'wp-edit-post',
-            'wp.domReady(function(){wp.data.dispatch("core/notices").createNotice("warning",' . wp_json_encode($text) . ',{isDismissible:false});});'
-        );
-    }
-
     // === The locks ==============================================================
 
     /**
@@ -298,6 +285,21 @@ final class Pages
     {
         if (($cap === 'delete_post' || $cap === 'delete_page') && isset($args[0]) && self::definitionFor((int) (is_object($args[0]) ? $args[0]->ID : $args[0])) !== null) {
             return ['do_not_allow'];
+        }
+        return $caps;
+    }
+
+    /**
+     * The texts of the site are the manager's: who may edit other pages does not edit these.
+     *
+     * @param list<string> $caps
+     * @param list<mixed> $args
+     * @return list<string>
+     */
+    public static function onlyTheManagerEdits(array $caps, string $cap, int $userId, array $args): array
+    {
+        if (($cap === 'edit_post' || $cap === 'edit_page') && isset($args[0]) && self::definitionFor((int) (is_object($args[0]) ? $args[0]->ID : $args[0])) !== null) {
+            $caps[] = Capability::MANAGE;
         }
         return $caps;
     }

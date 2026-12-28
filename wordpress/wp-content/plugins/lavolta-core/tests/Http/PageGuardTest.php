@@ -111,16 +111,17 @@ final class PageGuardTest extends HttpTestCase
         foreach (['/contatti', '/dintorni', '/en/privacy'] as $path) {
             self::assertSame(200, $this->client()->get($path)->status, $path);
         }
+        self::assertStringContainsString('class="page-section"', $this->client()->get('/en/privacy')->body, 'the page created again has its texts');
     }
 
-    public function testTheEditorOfThesePagesSaysThatTheTextDoesNotComeFromThere(): void
+    public function testOnlyTheFixedPagesHaveTheTextsForSearchEngines(): void
     {
         $admin = $this->loggedInClient();
         $ours = (int) $this->scalar("SELECT post_id FROM {{_}}postmeta WHERE meta_key = '_lavolta_page_key' AND meta_value = 'farm' ORDER BY post_id LIMIT 1");
         $other = trim($this->wp('post', 'create', '--post_type=page', '--post_status=draft', '--post_title=Altra', '--porcelain'));
         try {
-            self::assertStringContainsString('dalla fase 6', $admin->get("/wp-admin/post.php?post=$ours&action=edit")->body);
-            self::assertStringNotContainsString('dalla fase 6', $admin->get("/wp-admin/post.php?post=$other&action=edit")->body);
+            self::assertStringContainsString('lavolta_page_nonce', $admin->get("/wp-admin/post.php?post=$ours&action=edit")->body);
+            self::assertStringNotContainsString('lavolta_page_nonce', $admin->get("/wp-admin/post.php?post=$other&action=edit")->body);
         } finally {
             $this->wp('post', 'delete', $other, '--force');
         }

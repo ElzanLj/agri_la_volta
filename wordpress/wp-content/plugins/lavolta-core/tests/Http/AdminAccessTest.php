@@ -19,7 +19,7 @@ final class AdminAccessTest extends HttpTestCase
     private const REVIEWED_PAGES = [
         'AccessPage' => 'lavolta-accesso', 'AmenitiesPage' => 'lavolta-servizi', 'ApartmentsPage' => 'lavolta-appartamenti', 'AuditPage' => 'lavolta-storico', 'BlocksPage' => 'lavolta-blocchi',
         'BookingsPage' => 'lavolta-prenotazioni', 'CalendarPage' => 'lavolta-calendario', 'ConfirmPasswordPage' => 'lavolta-conferma-password',
-        'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'PricingPage' => 'lavolta-listino',
+        'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'MediaPage' => 'lavolta-foto', 'PagesOverviewPage' => 'lavolta-pagine', 'PricingPage' => 'lavolta-listino',
         'RequestsPage' => 'lavolta-richieste', 'SettingsPage' => 'lavolta-impostazioni', 'SimulatorPage' => 'lavolta-simulatore',
     ];
 
@@ -311,7 +311,7 @@ final class AdminAccessTest extends HttpTestCase
         self::assertSame(array_keys($positions), array_keys($sorted), 'Gestione, Listino, Sito, Sistema');
 
         // Inside Listino and Sito.
-        foreach ([['lavolta-listino', 'lavolta-simulatore'], ['lavolta-appartamenti', 'lavolta-servizi', 'lavolta-impostazioni']] as $pages) {
+        foreach ([['lavolta-listino', 'lavolta-simulatore'], ['lavolta-appartamenti', 'lavolta-servizi', 'lavolta-foto', 'lavolta-impostazioni']] as $pages) {
             $start = (int) strpos($body, 'id="toplevel_page_' . $pages[0] . '"');
             $last = $start;
             foreach ($pages as $page) {

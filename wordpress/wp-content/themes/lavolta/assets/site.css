@@ -91,6 +91,15 @@ input, select, textarea { width: 100%; min-height: 44px; padding: .55rem .8rem; 
 .photo-arch { aspect-ratio: 1; border-radius: 1.4rem 14rem 1.4rem 1.4rem; box-shadow: var(--shadow); }
 .photo-wide { aspect-ratio: 21 / 9; border-radius: 1.25rem; margin-bottom: 2rem; }
 
+/* Photographs of the library: the gallery of an apartment (no slider, no script) and the covers on the cards */
+picture.photo, picture.photo img { display: block; width: 100%; height: auto; }
+.photo-section { margin: 0 0 1rem; }
+.photo-section img { border-radius: .9rem; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: .75rem; align-items: start; margin: 0 0 2rem; padding: 0; list-style: none; }
+.gallery-cover { grid-column: 1 / -1; }
+.gallery img { border-radius: 1.25rem; }
+.card picture.photo img { aspect-ratio: 16 / 10; object-fit: cover; }
+
 /* Cards */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
 .card { display: flex; flex-direction: column; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 1.4rem; box-shadow: var(--shadow); }

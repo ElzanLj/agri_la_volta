@@ -66,6 +66,16 @@ final class ApartmentContent
     /** Public path (with the installation prefix) of the cover's 1200 px variant, for og:image; null without a usable photo. */
     public static function coverPath(array $apartment): ?string
     {
+        return self::cover($apartment)['path'] ?? null;
+    }
+
+    /**
+     * The same variant with its size in pixels.
+     *
+     * @return ?array{path: string, width: int, height: int}
+     */
+    public static function cover(array $apartment): ?array
+    {
         $cover = $apartment['photos'][0] ?? null;
         if (!is_array($cover)) {
             return null;
@@ -78,6 +88,13 @@ final class ApartmentContent
                 $pick = $width;
             }
         }
-        return $pick > 0 ? MediaPaths::variantUrlPath((string) $cover['file_key'], $pick, 'jpg') : null;
+        if ($pick <= 0) {
+            return null;
+        }
+        return [
+            'path' => MediaPaths::variantUrlPath((string) $cover['file_key'], $pick, 'jpg'),
+            'width' => $pick,
+            'height' => (int) round((int) $cover['height'] * $pick / max(1, (int) $cover['width'])),
+        ];
     }
 }

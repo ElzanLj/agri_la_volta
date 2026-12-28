@@ -60,7 +60,7 @@ La sequenza operativa ora è **14 → 32** (`prompts/README.md`, `docs/PRE_RELEA
 - [ ] **Prompt 27:** il backup delle foto contiene i **master** (`storage/media/*.jpg`) e le righe di `media`; le varianti si rigenerano da «Rigenera le versioni»; provare il ripristino con una cartella `public/media/` vuota
 - [ ] **Prompt 28:** provare l'upload (limite 12 MB, 413, messaggio sopra `post_max_size`) e `public/media/.htaccess` (403 sugli script, `Options -ExecCGI`) su Apache con un `.htaccess` ridotto e con PHP-FPM; verificare che `AllowOverride Options` sia concesso
 - [ ] **Prima di qualsiasi rilascio:** svuotare le foto di prova D4 dal database locale (credito «LEGACY – NON PUBBLICARE», foto n. 1–6) dalla pagina Foto e controllare `php bin/check-consistency.php`; `public/media/` e `storage/media/` non vanno mai caricate sull'hosting con foto non verificate
-- [ ] Ogni fase: aggiornare `ScopeTest` (elenco esatto delle tabelle), `DatabaseTestCase::resetDatabase()`, `AdminAccessTest::REVIEWED_ADMIN_ROUTES`, `migrations/CHECKSUMS`, e le righe di `CAMPI_CONTENUTI.md` e `THREAT_MODEL.md`. **Numerazione:** la `0009` è delle impostazioni; la prossima migrazione libera è la `0010`
+- [ ] Ogni fase: aggiornare `ScopeTest` (elenco esatto delle tabelle), `DatabaseTestCase::resetDatabase()`, `AdminAccessTest::REVIEWED_ADMIN_ROUTES`, `migrations/CHECKSUMS`, e le righe di `CAMPI_CONTENUTI.md` e `THREAT_MODEL.md`. **Numerazione:** la `0009` è delle impostazioni; nel vecchio sito la prossima migrazione libera è la `0015`; nel plugin WordPress l'ultima è la `0003`, la prossima la `0004`
 - [ ] Prompt 18 (dopo il lancio): quando i recapiti sono compilati in Impostazioni, valutare di togliere la riserva `.env` (`PUBLIC_*`, `WHATSAPP_NUMBER`): decisione D4 = A, riserva transitoria
 - [ ] Prompt 20, 21, 23: usare il blocco ottimistico del 18 (`RowVersion::update`, `row_version_field`, `StaleVersionException` → 409; vedi `COMMANDS`, «Impostazioni del sito»)
 - [x] Prompt 24 e 26: applicare `ReauthGuard` anche a «Impostazioni»? **Chiusa con la decisione della fase WP 2** (`DECISIONS.md`): la password si chiede di nuovo solo per export CSV, «esci da tutti» e cambio di password o email; le Impostazioni non sono nell'elenco (le modifiche restano nello Storico con valori vecchi e nuovi)
@@ -372,3 +372,11 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [ ] Template morto `templates/pages/home.php`: rimozione nel prompt 28
 - [x] Regola "minimo 2 persone" (attivabile/disattivabile): fatta nel prompt 23
 - [ ] Riscrivere/aggiornare `docs/RELEASE_GUIDE.md` e i documenti 12–13 per le funzioni nuove: prompt 29, 30, 31
+
+## Aperti dalla fase WP 6 (2026-12-28)
+
+- [ ] [utente] Passo 2 della richiesta: «Fotografia in arrivo» compare anche quando l'appartamento ha una foto.
+- [ ] [utente] Copertine delle schede ritagliate 16:10, galleria non ritagliata: va bene così?
+- [ ] Fase WP 7: `UploadGate` blocca anche i caricamenti ZIP di plugin e temi dal pannello; decidere se riaprirli.
+- [ ] Fase WP 7: le tabelle `pages*` (in sola lettura dalla conversione) e il loro lettore `Site\PageContent` si possono togliere.
+- [ ] [utente] Provare a mano l'editor delle pagine (`docs/WORDPRESS_FASE6_TEST.md`).

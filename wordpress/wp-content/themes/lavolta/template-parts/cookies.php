@@ -20,7 +20,7 @@ $page = ViewData::page();
     <p class="lead"><?= e($page['intro']) ?></p>
 <?php endif; ?>
 <?php if ($page['sections'] !== []): ?>
-<?php part('_sections', ['sections' => $page['sections']]); ?>
+<?php part('_sections', ['sections' => $page['sections'], 'eagerFirst' => true]); ?>
 <?php else: ?>
     <h2><?= e(t('cookies.public.h')) ?></h2>
     <p><?= e(t('cookies.public.p')) ?></p>

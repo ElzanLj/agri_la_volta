@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace LaVolta\Tests\Http;
 
+use LaVolta\Media\MediaPaths;
+use LaVolta\Service\ApartmentGalleryService;
+use LaVolta\Service\MediaService;
 use LaVolta\Tests\Support\Http\PublicSiteHttpTestCase;
+use LaVolta\Tests\Support\ImageFixtures;
 
 /** robots.txt, sitemap, social metadata, structured data, breadcrumbs and accessibility structure. */
 final class PublicSeoTest extends PublicSiteHttpTestCase
@@ -99,6 +103,45 @@ final class PublicSeoTest extends PublicSiteHttpTestCase
         }
         $missing = $this->client()->get('/non-esiste')->body;
         self::assertStringNotContainsString('og:url', $missing, 'a page that is not indexed has no address');
+    }
+
+    public function testOnlyAnApartmentWithAPhotographHasASocialImageInBothLanguages(): void
+    {
+        // The photographs of these tests live only in the "uploads" folder that run.sh marked as the test one.
+        self::assertFileExists('/var/www/html/wp-content/uploads/.lavolta-test-uploads');
+        MediaPaths::override('/var/www/html/wp-content/lavolta-storage/media', '/var/www/html/wp-content/uploads/lavolta');
+        $media = new MediaService($this->db);
+        $gallery = new ApartmentGalleryService($this->db);
+        $rosa = $this->apartmentId('rosa');
+        $id = null;
+        $fixtures = new ImageFixtures(); // kept: it removes its files when it goes away
+        try {
+            $id = $media->upload(
+                ['name' => 'p.jpg', 'tmp_name' => $fixtures->jpeg(900, 600), 'error' => 0, 'size' => 1],
+                ['alt_it' => 'Facciata del casale', 'alt_en' => '', 'credit' => '', 'provenance' => '1'],
+            )['id'];
+            $gallery->add($rosa, $id);
+
+            foreach (['it', 'en'] as $locale) {
+                $body = $this->body(self::path('apartment', $locale, ['slug' => 'rosa']));
+                self::assertSame(1, preg_match('#<meta property="og:image" content="(' . preg_quote(self::BASE_URL, '#') . '/wp-content/uploads/lavolta/[0-9a-f]{2}/[0-9a-f]{32}-800\.jpg)">#', $body, $m), $locale);
+                self::assertStringContainsString('<meta property="og:image:width" content="800">', $body);
+                self::assertMatchesRegularExpression('#<meta property="og:image:height" content="\d+">#', $body);
+                self::assertStringContainsString('<meta name="twitter:card" content="summary_large_image">', $body);
+                $blocks = $this->jsonLd($body);
+                self::assertSame($m[1], $blocks[1]['image']);
+                self::assertSame(200, $this->client()->get(substr($m[1], strlen(self::BASE_URL)))->status);
+            }
+            foreach (['/', '/appartamenti', '/appartamenti/mimosa'] as $path) {
+                self::assertStringNotContainsString('og:image', $this->body($path), $path);
+            }
+        } finally {
+            if ($id !== null) {
+                $this->db->prepare('DELETE FROM {{apartment_photos}} WHERE media_id = ?')->execute([$id]);
+                $media->delete($id);
+            }
+            MediaPaths::override(null, null);
+        }
     }
 
     public function testFaviconAndStylesheetAreServedWithAVersionForLongCaching(): void

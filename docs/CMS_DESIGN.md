@@ -142,6 +142,8 @@ Una migrazione **per fase**, sempre il prossimo numero libero (da `0008`): `0008
 
 ## 5. Regole di resa e ripiego
 
+> **Nel sito WordPress (fase WP 6)** valgono le stesse regole con due differenze: ogni lingua è una pagina a sé (la regola 3 campo per campo è sostituita da «l'inglese mostra le proprie sezioni; se non ne ha e l'italiano sì, testo in preparazione», e §7 riguarda ciascuna pagina per conto suo); le varianti pubbliche delle foto stanno in `wp-content/uploads/lavolta/` invece di `public/media/` (§9). Vedi `WORDPRESS_FASE6_PROGETTO.md`.
+
 1. **Testo**: titolo, introduzione e meta della pagina → valore del database se non vuoto, altrimenti il testo di `content/it.php` / `content/en.php` (che restano come riserva, D4 del prompt 22). I testi fissi dell'interfaccia (menu, moduli, errori, email) **restano nel codice**.
 2. **Corpo di una pagina**: le sezioni *visibili*, in ordine. Zero sezioni visibili: per `farm` e `around` resta il segnaposto attuale ("i testi saranno inseriti a cura del titolare"); per `privacy` e `cookies` si usa il testo attuale del codice finché il prompt 22 non li porta nel database (una pagina legale non è mai vuota).
 3. **Inglese incompleto (D3 = B)**: una sezione è mostrabile in inglese se per ogni campo compilato in italiano (titolo, testo, testo del link) esiste il corrispondente inglese; altrimenti è **omessa** dalla pagina inglese e, se non resta nessuna sezione, compare "testo in preparazione". La pagina inglese **non** viene messa in `noindex` (scelta B, non C). La checklist segnala ogni traduzione mancante ("manca EN").

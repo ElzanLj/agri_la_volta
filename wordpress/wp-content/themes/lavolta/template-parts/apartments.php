@@ -12,6 +12,8 @@ defined('ABSPATH') || exit;
 
 $page = ViewData::page();
 $apartments = ViewData::apartments();
+// The first cover of the list is the first picture of the page: the only one that does not load lazily.
+$first = array_key_first(array_filter($apartments, static fn (array $a): bool => ($a['photos'] ?? []) !== []));
 ?>
 <div class="wrap">
     <h1><?= e(ViewData::title()) ?></h1>
@@ -22,8 +24,8 @@ $apartments = ViewData::apartments();
     <p class="notice"><?= e(t('apartments.none')) ?></p>
 <?php else: ?>
     <div class="card-grid">
-<?php foreach ($apartments as $apartment): ?>
-<?php part('_apartment_card', ['apartment' => $apartment, 'level' => 2]); ?>
+<?php foreach ($apartments as $i => $apartment): ?>
+<?php part('_apartment_card', ['apartment' => $apartment, 'level' => 2, 'eager' => $i === $first]); ?>
 <?php endforeach; ?>
     </div>
 <?php if (count($apartments) > 1): ?>

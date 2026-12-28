@@ -4,7 +4,9 @@
 set -eu
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
-mkdir -p wordpress/.dev-test-storage
+mkdir -p wordpress/.dev-test-storage wordpress/.dev-test-uploads
+# Marks the folder as the test one: prepare.sh and the tests refuse to delete anything in an "uploads" without it.
+: > wordpress/.dev-test-uploads/.lavolta-test-uploads
 
 docker compose --profile test up -d db wordpress-test
 

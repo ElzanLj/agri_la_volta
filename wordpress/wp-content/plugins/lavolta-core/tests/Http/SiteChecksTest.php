@@ -55,7 +55,7 @@ final class SiteChecksTest extends HttpTestCase
                 }
             }');
 
-        foreach (['permalinks', 'pages', 'theme', 'dropin', 'indexing'] as $name) {
+        foreach (['uploads', 'permalinks', 'pages', 'theme', 'dropin', 'indexing'] as $name) {
             self::assertStringContainsString("lavolta_$name=good", $output);
         }
     }

@@ -1,5 +1,5 @@
 <?php
-/** One apartment (the gallery of photographs comes with phase WP 6). */
+/** One apartment: its gallery of photographs (the first is the cover), its details and how to ask for it. */
 
 use LaVolta\Site\Amenities;
 use LaVolta\Site\Locale;
@@ -27,7 +27,18 @@ $amenities = ($apartment['amenity_names'] ?? []) !== [] ? $apartment['amenity_na
 ?>
 <div class="wrap">
     <h1><?= e($name) ?></h1>
+<?php if (($apartment['photos'] ?? []) === []): ?>
 <?php part('_photo', ['label' => $name, 'class' => 'photo-wide']); ?>
+<?php else: ?>
+    <section aria-labelledby="apt-gallery">
+        <h2 id="apt-gallery" class="visually-hidden"><?= e(t('gallery.title')) ?></h2>
+        <ul class="gallery">
+<?php foreach ($apartment['photos'] as $i => $photo): ?>
+            <li<?= $i === 0 ? ' class="gallery-cover"' : '' ?>><?php part('_photo', ['label' => $name, 'media' => $photo, 'eager' => $i === 0, 'sizes' => $i === 0 ? '(min-width: 70rem) 67.5rem, 100vw' : '(min-width: 48rem) 16rem, 50vw']); ?></li>
+<?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>
     <div class="two">
         <div class="detail">
 <?php if (($apartment['description'] ?? '') !== ''): ?>

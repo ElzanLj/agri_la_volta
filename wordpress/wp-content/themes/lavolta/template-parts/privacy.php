@@ -20,7 +20,7 @@ $page = ViewData::page();
     <p class="lead"><?= e($page['intro']) ?></p>
 <?php endif; ?>
 <?php if ($page['sections'] !== []): ?>
-<?php part('_sections', ['sections' => $page['sections']]); ?>
+<?php part('_sections', ['sections' => $page['sections'], 'eagerFirst' => true]); ?>
 <?php else: ?>
     <h2><?= e(t('privacy.data.h')) ?></h2>
     <p><?= e(t('privacy.data.p')) ?></p>

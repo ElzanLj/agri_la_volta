@@ -7,27 +7,16 @@ namespace LaVolta\Tests\Http;
 use LaVolta\Tests\Support\Http\PublicSiteHttpTestCase;
 use LaVolta\Tests\Support\SeededContent;
 
-/** The page texts of the seed (migration 0002) on the public site: visible ones show, proposals never do. */
+/**
+ * The page texts of the seed (migration 0002), copied into the WordPress pages, on the public site: visible ones show,
+ * proposals never do.
+ */
 final class ContentImportHttpTest extends PublicSiteHttpTestCase
 {
     private const PAGES = [
         '/', '/en', '/agriturismo', '/en/the-farm', '/appartamenti', '/en/apartments', '/dintorni', '/en/around-us',
         '/contatti', '/en/contact', '/privacy', '/en/privacy', '/cookie', '/en/cookies',
     ];
-
-    private function emptyTheTexts(): void
-    {
-        // The rows of the pages stay: the seed hangs its texts from them.
-        foreach (['page_section_translations', 'page_sections', 'page_translations'] as $table) {
-            $this->db->exec("DELETE FROM {{{$table}}}");
-        }
-    }
-
-    private function seed(): void
-    {
-        $this->emptyTheTexts();
-        SeededContent::run($this->db);
-    }
 
     /** @return array<string, string> path => squeezed HTML */
     private function allPages(): array
@@ -47,9 +36,10 @@ final class ContentImportHttpTest extends PublicSiteHttpTestCase
 
     public function testWithTheSeededTextsEveryPageInBothLanguagesIsTheSameAsWithNone(): void
     {
-        $this->emptyTheTexts();
+        // prepare.sh has copied the seed into the pages, and every test puts them back.
+        $this->emptyPages();
         $before = $this->allPages();
-        $this->seed();
+        $this->restorePages();
         $after = $this->allPages();
 
         foreach ($before as $path => $html) {
@@ -64,7 +54,6 @@ final class ContentImportHttpTest extends PublicSiteHttpTestCase
 
     public function testTheLegalPagesShowTheDraftNoticeAndTheirText(): void
     {
-        $this->seed();
         foreach (['it' => ['/privacy', '/cookie'], 'en' => ['/en/privacy', '/en/cookies']] as $locale => $paths) {
             foreach ($paths as $path) {
                 self::assertStringContainsString(htmlspecialchars(SeededContent::texts($locale)['legal.draft'], ENT_QUOTES), $this->body($path), $path);
@@ -79,7 +68,7 @@ final class ContentImportHttpTest extends PublicSiteHttpTestCase
 
     public function testNoProposalAppearsAnywhereOnThePublicSite(): void
     {
-        $this->seed();
+        self::assertStringContainsString('DA VERIFICARE', (string) $this->db->query('SELECT post_content FROM {{_}}posts WHERE ID = ' . $this->pageId('around'))->fetchColumn(), 'the proposals are in the pages, hidden');
         $pages = $this->allPages();
         $pages['/sitemap.xml'] = $this->body('/sitemap.xml');
         foreach ($pages as $path => $html) {

@@ -26,7 +26,7 @@ wp-content/plugins/lavolta-core/        namespace LaVolta\   prefisso lavolta_
   src/Wp/          l'unico codice che chiama WordPress: Plugin, Roles, Admin\, Front\, Cli\, Cron, Privacy, SiteHealth
   tests/Unit, Integration, Concurrency, Http
 wp-content/themes/lavolta/               tema classico + theme.json
-  header.php, footer.php, front-page.php, page.php, 404.php, template-parts/, assets/site.css (patterns/ dalla fase 6)
+  header.php, footer.php, front-page.php, page.php, 404.php, template-parts/, assets/site.css (lo schema «Sezione» è registrato dal plugin, fase WP 6)
 ```
 
 - **Riuso quasi invariato:** Domain, Repository, Service, Database, Support, RateLimiter, PasswordPolicy, FormToken, MessageBuilder, Media, testi; test Unit, Integration e Concurrency (cambiano il namespace e il prefisso delle tabelle).
@@ -47,10 +47,10 @@ wp-content/themes/lavolta/               tema classico + theme.json
 | `apartments`, `apartment_translations` | **tabelle custom** (bersaglio di `FOR UPDATE` e delle FK) |
 | `booking_requests`, `bookings`, `availability_blocks`, `seasonal_rates`, `pricing_rules`, `audit_log`, `rate_limit_hits`, `email_outbox` | tabelle custom |
 | `site_settings` | tabella custom singleton (le opzioni WP non hanno `row_version` né CHECK) |
-| `media` | **allegati WP** + meta (alt EN, provenienza) |
+| `media` | tabella custom come registro (testo alternativo IT/EN, provenienza, varianti); l'allegato di WordPress ne è lo specchio (`attachment_id`, fase WP 6) |
 | `amenities`, `apartment_amenities`, `apartment_photos` | tabelle custom (`pre_delete_attachment` impedisce di cancellare una foto in uso) |
 | `pages`, `page_translations` | pagine WP, una per lingua, meta `_lavolta_page_key` / `_lavolta_locale` |
-| `page_sections` (+ traduzioni) | blocchi in schemi bloccati `contentOnly`; le sezioni «[DA VERIFICARE]» nascoste da `render_block` |
+| `page_sections` (+ traduzioni) | blocchi nello schema bloccato `contentOnly` `lavolta/section`, letti come dati dal plugin (`Front/BlockContent`); le sezioni «[DA VERIFICARE]» sono nascoste (classe `lv-hidden`) e il lettore le salta |
 | `schema_migrations` | tabella del plugin + opzione `lavolta_db_version` |
 
 | Decisione proposta | Alternative scartate | Motivo |
@@ -97,7 +97,7 @@ Costo: due connessioni al database nelle richieste del plugin; `pdo_mysql` da ve
 
 - **Modulo:** restano FormToken HMAC (`LAVOLTA_SECRET` in `wp-config`), honeypot, tempo minimo, controllo dell'origine, limite 6/ora, deduplica `submission_key`, ricevuta di 15 minuti. I nonce WP non vanno bene per i visitatori anonimi. **Obbligatori** `nocache_headers()`, `DONOTCACHEPAGE` e `no-store` su tutte le pagine del flusso (non su `/appartamenti`: come nel vecchio sito, deciso in fase 4).
 - **Email:** `SmtpTransport` sopra il PHPMailer **incluso in WordPress** (la dipendenza Composer sparisce); credenziali in `wp-config`; coda invariata; **cron di sistema** ogni 5 minuti; `DISABLE_WP_CRON`. Scartato `wp_mail`: risponde solo vero/falso e i filtri di terzi possono modificare i messaggi.
-- **Foto:** controlli attuali in `wp_handle_upload_prefilter`; **originale ricodificato senza EXIF/GPS** prima delle miniature; dimensioni 480/800/1200/1600, WebP. Perdita: il master non sta più fuori dalla radice web, ma è già ripulito.
+- **Foto:** si caricano solo da «Sito › Foto» (gli altri ingressi di WordPress sono chiusi); controlli di `MediaService`, master ricodificato senza EXIF/GPS in `wp-content/lavolta-storage/media` (mai pubblico), varianti 480/800/1200/1600 WebP e JPEG in `uploads/lavolta/` (fase WP 6).
 - **Intestazioni:** CSP pubblica senza nonce, perché il pubblico non ha script (`style-src 'unsafe-inline'` per `theme.json`; deciso in fase 4); nell'admin solo `frame-ancestors`, `no-store`, `noindex`.
 
 ## 7. Test e sviluppo

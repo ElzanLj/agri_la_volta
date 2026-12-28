@@ -16,6 +16,8 @@ use LaVolta\Support\Paths;
  */
 abstract class PublicSiteHttpTestCase extends HttpTestCase
 {
+    use PageFixtures;
+
     private const STORAGE = '/var/www/html/wp-content/lavolta-storage';
 
     /** LAVOLTA_SECRET of the test site (docker-compose.yml): fictitious, it signs the tokens of the public forms. */
@@ -40,6 +42,7 @@ abstract class PublicSiteHttpTestCase extends HttpTestCase
         foreach (['apartments', 'site_settings', ...self::TABLES] as $table) {
             $this->kept[$table] = $this->db->query("SELECT * FROM {{{$table}}}")->fetchAll();
         }
+        $this->keepPages();
         $this->forgetSettings();
     }
 
@@ -63,6 +66,7 @@ abstract class PublicSiteHttpTestCase extends HttpTestCase
                 $this->db->prepare("INSERT INTO {{{$table}}} ($columns) VALUES ($marks)")->execute(array_values($row));
             }
         }
+        $this->restorePages();
         $this->forgetSettings();
         Paths::useStorage(null);
         parent::tearDown();

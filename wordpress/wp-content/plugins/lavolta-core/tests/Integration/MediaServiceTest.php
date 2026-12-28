@@ -31,9 +31,24 @@ final class MediaServiceTest extends DatabaseTestCase
     protected function tearDown(): void
     {
         foreach ([MediaPaths::storageRoot(), MediaPaths::publicRoot()] as $dir) {
-            @chmod($dir, 0775);
+            $this->unblock($dir);
         }
         parent::tearDown();
+    }
+
+    /** A file where the folder should be: unlike the permissions, it stops root too. */
+    private function block(string $dir): void
+    {
+        MediaService::removeDir($dir);
+        file_put_contents($dir, 'not a folder');
+    }
+
+    private function unblock(string $dir): void
+    {
+        if (is_file($dir)) {
+            unlink($dir);
+            mkdir($dir, 0775, true);
+        }
     }
 
     /** What PHP puts in $_FILES for a file chosen in the form. @return array{name: string, tmp_name: string, error: int, size: int} */
@@ -391,7 +406,7 @@ final class MediaServiceTest extends DatabaseTestCase
 
     public function testAnUnwritablePublicFolderLeavesNothingBehind(): void
     {
-        chmod(MediaPaths::publicRoot(), 0555);
+        $this->block(MediaPaths::publicRoot());
         try {
             $this->upload($this->fx->jpeg());
             self::fail('the upload should fail');
@@ -399,20 +414,20 @@ final class MediaServiceTest extends DatabaseTestCase
             self::assertSame('write_failed', $e->reason());
             self::assertStringNotContainsString(MediaPaths::publicRoot(), $e->getMessage(), 'no path in the message');
         }
-        chmod(MediaPaths::publicRoot(), 0775);
+        $this->unblock(MediaPaths::publicRoot());
         $this->assertNothingLeftBehind();
     }
 
     public function testAnUnwritableMasterFolderLeavesNothingBehind(): void
     {
-        chmod(MediaPaths::storageRoot(), 0555);
+        $this->block(MediaPaths::storageRoot());
         try {
             $this->upload($this->fx->jpeg());
             self::fail('the upload should fail');
         } catch (MediaException $e) {
             self::assertSame('write_failed', $e->reason());
         }
-        chmod(MediaPaths::storageRoot(), 0775);
+        $this->unblock(MediaPaths::storageRoot());
         $this->assertNothingLeftBehind();
     }
 

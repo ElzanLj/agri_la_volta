@@ -8,6 +8,7 @@ use LaVolta\Database\PrefixedPdo;
 use LaVolta\Service\ConsistencyChecker;
 use LaVolta\Support\BusinessDay;
 use LaVolta\Support\Paths;
+use LaVolta\Wp\Media\Library;
 use Throwable;
 use WP_CLI;
 
@@ -80,7 +81,7 @@ final class Cli
             if (in_array(false, Plugin::migrator()->status(), true)) {
                 WP_CLI::error(__('Ci sono migrazioni da applicare: eseguire prima "wp lavolta migrate".', 'lavolta'));
             }
-            $problems = (new ConsistencyChecker(Plugin::app()->db()))->run();
+            $problems = [...(new ConsistencyChecker(Plugin::app()->db()))->run(), ...(new Library())->problems()];
         } catch (WP_CLI\ExitException $e) {
             throw $e;
         } catch (Throwable $e) {

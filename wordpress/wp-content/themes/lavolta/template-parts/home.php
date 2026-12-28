@@ -33,7 +33,7 @@ $icons = [
                 <a class="button button-secondary" href="<?= e(lurl('request')) ?>"><?= e(t('nav.request')) ?></a>
             </p>
         </div>
-<?php part('_photo', ['label' => ViewData::SITE_NAME, 'class' => 'photo-hero']); ?>
+<?php part('_photo', ['label' => ViewData::SITE_NAME, 'class' => 'photo-hero', 'media' => $page['hero'], 'eager' => true]); ?>
     </div>
     <form class="search" method="get" action="<?= e(lurl('request')) ?>" aria-label="<?= e(t('nav.request')) ?>">
         <div>

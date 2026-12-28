@@ -16,6 +16,7 @@ use LaVolta\Site\SiteSettings;
 use LaVolta\Support\BusinessDay;
 use LaVolta\Support\WhatsApp;
 use LaVolta\Wp\Plugin;
+use PDO;
 use Throwable;
 
 defined('ABSPATH') || exit;
@@ -64,7 +65,7 @@ final class ViewData
     {
         if ($key === 'contact') {
             try {
-                self::$page = (new PageContent(Plugin::app()->db()))->load($key, $locale);
+                self::$page = self::pageContent(Plugin::app()->db(), $key, $locale);
             } catch (Throwable $e) {
                 if (!Connection::isUnavailable($e)) {
                     throw $e;
@@ -86,14 +87,24 @@ final class ViewData
         if ($key === 'request') {
             return true; // nothing to read yet; the connection above already failed during an outage
         }
-        self::$page = (new PageContent($db))->load($key, $locale);
+        self::$page = self::pageContent($db, $key, $locale);
         if ($key === 'home' || $key === 'apartments') {
             self::$apartments = (new ApartmentContent($db))->attach((new ApartmentRepository($db))->listPublic($locale), $locale);
         }
         return true;
     }
 
-    /** @return array<string, mixed> what the owner wrote for the page (see PageContent) */
+    /** @return array<string, mixed> the content of a fixed page, from its blocks */
+    private static function pageContent(PDO $db, string $key, string $locale): array
+    {
+        // On a test site only: the reader of the tables, to compare the pages before and after the conversion.
+        if (Plugin::app()->config->environment() === 'testing' && get_option('lavolta_test_read_tables')) {
+            return (new PageContent($db))->load($key, $locale);
+        }
+        return (new BlockContent($db))->load($key, $locale);
+    }
+
+    /** @return array<string, mixed> what the owner wrote for the page (see BlockContent) */
     public static function page(): array
     {
         return self::$page ?? PageContent::blank();

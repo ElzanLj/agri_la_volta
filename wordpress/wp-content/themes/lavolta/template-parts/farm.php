@@ -20,7 +20,7 @@ $page = ViewData::page();
             <p class="lead"><?= e($page['intro']) ?></p>
 <?php endif; ?>
 <?php if ($page['sections'] !== []): ?>
-<?php part('_sections', ['sections' => $page['sections']]); ?>
+<?php part('_sections', ['sections' => $page['sections'], 'eagerFirst' => true]); ?>
 <?php else: ?>
             <p class="notice"><?= e(t($page['pending'] ? 'page.preparing' : 'page.pending')) ?></p>
 <?php endif; ?>

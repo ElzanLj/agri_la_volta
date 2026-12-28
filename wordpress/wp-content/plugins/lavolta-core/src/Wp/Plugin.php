@@ -8,6 +8,7 @@ use Closure;
 use LaVolta\App;
 use LaVolta\Database\Connection;
 use LaVolta\Database\Migrator;
+use LaVolta\Media\MediaPaths;
 use LaVolta\Support\Paths;
 use LaVolta\Support\Url;
 use LaVolta\Wp\Admin\Menu;
@@ -15,6 +16,9 @@ use LaVolta\Wp\Auth\Hardening;
 use LaVolta\Wp\Auth\LoginGuard;
 use LaVolta\Wp\Auth\PasswordRules;
 use LaVolta\Wp\Auth\SessionGuard;
+use LaVolta\Wp\Front\BlockRules;
+use LaVolta\Wp\Front\EditorSettings;
+use LaVolta\Wp\Front\PageMetaBox;
 use LaVolta\Wp\Front\Head;
 use LaVolta\Wp\Front\Headers;
 use LaVolta\Wp\Front\Pages;
@@ -24,6 +28,9 @@ use LaVolta\Wp\Front\Rewrites;
 use LaVolta\Wp\Front\SeoEndpoints;
 use LaVolta\Wp\Front\Surface;
 use LaVolta\Wp\Mail\Delivery;
+use LaVolta\Wp\Media\Library;
+use LaVolta\Wp\Media\UploadGate;
+use LaVolta\Wp\Media\UploadsHtaccess;
 use RuntimeException;
 use Throwable;
 use WP_CLI;
@@ -50,6 +57,8 @@ final class Plugin
         PasswordRules::register();
         Delivery::register();
         Menu::register($pluginFile);
+        UploadGate::register();
+        Library::register();
         require_once __DIR__ . '/Front/helpers.php';
         Surface::register();
         Headers::register();
@@ -58,6 +67,9 @@ final class Plugin
         SiteChecks::register();
         Rewrites::register();
         Pages::register();
+        BlockRules::register();
+        EditorSettings::register();
+        PageMetaBox::register();
         Redirects::register();
         Resolver::register();
         add_action('init', [self::class, 'app'], 1); // the addresses of the plugin follow home_url()
@@ -66,6 +78,8 @@ final class Plugin
             WP_CLI::add_command('lavolta', Cli::class);
             WP_CLI::add_command('lavolta mail:send', MailSendCommand::class);
             WP_CLI::add_command('lavolta pages', PagesCommand::class);
+            WP_CLI::add_command('lavolta content', ContentCommand::class);
+            WP_CLI::add_command('lavolta import', ImportCommand::class);
         }
     }
 
@@ -81,8 +95,22 @@ final class Plugin
             self::$app->useRequestLink(Delivery::requestUrl(...));
             // WordPress knows where the site is; APP_URL is not set there.
             Url::useBasePath((string) wp_parse_url(home_url(), PHP_URL_PATH));
+            self::publishPhotographsInUploads();
         }
         return self::$app;
+    }
+
+    /** The variants of the photographs go to uploads/lavolta; the master stays in the private storage. */
+    private static function publishPhotographsInUploads(): void
+    {
+        $uploads = wp_upload_dir(null, false);
+        $url = $uploads['baseurl'] . '/lavolta';
+        // Only the path when it is the same server: the pages then work on any name or scheme of the site.
+        $server = static fn (string $address): array => [wp_parse_url($address, PHP_URL_HOST), wp_parse_url($address, PHP_URL_PORT)];
+        if ($server($url) === $server(home_url())) {
+            $url = (string) wp_parse_url($url, PHP_URL_PATH);
+        }
+        MediaPaths::useWeb($uploads['basedir'] . '/lavolta', $url);
     }
 
     public static function migrator(): Migrator
@@ -107,6 +135,9 @@ final class Plugin
         $migrator = self::migrator();
         $ran = $migrator->migrate();
         Capability::install();
+        if (!UploadsHtaccess::ensure()) {
+            self::app()->logger->warning('The public folder of the photographs is not writable');
+        }
         update_option(self::VERSION_OPTION, (string) Migrator::latest(Paths::plugin('migrations')), false);
         return $ran;
     }
@@ -130,12 +161,13 @@ final class Plugin
             return;
         }
         Capability::install();
-        $latest = Migrator::latest(Paths::plugin('migrations'));
-        if (get_option(self::VERSION_OPTION) === $latest) {
-            return;
-        }
+        UploadsHtaccess::ensure(); // an update of the plugin may change it without a new migration
         try {
-            self::install();
+            if (get_option(self::VERSION_OPTION) !== Migrator::latest(Paths::plugin('migrations'))) {
+                self::install();
+            }
+            ContentConverter::runOnce(); // the texts of the tables go into the pages, once
+            ContentConverter::markHiddenOnce();
         } catch (Throwable $e) {
             self::app()->logger->error('Database upgrade failed', ['exception' => $e]);
             add_action('admin_notices', static function (): void {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaVolta\Wp\Front;
 
 use LaVolta\Site\Amenities;
+use LaVolta\Site\ApartmentContent;
 use LaVolta\Site\Locale;
 
 defined('ABSPATH') || exit;
@@ -68,7 +69,7 @@ final class Head
         self::structuredData($canonical);
     }
 
-    /** Open Graph. No "og:image": the site has no verified photograph yet (phase WP 6). */
+    /** Open Graph. "og:image" only on a page that has a registered photograph (cover of the apartment, main one of the home). */
     private static function social(string $description, ?string $canonical): void
     {
         $english = Locale::current() === 'en';
@@ -86,7 +87,41 @@ final class Head
                 echo '<meta property="' . e($property) . '" content="' . e($content) . '">' . "\n";
             }
         }
-        echo '<meta name="twitter:card" content="summary">' . "\n";
+        $image = self::image();
+        if ($image !== null) {
+            echo '<meta property="og:image" content="' . e($image['url']) . '">' . "\n";
+            echo '<meta property="og:image:width" content="' . $image['width'] . '">' . "\n";
+            echo '<meta property="og:image:height" content="' . $image['height'] . '">' . "\n";
+        }
+        echo '<meta name="twitter:card" content="' . ($image === null ? 'summary' : 'summary_large_image') . '">' . "\n";
+    }
+
+    /**
+     * The photograph that stands for this page, with its complete address; null when it has none.
+     *
+     * @return ?array{url: string, width: int, height: int}
+     */
+    private static function image(): ?array
+    {
+        $route = Resolver::route();
+        if (($route !== 'apartment' && $route !== 'home') || Resolver::status() !== 200) {
+            return null;
+        }
+        $hero = $route === 'home' ? ViewData::page()['hero'] : null;
+        $cover = ApartmentContent::cover($route === 'apartment' ? ViewData::apartment() : ['photos' => $hero === null ? [] : [$hero]]);
+        if ($cover === null) {
+            return null;
+        }
+        // MediaPaths gives a path on this server; a complete address only if "uploads" is served by another one.
+        $url = str_starts_with($cover['path'], '/') ? self::origin() . $cover['path'] : $cover['path'];
+        return ['url' => $url, 'width' => $cover['width'], 'height' => $cover['height']];
+    }
+
+    /** Scheme and host of the site, without the folder it is installed in. */
+    private static function origin(): string
+    {
+        $home = untrailingslashit(home_url());
+        return substr($home, 0, strlen($home) - strlen((string) wp_parse_url($home, PHP_URL_PATH)));
     }
 
     /** JSON-LD built only from what is on the page or what the owner has entered: nothing is invented. */
@@ -96,8 +131,7 @@ final class Head
         $crumbs = ViewData::breadcrumbs();
         if ($crumbs !== []) {
             // The addresses of the breadcrumb start with the folder of the site: only the host is missing.
-            $home = untrailingslashit(home_url());
-            $origin = substr($home, 0, strlen($home) - strlen((string) wp_parse_url($home, PHP_URL_PATH)));
+            $origin = self::origin();
             $items = [];
             foreach ($crumbs as $i => [$label, $href]) {
                 $items[] = ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $label] + ($href !== null ? ['item' => $origin . $href] : []);
@@ -125,7 +159,7 @@ final class Head
     }
 
     /**
-     * schema.org Apartment: no price, rating, address or photograph.
+     * schema.org Apartment: no price, rating or address; the photograph only when the apartment has one.
      *
      * @param array<string, mixed> $row
      * @return array<string, mixed>
@@ -133,6 +167,10 @@ final class Head
     private static function apartment(array $row, string $url): array
     {
         $data = ['@type' => 'Apartment', 'name' => (string) $row['name'], 'url' => $url, 'inLanguage' => Locale::current()];
+        $image = self::image();
+        if ($image !== null) {
+            $data['image'] = $image['url'];
+        }
         if ((string) ($row['description'] ?? '') !== '') {
             $data['description'] = (string) $row['description'];
         }

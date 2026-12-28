@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace LaVolta\Wp;
 
 use LaVolta\Wp\Front\Pages;
-use RuntimeException;
+use Throwable;
 use WP_CLI;
 
 defined('ABSPATH') || exit;
@@ -24,7 +24,8 @@ final class PagesCommand
     {
         try {
             $done = Pages::install();
-        } catch (RuntimeException $e) {
+            ContentConverter::run(false); // a page just created receives its texts; the others are left as they are
+        } catch (Throwable $e) {
             WP_CLI::error($e->getMessage());
         }
         foreach ($done as $line) {

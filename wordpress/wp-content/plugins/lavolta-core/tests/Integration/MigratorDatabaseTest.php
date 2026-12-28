@@ -165,7 +165,7 @@ final class MigratorDatabaseTest extends TestCase
     public function testTheRealMigrationsCreateEveryPrefixedTableWithItsConstraintsAndTheSeed(): void
     {
         $migrator = new Migrator($this->scratch, Paths::plugin('migrations'));
-        self::assertSame(['0001_schema', '0002_seed'], $migrator->migrate());
+        self::assertSame(['0001_schema', '0002_seed', '0003_media_attachment'], $migrator->migrate());
         self::assertSame([], $migrator->migrate(), 'a second run changes nothing');
 
         $names = $this->scratch->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name')->fetchAll(PDO::FETCH_COLUMN);

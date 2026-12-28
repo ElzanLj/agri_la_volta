@@ -39,6 +39,21 @@ final class HttpClient
         return $this->send('POST', $path, http_build_query($fields), $headers + ['Content-Type' => 'application/x-www-form-urlencoded']);
     }
 
+    /**
+     * A form with files, as a browser sends it (multipart/form-data).
+     *
+     * @param array<string, string> $fields
+     * @param array<string, array{path: string, filename?: string, type?: string}> $files by field name
+     * @param array<string, string> $headers
+     */
+    public function postMultipart(string $path, array $fields, array $files, array $headers = []): HttpResponse
+    {
+        foreach ($files as $name => $file) {
+            $fields[$name] = new \CURLFile($file['path'], $file['type'] ?? 'image/jpeg', $file['filename'] ?? basename($file['path']));
+        }
+        return $this->send('POST', $path, $fields, $headers);
+    }
+
     /** The value of the first cookie whose name starts with $prefix. */
     public function cookie(string $prefix): ?string
     {
@@ -57,8 +72,11 @@ final class HttpClient
         return $value === null ? null : (explode('|', urldecode($value))[2] ?? null);
     }
 
-    /** @param array<string, string> $headers */
-    public function send(string $method, string $path, ?string $body = null, array $headers = []): HttpResponse
+    /**
+     * @param string|array<string, mixed>|null $body an array is sent as multipart/form-data
+     * @param array<string, string> $headers
+     */
+    public function send(string $method, string $path, string|array|null $body = null, array $headers = []): HttpResponse
     {
         $url = str_starts_with($path, 'http') ? $path : $this->baseUrl . $path;
         $responseHeaders = [];

@@ -36,7 +36,7 @@ final class ImageSet
     }
 
     /**
-     * Markup for a photograph of the library (a row of the media table): the variants are public/media/<aa>/<key>-<w>.webp|jpg.
+     * Markup for a photograph of the library (a row of the media table): files and addresses of the variants come from MediaPaths.
      * The description is the Italian one; on English pages the English one when it exists (a short label: it falls back to
      * Italian rather than leaving the picture without text).
      *
@@ -54,7 +54,7 @@ final class ImageSet
         $versioned = static function (int $w, string $ext) use ($key): string {
             $file = \LaVolta\Media\MediaPaths::variant($key, $w, $ext);
             $version = is_file($file) ? '?v=' . (int) filemtime($file) : '';
-            return Url::to(\LaVolta\Media\MediaPaths::variantUrlPath($key, $w, $ext)) . $version;
+            return \LaVolta\Media\MediaPaths::variantUrlPath($key, $w, $ext) . $version;
         };
         $srcset = static fn (string $ext): string => implode(', ', array_map(static fn (int $w): string => $versioned($w, $ext) . ' ' . $w . 'w', $widths));
 

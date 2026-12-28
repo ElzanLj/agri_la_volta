@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaVolta\Wp;
 
 use LaVolta\Wp\Front\Pages;
+use LaVolta\Wp\Media\UploadsHtaccess;
 
 defined('ABSPATH') || exit;
 
@@ -34,7 +35,15 @@ final class SiteChecks
         $present = is_file($installed);
         $updated = $present && hash_file('sha256', $installed) === hash_file('sha256', $source);
 
+        Plugin::app(); // the folder of the photographs is set by the application
+
         return [
+            'uploads' => self::check(
+                __('Cartella delle foto', 'lavolta'),
+                UploadsHtaccess::isCurrent(),
+                __('Il file .htaccess che protegge uploads/lavolta è presente e aggiornato.', 'lavolta'),
+                __('Il file .htaccess che protegge uploads/lavolta manca o è diverso: eseguire "wp lavolta migrate".', 'lavolta'),
+            ),
             'permalinks' => self::check(
                 __('Indirizzi del sito', 'lavolta'),
                 is_array($rules) && isset($rules['^sitemap\.xml$']),
@@ -84,7 +93,7 @@ final class SiteChecks
      */
     public static function siteHealth(array $tests): array
     {
-        foreach (['permalinks', 'pages', 'theme', 'dropin', 'indexing'] as $name) {
+        foreach (['uploads', 'permalinks', 'pages', 'theme', 'dropin', 'indexing'] as $name) {
             $tests['direct']['lavolta_' . $name] = [
                 'label' => __('La Volta: sito pubblico', 'lavolta'),
                 'test' => static fn (): array => self::siteHealthResult($name),

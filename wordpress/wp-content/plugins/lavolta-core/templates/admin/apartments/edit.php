@@ -9,9 +9,13 @@
  * @var bool $stale
  * @var list<array<string, mixed>>|null $affected requests and bookings the change touches, awaiting confirmation
  * @var list<array<string, mixed>> $catalogue the amenities
+ * @var list<array<string, mixed>> $photos the gallery, in order (entry_id and the media columns)
+ * @var list<array<string, mixed>> $available photographs of the library not yet in the gallery
  */
 
 use LaVolta\Admin\Labels;
+use LaVolta\Service\ApartmentGalleryService;
+use LaVolta\Site\ImageSet;
 use LaVolta\Wp\Admin\AdminUrl;
 use LaVolta\Wp\Admin\Menu;
 
@@ -42,6 +46,8 @@ $area = static function (string $field, string $label, int $max) use ($values, $
 };
 $id = (int) $row['id'];
 $apartmentUrl = AdminUrl::page('appartamenti', ['id' => $id]);
+$photoCount = count($photos);
+$galleryMax = ApartmentGalleryService::MAX_PHOTOS;
 ?>
 <p><a href="<?= esc_url(AdminUrl::page('appartamenti')) ?>"><?= e(__('← Tutti gli appartamenti', 'lavolta')) ?></a></p>
 <p><?= e(__('Indirizzo web (non modificabile, per non rompere i link):', 'lavolta')) ?> <code><?= e((string) $row['slug']) ?></code>.</p>
@@ -52,6 +58,56 @@ $apartmentUrl = AdminUrl::page('appartamenti', ['id' => $id]);
 <?php if ($errors !== []) : ?>
 <p class="alert alert-error" role="alert"><?= e(__('Controlla i campi evidenziati.', 'lavolta')) ?></p>
 <?php endif; ?>
+
+<section aria-labelledby="gallery-h">
+    <h2 id="gallery-h"><?= e(sprintf(__('Foto (%1$d di %2$d)', 'lavolta'), $photoCount, $galleryMax)) ?></h2>
+    <p class="hint"><?= e(__('La prima foto è la copertina: compare nelle schede e nell\'anteprima sui social. Le foto si caricano dalla pagina', 'lavolta')) ?> <a href="<?= esc_url(AdminUrl::page('foto')) ?>"><?= e(__('Foto', 'lavolta')) ?></a>. <?= e(__('Togliere una foto da qui non la cancella dalla libreria. Se l\'appartamento non ha foto, sul sito resta il segnaposto.', 'lavolta')) ?></p>
+<?php if ($photos === []) : ?>
+    <p><?= e(__('Nessuna foto in questa galleria.', 'lavolta')) ?></p>
+<?php else : ?>
+    <ol class="media-list">
+<?php foreach ($photos as $i => $photo) : ?>
+        <li>
+            <div class="media-thumb"><?= ImageSet::pictureFromMedia($photo, 'it', false, 'media-photo', '12rem') ?></div>
+            <div class="media-info">
+                <p><strong><?= e($i === 0 ? __('Copertina', 'lavolta') : sprintf(__('Foto %d', 'lavolta'), $i + 1)) ?></strong> · <?= e(sprintf(__('foto n. %d', 'lavolta'), (int) $photo['id'])) ?></p>
+                <p><?= e((string) $photo['alt_it']) ?><?= ($photo['alt_en'] ?? '') === '' ? ' <span class="tag">' . e(__('manca EN', 'lavolta')) . '</span>' : '' ?></p>
+                <div class="actions">
+<?php foreach (['photo_up' => [__('Su', 'lavolta'), $i > 0], 'photo_down' => [__('Giù', 'lavolta'), $i < $photoCount - 1], 'photo_remove' => [__('Togli', 'lavolta'), true]] as $action => [$label, $enabled]) : ?>
+                    <form method="post" action="<?= esc_url($apartmentUrl) ?>" class="inline-form">
+                        <?= nonce_field($action, $id) ?>
+                        <input type="hidden" name="lavolta_form" value="<?= e($action) ?>">
+                        <input type="hidden" name="entry_id" value="<?= (int) $photo['entry_id'] ?>">
+                        <button type="submit" class="button button-secondary button-small"<?= $enabled ? '' : ' disabled' ?>><?= e($label) ?><span class="visually-hidden"> <?= e(sprintf(__('la foto n. %d', 'lavolta'), (int) $photo['id'])) ?></span></button>
+                    </form>
+<?php endforeach; ?>
+                </div>
+            </div>
+        </li>
+<?php endforeach; ?>
+    </ol>
+<?php endif; ?>
+    <?= field_error($errors, 'media_id', 'err-media_id') ?>
+<?php if ($photoCount >= $galleryMax) : ?>
+    <p class="notice"><?= e(sprintf(__('La galleria ha già %d foto, il massimo: toglierne una per aggiungerne altre.', 'lavolta'), $galleryMax)) ?></p>
+<?php elseif ($available === []) : ?>
+    <p class="hint"><?= e(__('Non ci sono altre foto nella libreria da aggiungere.', 'lavolta')) ?> <a href="<?= esc_url(AdminUrl::page('foto')) ?>"><?= e(__('Carica una foto', 'lavolta')) ?></a>.</p>
+<?php else : ?>
+    <form method="post" action="<?= esc_url($apartmentUrl) ?>" class="form-narrow">
+        <?= nonce_field('photo_add', $id) ?>
+        <input type="hidden" name="lavolta_form" value="photo_add">
+        <div class="field">
+            <label for="f-media_id"><?= e(__('Aggiungi una foto dalla libreria', 'lavolta')) ?></label>
+            <select id="f-media_id" name="media_id"<?= invalid_attrs($errors, 'media_id', 'err-media_id') ?>>
+<?php foreach ($available as $photo) : ?>
+                <option value="<?= (int) $photo['id'] ?>"><?= e(sprintf(__('n. %1$d — %2$s', 'lavolta'), (int) $photo['id'], (string) $photo['alt_it'])) ?></option>
+<?php endforeach; ?>
+            </select>
+        </div>
+        <button type="submit" class="button button-secondary"><?= e(__('Aggiungi alla galleria', 'lavolta')) ?></button>
+    </form>
+<?php endif; ?>
+</section>
 
 <form method="post" action="<?= esc_url($apartmentUrl) ?>" class="form-narrow">
     <?= nonce_field('apartment_update', $id) ?>

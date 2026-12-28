@@ -30,6 +30,12 @@ foreach (LaVolta\Database\PrefixedPdo::TABLES as $name) {
 }
 $wpdb->query('SET FOREIGN_KEY_CHECKS = 1');
 
+// The photographs: their attachments, then the public folder of the variants (the masters are in the storage).
+foreach (get_posts(['post_type' => 'attachment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => LaVolta\Wp\Media\Library::META]) as $lavoltaAttachment) {
+    wp_delete_attachment((int) $lavoltaAttachment, true);
+}
+LaVolta\Service\MediaService::removeDir(wp_upload_dir(null, false)['basedir'] . '/lavolta');
+
 delete_option('lavolta_db_version');
 delete_metadata('user', 0, 'lavolta_last_login', '', true);
 LaVolta\Service\MediaService::removeDir(WP_CONTENT_DIR . '/lavolta-storage');
