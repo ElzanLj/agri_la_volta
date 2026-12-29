@@ -139,8 +139,8 @@ $galleryMax = ApartmentGalleryService::MAX_PHOTOS;
     </div>
 <?php endif; ?>
 
-    <?= $input('name', __('Nome', 'lavolta'), 'text', 'maxlength="100" required') ?>
-    <?= $input('sort_order', __('Ordine di visualizzazione', 'lavolta'), 'text', 'inputmode="numeric"') ?>
+    <?= $input('name', __('Nome', 'lavolta'), 'text', 'maxlength="100" required', __('Il nome che compare sul sito e nelle email, per esempio «Margherita».', 'lavolta')) ?>
+    <?= $input('sort_order', __('Ordine di visualizzazione', 'lavolta'), 'text', 'inputmode="numeric"', __('La posizione nell\'elenco degli appartamenti sul sito: 1 compare per primo, poi 2 e così via.', 'lavolta')) ?>
 
     <div class="field">
         <label><input type="checkbox" name="is_active" value="1"<?= old($values, 'is_active') === '1' ? ' checked' : '' ?>> <?= e(__('Appartamento attivo (visibile sul sito)', 'lavolta')) ?></label>
@@ -157,11 +157,11 @@ $galleryMax = ApartmentGalleryService::MAX_PHOTOS;
         </select>
         <?= field_error($errors, 'management_mode', 'err-management_mode') ?>
     </div>
-    <?= $input('managing_agency', __('Agenzia (solo se gestito da agenzia)', 'lavolta'), 'text', 'maxlength="100"') ?>
+    <?= $input('managing_agency', __('Agenzia (solo se gestito da agenzia)', 'lavolta'), 'text', 'maxlength="100"', __('Il nome dell\'agenzia che gestisce le prenotazioni di questo appartamento. Lascialo vuoto se lo gestite voi.', 'lavolta')) ?>
 
     <h2><?= e(__('Capienza e dotazioni', 'lavolta')) ?></h2>
     <p><?= e(__('Lasciare vuoto = non configurato (nessun limite applicato).', 'lavolta')) ?></p>
-    <?= $input('max_guests', __('Ospiti massimi (adulti + bambini)', 'lavolta'), 'number', 'min="1" max="50"') ?>
+    <?= $input('max_guests', __('Ospiti massimi (adulti + bambini)', 'lavolta'), 'number', 'min="1" max="50"', __('Quante persone può ospitare al massimo, contando anche i bambini. Il modulo del sito non accetta richieste con più persone.', 'lavolta')) ?>
     <div class="field field-check">
         <input type="checkbox" id="f-min_guests_enabled" name="min_guests_enabled" value="1"<?= old($values, 'min_guests_enabled') === '1' ? ' checked' : '' ?> aria-describedby="hint-min_guests_enabled">
         <label for="f-min_guests_enabled"><?= e(__('Regola «numero minimo di persone» attiva', 'lavolta')) ?></label>
@@ -169,9 +169,9 @@ $galleryMax = ApartmentGalleryService::MAX_PHOTOS;
     </div>
     <?= $input('min_guests', __('Numero minimo di persone (adulti + bambini)', 'lavolta'), 'number', 'min="1" max="50"', __('Obbligatorio se la regola è attiva; non può superare gli ospiti massimi. Esempio: 2.', 'lavolta')) ?>
     <?= $input('max_children', __('Bambini massimi', 'lavolta'), 'number', 'min="0" max="20"', __('Non può superare gli ospiti massimi. Se lo lasci vuoto, nessun limite.', 'lavolta')) ?>
-    <?= $input('max_pets', __('Animali massimi (0 = non ammessi)', 'lavolta'), 'number', 'min="0" max="20"') ?>
-    <?= $input('bedrooms', __('Camere', 'lavolta'), 'number', 'min="0" max="30"') ?>
-    <?= $input('beds', __('Letti', 'lavolta'), 'number', 'min="0" max="60"') ?>
+    <?= $input('max_pets', __('Animali massimi', 'lavolta'), 'number', 'min="0" max="20"', __('Scrivi 0 se gli animali non sono ammessi. Se lo lasci vuoto, nessun limite.', 'lavolta')) ?>
+    <?= $input('bedrooms', __('Camere', 'lavolta'), 'number', 'min="0" max="30"', __('Il numero di camere da letto. Compare nella scheda dell\'appartamento.', 'lavolta')) ?>
+    <?= $input('beds', __('Letti', 'lavolta'), 'number', 'min="0" max="60"', __('Il numero di letti (un letto matrimoniale conta 1). Compare nella scheda dell\'appartamento.', 'lavolta')) ?>
 
     <h2><?= e(__('Piano e accessibilità', 'lavolta')) ?></h2>
     <?= $input('floor', __('Piano', 'lavolta'), 'text', 'maxlength="50"', __('Per esempio «Piano terra» o «Primo piano». Massimo 50 caratteri. Se lo lasci vuoto, non compare sul sito.', 'lavolta')) ?>
@@ -205,10 +205,10 @@ $galleryMax = ApartmentGalleryService::MAX_PHOTOS;
 
     <h2><?= e(__('Orari e prezzo indicativo', 'lavolta')) ?></h2>
     <p class="hint"><?= e(__('Se lasci vuoti gli orari, valgono quelli comuni di', 'lavolta')) ?> <?php if (Menu::has('impostazioni')) : ?><a href="<?= esc_url(AdminUrl::page('impostazioni')) ?>"><?= e(__('Impostazioni', 'lavolta')) ?></a><?php else : ?><?= e(__('Impostazioni', 'lavolta')) ?><?php endif; ?>.</p>
-    <?= $input('check_in_from', __('Arrivo dalle (HH:MM)', 'lavolta'), 'time') ?>
-    <?= $input('check_in_until', __('Arrivo fino alle (HH:MM)', 'lavolta'), 'time') ?>
-    <?= $input('check_out_until', __('Partenza entro le (HH:MM)', 'lavolta'), 'time') ?>
-    <?= $input('indicative_price', __('Prezzo indicativo a notte in euro (solo visualizzazione, non usato nei calcoli)', 'lavolta'), 'text', 'inputmode="decimal"') ?>
+    <?= $input('check_in_from', __('Arrivo dalle', 'lavolta'), 'time', '', __('L\'ora da cui gli ospiti possono arrivare, per esempio 15:00.', 'lavolta')) ?>
+    <?= $input('check_in_until', __('Arrivo fino alle', 'lavolta'), 'time', '', __('L\'ora entro cui arrivare, per esempio 19:00.', 'lavolta')) ?>
+    <?= $input('check_out_until', __('Partenza entro le', 'lavolta'), 'time', '', __('L\'ora entro cui lasciare l\'appartamento il giorno della partenza, per esempio 10:00.', 'lavolta')) ?>
+    <?= $input('indicative_price', __('Prezzo indicativo a notte (euro)', 'lavolta'), 'text', 'inputmode="decimal"', __('Compare come «da … a notte» solo se l\'appartamento non ha ancora tariffe nel Listino; con le tariffe il sito mostra il prezzo più basso del listino. Non entra mai nei calcoli.', 'lavolta')) ?>
 
 <?php foreach (['it' => [__('Italiano', 'lavolta'), __('Testi in italiano', 'lavolta')], 'en' => [__('Inglese', 'lavolta'), __('Testi in inglese', 'lavolta')]] as $locale => [$name, $heading]) : ?>
     <h2><?= e($heading) ?></h2>
@@ -216,8 +216,8 @@ $galleryMax = ApartmentGalleryService::MAX_PHOTOS;
     <?= $area("description_{$locale}", sprintf(__('Descrizione (%s)', 'lavolta'), $name), 5000) ?>
     <?= $area("rules_{$locale}", sprintf(__('Regole (%s)', 'lavolta'), $name), 5000) ?>
     <?= $area("amenities_{$locale}", sprintf(__('Servizi in testo libero (%s) — vecchio elenco, una voce per riga: si usa solo se non spunti nessun servizio sopra', 'lavolta'), $name), 2000) ?>
-    <?= $input("meta_title_{$locale}", sprintf(__('Titolo per i motori di ricerca (%s)', 'lavolta'), $name), 'text', 'maxlength="255"') ?>
-    <?= $input("meta_description_{$locale}", sprintf(__('Descrizione per i motori di ricerca (%s)', 'lavolta'), $name), 'text', 'maxlength="300"') ?>
+    <?= $input("meta_title_{$locale}", sprintf(__('Titolo per i motori di ricerca (%s)', 'lavolta'), $name), 'text', 'maxlength="255"', __('Facoltativo. Il titolo che Google mostra nei risultati: meglio sotto i 60 caratteri, per esempio «Appartamento Margherita – Agriturismo La Volta».', 'lavolta')) ?>
+    <?= $input("meta_description_{$locale}", sprintf(__('Descrizione per i motori di ricerca (%s)', 'lavolta'), $name), 'text', 'maxlength="300"', __('Facoltativo. Le due righe sotto il titolo nei risultati di Google: meglio sotto i 155 caratteri. Se la lasci vuota si usa la descrizione breve.', 'lavolta')) ?>
 <?php endforeach; ?>
 
     <button type="submit" class="button"><?= e(__('Salva', 'lavolta')) ?></button>

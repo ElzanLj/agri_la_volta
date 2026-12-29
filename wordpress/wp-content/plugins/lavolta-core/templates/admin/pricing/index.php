@@ -19,9 +19,18 @@ defined('ABSPATH') || exit;
 
 $sid = (string) $selected['id'];
 ?>
-<p><?= e(__('Prezzo base per appartamento e per notte, più voci aggiuntive (adulti, bambini, animali, supplementi). Importi in euro. Nessun prezzo è preimpostato.', 'lavolta')) ?></p>
+<details class="a-guide" open>
+    <summary><?= e(__('Come funziona il listino', 'lavolta')) ?></summary>
+    <ol>
+        <li><?= e(__('Scegli l\'appartamento qui sotto e premi «Mostra».', 'lavolta')) ?></li>
+        <li><?= e(__('Crea una «tariffa» per ogni periodo dell\'anno (per esempio bassa stagione, luglio, Ferragosto): dice quanto costa una notte e quante notti minime servono. Le date senza tariffa compaiono più in basso: lì il sito non calcola il prezzo e la richiesta arriva con «prezzo da confermare».', 'lavolta')) ?></li>
+        <li><?= e(__('Se serve, aggiungi le «regole aggiuntive»: quanto si paga in più per un adulto oltre quelli inclusi, per un bambino, per un animale o un supplemento fisso come la pulizia finale.', 'lavolta')) ?></li>
+        <li><?= e(__('Prova il risultato con il «Simulatore prezzi» nel menu a sinistra: calcola un soggiorno di prova senza creare nulla.', 'lavolta')) ?></li>
+    </ol>
+    <p><?= e(__('Importi in euro, come li vede il cliente nel riepilogo. Nessun prezzo è preimpostato.', 'lavolta')) ?></p>
+</details>
 
-<form method="get" action="<?= esc_url(admin_url('admin.php')) ?>" class="filters">
+<form method="get" action="<?= esc_url(admin_url('admin.php')) ?>" class="filters form-inline">
     <input type="hidden" name="page" value="<?= e(AdminUrl::slug('listino')) ?>">
     <div class="field">
         <label for="f-appartamento"><?= e(__('Appartamento', 'lavolta')) ?></label>
@@ -45,10 +54,10 @@ $sid = (string) $selected['id'];
     <tbody>
 <?php foreach ($rates as $r) : ?>
         <tr>
-            <td><?= e($r['label']) ?></td>
-            <td><?= e(Labels::date($r['start_date'])) ?></td>
-            <td><?= e(Labels::date($r['end_date'])) ?></td>
-            <td><?= e(Labels::money((int) $r['nightly_rate_cents'])) ?></td>
+            <td class="nowrap"><?= e($r['label']) ?></td>
+            <td class="nowrap"><?= e(Labels::date($r['start_date'])) ?></td>
+            <td class="nowrap"><?= e(Labels::date($r['end_date'])) ?></td>
+            <td class="nowrap"><?= e(Labels::money((int) $r['nightly_rate_cents'])) ?></td>
             <td><?= e($r['min_nights'] === null ? '—' : sprintf(__('%d notti', 'lavolta'), $r['min_nights'])) ?></td>
             <td><?= e((int) $r['is_active'] === 1 ? __('sì', 'lavolta') : __('no', 'lavolta')) ?></td>
             <td class="lv-row-actions">
