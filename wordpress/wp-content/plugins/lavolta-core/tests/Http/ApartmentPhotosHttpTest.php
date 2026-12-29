@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LaVolta\Tests\Http;
 
+use LaVolta\Site\Routes;
 use LaVolta\Service\ApartmentGalleryService;
 use LaVolta\Service\MediaService;
 use LaVolta\Tests\Support\Http\HttpResponse;
@@ -372,6 +373,23 @@ final class ApartmentPhotosHttpTest extends MediaHttpTestCase
             $counts[] = $total() - $before;
         }
         return min($counts);
+    }
+
+    public function testStepTwoShowsTheCoverOfEachApartmentAndStaysLight(): void
+    {
+        $this->gallery()->add($this->apartmentId('rosa'), $this->photo('Copertina di Rosa', 'Cover of Rosa', 1700, 1100));
+        $this->gallery()->add($this->apartmentId('rosa'), $this->photo('Seconda foto di Rosa', '', 1700, 1100));
+        foreach (['it' => 'Copertina di Rosa', 'en' => 'Cover of Rosa'] as $locale => $alt) {
+            $path = Routes::path('request.apartments', $locale) . '?check_in=2027-06-10&check_out=2027-06-17&adults=2';
+            $body = $this->visit($path);
+
+            self::assertSame(1, substr_count($body, '<picture'), "$locale: the cover only");
+            self::assertStringContainsString('alt="' . $alt . '"', $body);
+            self::assertStringNotContainsString('Seconda foto', $body);
+            // The apartments without a photograph keep the placeholder.
+            self::assertGreaterThan(0, substr_count($body, 'class="photo-placeholder'));
+            self::assertLessThan(21 * 1024, strlen($body), "$locale: too heavy");
+        }
     }
 
     public function testPagesWithPhotosStayLight(): void

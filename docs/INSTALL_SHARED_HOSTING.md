@@ -1,5 +1,7 @@
 # Installazione su hosting condiviso
 
+> **Vecchio sito.** Questo documento riguarda la prima versione PHP (cartelle `app/`, `public/`, …), che non va pubblicata. Per il sito WordPress: `docs/WORDPRESS_INSTALLAZIONE.md` e `docs/WORDPRESS_OPERAZIONI.md`.
+
 Guida per mettere online il sito su un normale hosting Linux con Apache, PHP e MySQL/MariaDB. **Non fa deploy e non contatta nessun provider**: sono istruzioni da eseguire a mano, con le autorizzazioni del titolare.
 
 > **Cosa è stato verificato.** I passaggi con il segno ✔ sono stati eseguiti realmente in ambiente Docker (PHP 8.2, Apache 2.4, MariaDB 10.11) il 2026-10-06. **Nessun hosting reale è stato provato**: versione di PHP 8.1, MySQL, PHP-FPM, permessi e limiti del provider vanno controllati. Le voci ⚠ richiedono un provider, un dominio o credenziali esterne.

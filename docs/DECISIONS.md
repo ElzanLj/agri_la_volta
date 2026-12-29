@@ -588,6 +588,29 @@ Progetto in `WORDPRESS_FASE6_PROGETTO.md`, test in `WORDPRESS_FASE6_TEST.md`.
 
 **Correzione del blocco C (2026-12-28, approvata dall'utente): le sezioni nascoste restano visibili nell'editor.** La sezione si nasconde con l'interruttore «Nascondi sul sito» (classe `lv-hidden`), non più con `blockVisibility`: WordPress 7.2 toglie dall'area di modifica i blocchi nascosti così. Il «Hide» di WordPress è spento sulle 14 pagine; un `blockVisibility: false` già presente continua comunque a nascondere. Il nome della sezione nell'elenco dei blocchi è il suo titolo (`metadata.name`). Le pagine già convertite ricevono la classe una volta sola al primo accesso al pannello (`ContentConverter::markHiddenOnce`, voce nello Storico).
 
+## Decisioni fase WP 7 — Rifinitura e consegna (2026-12-28)
+
+Via libera dell'utente alle opzioni consigliate (`WORDPRESS_FASE7_PROGETTO.md`, «Risposte»).
+
+| Data | Decisione | Alternative | Motivo | Impatto/file |
+|---|---|---|---|---|
+| 2026-12-28 | Pagine create e riparate all'attivazione, all'aggiornamento e da un pulsante | solo WP-CLI | SPEC §1: SSH solo «preferibilmente» | `Plugin`, `PagesOverviewPage` |
+| 2026-12-28 | Controlli di produzione in Salute del sito | pagina propria | strumento esistente, senza WP-CLI | `ProductionCheck`, `ProductionHealth` |
+| 2026-12-28 | Privacy con gli strumenti di WordPress più `wp lavolta privacy`; si anonimizza, non si cancella | solo comando | usabile senza riga di comando | `Privacy`, `PrivacyCommand` |
+| 2026-12-28 | Conservazione: evento giornaliero solo con `LAVOLTA_DATA_RETENTION_MONTHS` | solo a mano | il periodo è del titolare | `Privacy` |
+| 2026-12-28 | ZIP di plugin e temi riaperti solo su quelle due schermate, per chi ha i permessi | chiusi | aggiornare senza SSH | `UploadGate` |
+| 2026-12-28 | Intestazioni in più contro le cache sui passi | solo `no-store` | proxy che ignorano `no-store` | `Headers` |
+| 2026-12-28 | Indirizzo del visitatore: diagnosi, poi `mod_remoteip` dall'hosting | proxy fidati nel plugin | le intestazioni si falsificano | `ProductionCheck` |
+| 2026-12-28 | Cron obbligatorio, con avviso se la coda è ferma | ripiego su WP-Cron | la SPEC lo esclude | `ProductionHealth` |
+| 2026-12-28 | Solo GD; la modifica di SPEC §1 resta in attesa del consenso | Imagick | un solo motore provato | guide |
+| 2026-12-28 | Drop-in `maintenance.php` IT/EN | pagina di WordPress | stesse intestazioni del 503 | `dropins/` |
+| 2026-12-28 | Pacchetto con `git archive` ed `export-ignore`; `.gitattributes` nella cartella del plugin e non nella radice | zip a mano | `HEAD:cartella` legge gli attributi della cartella | `.gitattributes`, `PackageTest` |
+| 2026-12-28 | Passo 2: copertina dell'appartamento, segnaposto se non c'è | nessuna foto | richiesta di progetto | `RequestFlow`, tema |
+| 2026-12-28 | Tabelle `pages*` tenute | toglierle | seme delle installazioni nuove | — |
+| 2026-12-28 | `import legacy --apply` non eseguito | eseguirlo | i valori li verifica il titolare | — |
+| 2026-12-28 | `RateLimiter` invariato | contare solo i precedenti | caso raro | — |
+| 2026-12-28 | Modifica di SPEC §30 (foto) e archivio di `app/`: non fatti, in attesa dell'utente | — | servono il suo consenso | — |
+
 ## Template nuova decisione
 
 - **Data:** YYYY-MM-DD

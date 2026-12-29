@@ -4,6 +4,8 @@
 
 ## Snapshot
 
+> **Aggiornamento 2026-12-29 — fase WP 7 «Rifinitura e consegna» (stato corrente).** Ramo `fase-wp-07-consegna` (da `b815931`, fase WP 6 committata: la riga sotto che la dà «non committata» è superata). Blocchi A (installabilità, controlli di produzione), B (privacy, copertina al passo 2) e C (guide, prove di ripristino e installazione, `PackageTest`) **nel working tree, NON committati**. Suite finali verdi: HTTP 607 normale e casuale, plugin 1476 (`docs/WORDPRESS_FASE7_TEST.md`). Decisioni in `docs/DECISIONS.md` «Decisioni fase WP 7». **Restano:** commit su richiesta, consenso per SPEC §1 e §30, archivio di `app/`, prove manuali, dati del titolare, hosting.
+
 > **Aggiornamento 2026-12-28 — fase WP 6 «Contenuti e foto» (stato corrente).** Ramo `fase-wp-06-contenuti`. La fase WP 5 è committata (`ea9ad38`: la riga sotto che la dà «non committata» è superata). Blocchi A (libreria foto), B (gallerie) e C (pagine nell'editor, conversione, «Sito › Pagine», importazione dal vecchio database) **nel working tree, NON committati**. Test e risultati in `docs/WORDPRESS_FASE6_TEST.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 6». Sul database di sviluppo la conversione dei testi è già avvenuta (14 pagine); l'importazione dal vecchio database è stata solo simulata. **Restano:** prova a mano dell'editor e delle foto, decisione su `import legacy --apply`, revisione di `wp-architect`, commit. **Prossima fase: WP 7.**
 
 > **Aggiornamento 2026-12-28 — fase WP 5 «Modulo pubblico» (stato corrente).** Ramo `fase-wp-05-modulo` (da `70cf168`, fase WP 4 committata). Blocchi A, B e C **nel working tree, NON committati**: rotte e guardie, passi 1–4, invio, ricevuta, pagina «problema», anti-spam, email al gestore. Test e risultati in `docs/WORDPRESS_FASE5_TEST.md`, decisioni in `docs/DECISIONS.md` «Decisioni fase WP 5». **Restano:** prova con una cache di pagina (serve il consenso per scaricare il plugin), prova a mano del modulo, revisione di `wp-architect`, commit. **Prossima fase: WP 6.**
@@ -83,13 +85,9 @@ Vedi `docs/DECISIONS.md`: P1–P7 approvate; decisioni Fase 1, 1b, 2A, 2B, 3, 4,
 
 ## Prossimo passo esatto
 
-**Migrazione a WordPress (2026-12-28):**
-
-1. L'utente prova nel browser le pagine nell'editor, Sito › Pagine, le foto e il modulo di richiesta (`docs/WORDPRESS_FASE6_TEST.md`, «Prova a mano»).
-2. Revisione di `wp-architect`, poi commit solo su richiesta esplicita (nessun commit, push o deploy senza una sua frase).
-3. **Fase WP 7** — rifinitura e consegna (vedi `WORDPRESS_ARCHITETTURA.md` §8).
-
-La roadmap dei prompt 24–32 del vecchio sito resta sospesa.
+1. Revisione della fase 7 e, solo su richiesta esplicita, commit (nessun push o deploy senza una frase dell'utente).
+2. Decisioni dell'utente: SPEC §1 (GD) e §30 (foto), archivio del vecchio `app/`.
+3. Prove manuali (`docs/MANUAL_CHECKLIST.md`) e dati del titolare (`docs/MISSING_DATA.md`), poi l'hosting (`docs/WORDPRESS_INSTALLAZIONE.md`).
 
 ## Note per il prossimo agente
 

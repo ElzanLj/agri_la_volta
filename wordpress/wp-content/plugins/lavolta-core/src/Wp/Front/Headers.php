@@ -46,6 +46,9 @@ final class Headers
     public static function flow(): void
     {
         self::private();
+        // Proxies and server caches that do not obey "no-store" have their own words for it (nginx, LiteSpeed).
+        header('X-Accel-Expires: 0');
+        header('X-LiteSpeed-Cache-Control: no-cache');
         if (!defined('DONOTCACHEPAGE')) {
             define('DONOTCACHEPAGE', true);
         }

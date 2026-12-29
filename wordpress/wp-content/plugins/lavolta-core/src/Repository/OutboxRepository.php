@@ -37,6 +37,20 @@ final class OutboxRepository
     }
 
     /**
+     * E-mails that should have left more than $minutes minutes ago and are still waiting: the sign that nothing
+     * runs the queue, or that nothing can be sent.
+     */
+    public function stalledCount(int $minutes): int
+    {
+        $limit = 'UTC_TIMESTAMP() - INTERVAL ' . (int) $minutes . ' MINUTE';
+        return (int) $this->db->query(
+            "SELECT COUNT(*) FROM {{email_outbox}}
+              WHERE (status = 'pending' AND created_at < {$limit})
+                 OR (status = 'failed' AND retryable = 1 AND next_attempt_at < {$limit})"
+        )->fetchColumn();
+    }
+
+    /**
      * Atomic compare-and-set: only one worker can move a row to "sending". This is what prevents
      * a double send when the page, the cron script and a manual retry run at the same time.
      */

@@ -65,6 +65,7 @@ final class Plugin
         Head::register();
         SeoEndpoints::register();
         SiteChecks::register();
+        Privacy::register();
         Rewrites::register();
         Pages::register();
         BlockRules::register();
@@ -80,6 +81,7 @@ final class Plugin
             WP_CLI::add_command('lavolta pages', PagesCommand::class);
             WP_CLI::add_command('lavolta content', ContentCommand::class);
             WP_CLI::add_command('lavolta import', ImportCommand::class);
+            WP_CLI::add_command('lavolta privacy', PrivacyCommand::class);
         }
     }
 
@@ -139,7 +141,28 @@ final class Plugin
             self::app()->logger->warning('The public folder of the photographs is not writable');
         }
         update_option(self::VERSION_OPTION, (string) Migrator::latest(Paths::plugin('migrations')), false);
+        self::ensurePages();
         return $ran;
+    }
+
+    /**
+     * Creates the missing pages of the site and repairs the changed ones; a page just created receives its texts.
+     * A failure does not stop what called it: the pages can be repaired again from Sito > Pagine.
+     *
+     * @return list<string>|null what was done, null when it failed
+     */
+    public static function ensurePages(): ?array
+    {
+        try {
+            $done = Pages::install();
+            if ($done !== []) {
+                ContentConverter::run(false);
+            }
+            return $done;
+        } catch (Throwable $e) {
+            self::app()->logger->error('The pages of the site could not be prepared', ['exception' => $e]);
+            return null;
+        }
     }
 
     public static function activate(): void
@@ -165,13 +188,16 @@ final class Plugin
         try {
             if (get_option(self::VERSION_OPTION) !== Migrator::latest(Paths::plugin('migrations'))) {
                 self::install();
+            } elseif (Pages::missing()) {
+                self::ensurePages(); // an installation without a command line repairs itself
             }
+            Pages::setPrivacyPage(); // sites installed before the plugin named it
             ContentConverter::runOnce(); // the texts of the tables go into the pages, once
             ContentConverter::markHiddenOnce();
         } catch (Throwable $e) {
             self::app()->logger->error('Database upgrade failed', ['exception' => $e]);
             add_action('admin_notices', static function (): void {
-                echo '<div class="notice notice-error"><p>' . esc_html__('La Volta: l\'aggiornamento del database non è riuscito. Eseguire "wp lavolta migrate" o consultare il registro.', 'lavolta') . '</p></div>';
+                echo '<div class="notice notice-error"><p>' . esc_html__('La Volta: l\'aggiornamento del database non è riuscito. Si riprova alla prossima apertura del pannello (da riga di comando: "wp lavolta migrate"). Il motivo è nel registro in wp-content/lavolta-storage/logs.', 'lavolta') . '</p></div>';
             });
         }
     }

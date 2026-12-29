@@ -136,6 +136,7 @@ final class RequestFlowCacheTest extends PublicSiteHttpTestCase
             $response = $this->client()->get($path);
             self::assertStringNotContainsString('no-store', $response->headerLine('Cache-Control'), $path);
             self::assertNull($response->header('X-Lavolta-Test-Donotcache'), $path);
+            self::assertNull($response->header('X-Accel-Expires'), $path);
         }
     }
 
@@ -145,6 +146,9 @@ final class RequestFlowCacheTest extends PublicSiteHttpTestCase
         self::assertSame('1', $response->header('X-Lavolta-Test-Donotcache'), "$label: DONOTCACHEPAGE");
         self::assertSame('noindex', $response->header('X-Robots-Tag'), $label);
         self::assertSame([], $response->setCookies(), $label);
+        // For the proxies and server caches that do not obey "no-store".
+        self::assertSame('0', $response->header('X-Accel-Expires'), $label);
+        self::assertSame('no-cache', $response->header('X-LiteSpeed-Cache-Control'), $label);
     }
 
     private function assertNotForSearchEngines(HttpResponse $response, string $label): void

@@ -1,0 +1,6 @@
+# Left out of "git archive", that is of the ZIP installed on the hosting.
+/.gitattributes export-ignore
+/tests export-ignore
+/storage export-ignore
+/phpunit.xml export-ignore
+/phpunit-http.xml export-ignore

@@ -49,7 +49,7 @@ final class MessageBuilder
     {
         $admin = $this->config->string('MAIL_ADMIN_ADDRESS');
         if ($admin === '') {
-            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'MAIL_ADMIN_ADDRESS non configurato.', false);
+            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'LAVOLTA_MAIL_ADMIN_ADDRESS non configurato.', false);
         }
         $r = $this->request($requestId);
 

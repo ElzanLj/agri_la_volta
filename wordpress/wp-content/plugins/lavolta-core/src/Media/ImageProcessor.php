@@ -25,8 +25,14 @@ final class ImageProcessor
     private const JPEG_QUALITY = 82;
     private const WEBP_QUALITY = 80;
 
+    /** Tests only: what a server without WebP does. null = ask GD. */
+    public static ?bool $webpForTests = null;
+
     public static function supportsWebp(): bool
     {
+        if (self::$webpForTests !== null) {
+            return self::$webpForTests;
+        }
         if (!function_exists('imagewebp')) {
             return false;
         }

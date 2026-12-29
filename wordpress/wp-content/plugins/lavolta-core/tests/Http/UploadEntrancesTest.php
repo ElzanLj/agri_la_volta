@@ -62,6 +62,74 @@ final class UploadEntrancesTest extends MediaHttpTestCase
         $this->assertNothingCameIn();
     }
 
+    /** @return string path of a small ZIP with the folder of a plugin or of a theme */
+    private function package(string $folder, string $file, string $header): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new \ZipArchive();
+        self::assertTrue($zip->open($path, \ZipArchive::OVERWRITE));
+        $zip->addFromString("$folder/$file", $header);
+        if ($file === 'style.css') {
+            $zip->addFromString("$folder/index.php", "<?php\n"); // a theme without it is not installed
+        }
+        $zip->close();
+        return $path;
+    }
+
+    private function packageNonce(string $screen): string
+    {
+        $page = $this->admin->get($screen)->body;
+        preg_match('/name="_wpnonce" value="([a-f0-9]+)"/', (string) substr($page, (int) strpos($page, 'wp-upload-form')), $m);
+        self::assertNotEmpty($m, 'the upload form is not on ' . $screen);
+        return $m[1];
+    }
+
+    public function testTheAdministratorUploadsTheZipOfAPluginAndOfAThemeAndNothingElse(): void
+    {
+        $plugin = $this->package('lv-test-package', 'lv-test-package.php', "<?php\n/*\n * Plugin Name: LV test package\n */\n");
+        $theme = $this->package('lv-test-theme', 'style.css', "/*\nTheme Name: LV test theme\n*/\n");
+        try {
+            $response = $this->admin->postMultipart('/wp-admin/update.php?action=upload-plugin', ['_wpnonce' => $this->packageNonce('/wp-admin/plugin-install.php?tab=upload'), 'install-plugin-submit' => 'x'], ['pluginzip' => ['path' => $plugin, 'filename' => 'lv-test-package.zip']]);
+            self::assertStringNotContainsString(self::MESSAGE, $response->body);
+            self::assertFileExists('/var/www/html/wp-content/plugins/lv-test-package/lv-test-package.php');
+
+            $response = $this->admin->postMultipart('/wp-admin/update.php?action=upload-theme', ['_wpnonce' => $this->packageNonce('/wp-admin/theme-install.php?browse=popular'), 'install-theme-submit' => 'x'], ['themezip' => ['path' => $theme, 'filename' => 'lv-test-theme.zip']]);
+            self::assertStringNotContainsString(self::MESSAGE, $response->body);
+            self::assertFileExists('/var/www/html/wp-content/themes/lv-test-theme/style.css');
+
+            // A photograph sent to the same screen is still refused, with its own name and with the one of a ZIP.
+            $nonce = $this->packageNonce('/wp-admin/plugin-install.php?tab=upload');
+            $send = fn (string $name): string => $this->admin->postMultipart('/wp-admin/update.php?action=upload-plugin', ['_wpnonce' => $nonce, 'install-plugin-submit' => 'x'], ['pluginzip' => ['path' => $this->fx->jpegWithGps(), 'filename' => $name]])->body;
+            self::assertStringContainsString('Only .zip archives', $send('a.jpg'));
+            self::assertStringContainsString(self::MESSAGE, $send('a.zip'));
+        } finally {
+            $this->wp('eval', 'require_once ABSPATH . "wp-admin/includes/file.php"; WP_Filesystem(); global $wp_filesystem;
+                $wp_filesystem->delete(WP_PLUGIN_DIR . "/lv-test-package", true); $wp_filesystem->delete(get_theme_root() . "/lv-test-theme", true);
+                foreach (get_posts(["post_type" => "attachment", "post_status" => "any", "numberposts" => -1]) as $a) { wp_delete_attachment($a->ID, true); }');
+            foreach (self::filesUnder(self::UPLOADS) as $file) {
+                if (str_ends_with($file, '.zip')) {
+                    @unlink(self::UPLOADS . '/' . $file);
+                }
+            }
+            @unlink($plugin);
+            @unlink($theme);
+        }
+    }
+
+    public function testAZipIsRefusedEverywhereElse(): void
+    {
+        $zip = $this->package('lv-test-package', 'a.php', '<?php');
+        $page = $this->admin->get('/wp-admin/media-new.php')->body;
+        preg_match('/"_wpnonce":"([a-f0-9]+)"/', $page, $m);
+
+        foreach (['/wp-admin/async-upload.php', '/wp-admin/async-upload.php?action=upload-plugin'] as $path) {
+            $response = $this->admin->postMultipart($path, ['action' => 'upload-attachment', 'name' => 'a.zip', '_wpnonce' => $m[1]], ['async-upload' => ['path' => $zip, 'filename' => 'a.zip']]);
+            self::assertFalse(self::json($response)['success'], $path);
+        }
+        unlink($zip);
+        $this->assertNothingCameIn();
+    }
+
     public function testWpCliCannotImportAFile(): void
     {
         [$code, $output] = $this->wpResult('media', 'import', $this->fx->jpeg(), '--user=' . $this->accounts['ADMIN_USER']);

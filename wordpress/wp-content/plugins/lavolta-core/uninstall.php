@@ -12,6 +12,8 @@ require __DIR__ . '/bootstrap.php';
 LaVolta\Wp\Capability::uninstall();
 delete_option('lavolta_login_limit_failure');
 delete_option('lavolta_rewrite_version');
+delete_option(LaVolta\Wp\Mail\QueueRunner::LAST_RUN_OPTION);
+wp_clear_scheduled_hook(LaVolta\Wp\Privacy::RETENTION_EVENT);
 global $wpdb;
 // The data of the sessions: one user meta per session, so they are found by the beginning of the name.
 $wpdb->query($wpdb->prepare(

@@ -45,6 +45,7 @@ final class Pages
         add_filter('map_meta_cap', [self::class, 'onlyTheManagerEdits'], 10, 4);
         add_filter('pre_update_option_show_on_front', [self::class, 'keepShowOnFront'], 10, 2);
         add_filter('pre_update_option_page_on_front', [self::class, 'keepPageOnFront'], 10, 2);
+        add_filter('pre_update_option_wp_page_for_privacy_policy', [self::class, 'keepPrivacyPage'], 10, 2);
     }
 
     /**
@@ -186,7 +187,27 @@ final class Pages
         update_option('show_on_front', 'page');
         update_option('page_on_front', $home);
         update_option('page_for_posts', 0);
+        self::setPrivacyPage();
         return $done;
+    }
+
+    /** WordPress (the login form, the privacy tools) points at the Italian privacy page of the site. */
+    public static function setPrivacyPage(): void
+    {
+        $id = self::ids()['privacy|' . Locale::DEFAULT] ?? 0;
+        if ($id > 0 && (int) get_option('wp_page_for_privacy_policy') !== $id) {
+            update_option('wp_page_for_privacy_policy', $id);
+        }
+    }
+
+    /**
+     * @param mixed $value
+     * @param mixed $old
+     * @return mixed
+     */
+    public static function keepPrivacyPage($value, $old)
+    {
+        return self::ids()['privacy|' . Locale::DEFAULT] ?? $value;
     }
 
     /** An unmarked page already at the address would take it away from ours: it becomes ours. */
@@ -215,6 +236,12 @@ final class Pages
         }
         $expected = ['post_status' => 'publish', 'post_name' => $page['slug'], 'post_parent' => $parent, 'post_password' => ''];
         return array_keys(array_filter($expected, static fn ($value, $field): bool => $post->$field !== $value, ARRAY_FILTER_USE_BOTH));
+    }
+
+    /** True when one of the 14 pages is not there at all (cheap: asked at every visit of the admin). */
+    public static function missing(): bool
+    {
+        return array_diff_key(self::definitions(), self::ids()) !== [];
     }
 
     /** @return list<string> problems, without changing anything */

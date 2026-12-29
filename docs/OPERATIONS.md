@@ -1,5 +1,7 @@
 # Operazioni: backup, ripristino, CSV, manutenzione
 
+> **Vecchio sito.** Questo documento riguarda la prima versione PHP (cartelle `app/`, `public/`, …), che non va pubblicata. Per il sito WordPress: `docs/WORDPRESS_INSTALLAZIONE.md` e `docs/WORDPRESS_OPERAZIONI.md`.
+
 Guida per chi gestisce il sito dopo l'installazione (`docs/INSTALL_SHARED_HOSTING.md`). I comandi segnati ✔ sono stati eseguiti realmente in Docker (MariaDB 10.11, PHP 8.2) il 2026-10-06; su un hosting reale vanno adattati (host, utente, percorsi).
 
 ## 1. Cosa fare backup

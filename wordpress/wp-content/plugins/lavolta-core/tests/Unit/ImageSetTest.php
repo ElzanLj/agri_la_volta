@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace LaVolta\Tests\Unit;
 
+use LaVolta\Media\ImageProcessor;
 use LaVolta\Site\ImageSet;
+use LaVolta\Tests\Support\ImageFixtures;
 use PHPUnit\Framework\TestCase;
 
 /** Markup of responsive photographs (no photograph is registered yet; this is the contract for later). */
@@ -24,6 +26,31 @@ final class ImageSetTest extends TestCase
         self::assertStringContainsString('loading="lazy"', $html);
         self::assertStringNotContainsString('fetchpriority', $html);
         self::assertStringContainsString('alt="Soggiorno dell’appartamento &quot;Rosa&quot;"', $html, 'the alt text is escaped');
+    }
+
+    /** A server that cannot write WebP makes JPEG only, and the pages offer no source that does not exist. */
+    public function testWithoutWebpOnlyJpegIsMadeAndOffered(): void
+    {
+        $fx = new ImageFixtures();
+        $directory = sys_get_temp_dir() . '/lv-nowebp-' . bin2hex(random_bytes(4));
+        mkdir($directory);
+        ImageProcessor::$webpForTests = false;
+        try {
+            $result = ImageProcessor::writeVariants($fx->jpeg(900, 600), $directory, 'p');
+
+            self::assertFalse($result['webp']);
+            self::assertSame([480, 800], $result['widths']);
+            self::assertSame(['p-480.jpg', 'p-800.jpg'], array_values(array_diff((array) scandir($directory), ['.', '..'])));
+        } finally {
+            ImageProcessor::$webpForTests = null;
+            array_map('unlink', glob($directory . '/*') ?: []);
+            rmdir($directory);
+        }
+
+        $html = ImageSet::picture(['webp' => false] + self::IMAGE);
+        self::assertStringNotContainsString('<source', $html);
+        self::assertStringNotContainsString('.webp', $html);
+        self::assertStringContainsString('rosa-480.jpg 480w', $html);
     }
 
     public function testSourcesAreListedFromSmallestToLargest(): void

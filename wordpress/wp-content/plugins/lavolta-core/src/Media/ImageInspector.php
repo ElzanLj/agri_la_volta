@@ -35,13 +35,16 @@ final class ImageInspector
     /** Longest side accepted in pixels (a sanity limit, well above any camera). */
     private const MAX_SIDE = 30000;
 
+    /** Tests only: true = as on a server without GD. */
+    public static bool $withoutGdForTests = false;
+
     /**
      * @return array{type: 'jpeg'|'png'|'webp', mime: string, width: int, height: int, bytes: int}
      * @throws MediaException
      */
     public static function inspect(string $path, ?int $maxBytes = null): array
     {
-        if (!function_exists('imagecreatetruecolor') || !function_exists('imagecreatefromjpeg')) {
+        if (self::$withoutGdForTests || !function_exists('imagecreatetruecolor') || !function_exists('imagecreatefromjpeg')) {
             throw self::fail('no_gd');
         }
         if (!is_file($path) || !is_readable($path)) {

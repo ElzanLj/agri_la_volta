@@ -185,6 +185,21 @@ final class MediaUnitTest extends TestCase
         }
     }
 
+    public function testWithoutGdNothingIsAcceptedAndThePersonIsToldWhy(): void
+    {
+        $photo = $this->fx->jpeg(400, 300);
+        ImageInspector::$withoutGdForTests = true;
+        try {
+            ImageInspector::inspect($photo);
+            self::fail('should be refused');
+        } catch (MediaException $e) {
+            self::assertSame('no_gd', $e->reason());
+            self::assertStringContainsString('Non è stato salvato nulla', $e->getMessage());
+        } finally {
+            ImageInspector::$withoutGdForTests = false;
+        }
+    }
+
     public function testEveryRefusalHasAMessageForThePerson(): void
     {
         foreach (['no_file', 'empty', 'partial', 'not_image', 'heic', 'gif', 'svg', 'animated', 'cmyk', 'bit16', 'truncated', 'unreadable', 'no_gd'] as $reason) {

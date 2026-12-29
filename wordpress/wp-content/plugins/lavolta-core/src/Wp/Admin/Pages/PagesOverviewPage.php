@@ -8,18 +8,20 @@ use LaVolta\Service\PageAdminService;
 use LaVolta\Site\Routes;
 use LaVolta\Support\Url;
 use LaVolta\Wp\Admin\AdminUrl;
+use LaVolta\Wp\Admin\Flash;
 use LaVolta\Wp\Admin\Page;
 use LaVolta\Wp\Admin\View;
 use LaVolta\Wp\Front\BlockContent;
 use LaVolta\Wp\Front\BlockRules;
 use LaVolta\Wp\Front\Pages;
+use LaVolta\Wp\Plugin;
 use WP_Post;
 
 defined('ABSPATH') || exit;
 
 /**
- * Sito › Pagine: the 14 fixed pages at a glance, with the links to the editor. Read only: what needs attention
- * (proposals still to check or write, English missing, drafts).
+ * Sito › Pagine: the 14 fixed pages at a glance, with the links to the editor, and what needs attention
+ * (proposals still to check or write, English missing, drafts). Its one action repairs the pages.
  */
 final class PagesOverviewPage extends Page
 {
@@ -31,6 +33,20 @@ final class PagesOverviewPage extends Page
     public function title(): string
     {
         return __('Pagine', 'lavolta');
+    }
+
+    protected function handlePost(): void
+    {
+        $this->verifyPost('pages_repair');
+        $done = Plugin::ensurePages();
+        if ($done === null) {
+            Flash::error(__('La riparazione delle pagine non è riuscita: il motivo è nel registro del plugin.', 'lavolta'));
+        } else {
+            Flash::ok($done === []
+                ? __('Le pagine erano già a posto.', 'lavolta')
+                : sprintf(__('Pagine riparate (modifiche: %d).', 'lavolta'), count($done)));
+        }
+        $this->redirect(AdminUrl::page('pagine'));
     }
 
     public function render(): void
@@ -70,6 +86,6 @@ final class PagesOverviewPage extends Page
             ];
         }
         $proposals['overdue'] = $proposals['oldest_days'] >= PageAdminService::PROPOSAL_OVERDUE_DAYS;
-        View::render('pages/index', $this->title(), ['rows' => $rows, 'proposals' => $proposals]);
+        View::render('pages/index', $this->title(), ['rows' => $rows, 'proposals' => $proposals, 'problems' => Pages::check()]);
     }
 }

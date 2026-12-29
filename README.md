@@ -1,99 +1,65 @@
 # Agriturismo La Volta — sito con richieste di disponibilità
 
-Sito web in **PHP + MySQL/MariaDB** per un agriturismo con sei appartamenti, pensato per un normale **hosting Linux condiviso**. I visitatori consultano gli appartamenti (italiano e inglese) e inviano una **richiesta di disponibilità**; il gestore la conferma o la rifiuta dall'area amministrativa. **Non ci sono pagamenti online né account per gli ospiti.**
+Sito di un agriturismo con sei appartamenti, in **WordPress** con un plugin su misura (`lavolta-core`) e un tema (`lavolta`), pensato per un normale **hosting Linux condiviso**. I visitatori consultano gli appartamenti (italiano e inglese) e inviano una **richiesta di disponibilità**; il gestore la conferma o la rifiuta dal pannello di WordPress. **Non ci sono pagamenti online né account per gli ospiti.**
 
-> Stato: sviluppo completato per la parte automatizzabile, **non ancora pubblicato**. Mancano dati e contenuti del titolare e le prove manuali: vedi [Stato e limiti](#stato-e-limiti).
+> Stato: migrazione a WordPress completata per la parte automatizzabile, **non pubblicata**. Mancano dati del titolare, l'hosting e le prove manuali: vedi [Stato e limiti](#stato-e-limiti).
 
 ## Cosa fa
 
-- **Sito pubblico** IT/EN: home, agriturismo, appartamenti (una pagina indicizzabile per ciascuno), dintorni, contatti, privacy, cookie.
-- **Richiesta di disponibilità** a passi, senza JavaScript: date e ospiti → appartamenti disponibili con prezzo → dati → riepilogo e consenso privacy → "Richiesta ricevuta". Il prezzo è sempre calcolato dal server. Una richiesta non è una prenotazione.
-- **Area amministrativa** (`/admin`, un solo account): richieste, conferma/rifiuto, prenotazioni (anche da altri canali), blocchi di date, calendario, appartamenti, listino prezzi, email, storico delle modifiche, export CSV.
-- **Disponibilità senza sovrapposizioni**: due prenotazioni confermate dello stesso appartamento non possono sovrapporsi (verificato con processi concorrenti reali).
-- **Prezzi configurabili** dall'admin: tariffe stagionali, adulti, bambini, animali, supplementi, soggiorno minimo.
-- **Email** (SMTP generico, da variabili d'ambiente) con coda: un errore di invio non perde mai una richiesta; la cancellazione prepara una bozza modificabile e non invia nulla da sola. Link **WhatsApp** con messaggio precompilato.
-- **Sicurezza e privacy**: CSRF, sessioni sicure, antispam senza servizi esterni, nessun cookie ai visitatori, strumenti per esportare e anonimizzare i dati personali.
+- **Sito pubblico** IT/EN: home, agriturismo, appartamenti, dintorni, contatti, privacy, cookie; testi modificabili nell'editor, a sezioni bloccate.
+- **Richiesta di disponibilità** a passi, senza JavaScript, con prezzo calcolato dal server. Una richiesta non è una prenotazione.
+- **Gestione** (menu del pannello): richieste, prenotazioni (anche da altri canali), blocchi, calendario, listino, simulatore, appartamenti, servizi, pagine, foto, email, storico, CSV.
+- **Disponibilità senza sovrapposizioni**, verificata con processi concorrenti reali.
+- **Email** SMTP con coda (un errore di invio non perde mai una richiesta) e link WhatsApp.
+- **Sicurezza e privacy**: accesso protetto, nonce e permessi su ogni azione, nessun cookie ai visitatori, foto senza dati EXIF, esportazione e anonimizzazione con gli strumenti di WordPress.
+- **Controlli** in *Strumenti > Salute del sito*.
 
-## Avvio in locale (Docker)
-
-Requisiti: Docker con Compose.
-
-```bash
-cp .env.example .env
-# modifica .env: APP_ENV=development, APP_DEBUG=true, DB_HOST=db, e scegli DB_PASSWORD e DB_ROOT_PASSWORD (valori locali)
-docker compose up -d --build
-docker compose exec web composer install
-docker compose exec web php bin/migrate.php
-docker compose exec web php bin/create-admin.php admin     # chiede la password (almeno 12 caratteri)
-```
-
-Sito: <http://localhost:8080> · Admin: <http://localhost:8080/admin>
-
-Test: `docker compose exec web composer test` (circa 7 minuti). Prima di una pubblicazione: `php bin/check-production.php` (controllo di sola lettura, `docs/RELEASE_GUIDE.md`). Altri comandi in [`docs/COMMANDS.md`](docs/COMMANDS.md).
-
-## Installazione su hosting condiviso
-
-Vedi [`docs/INSTALL_SHARED_HOSTING.md`](docs/INSTALL_SHARED_HOSTING.md): requisiti (PHP 8.1+, `pdo_mysql`, Apache con `mod_rewrite`), caricamento dei file, import del database (anche solo da phpMyAdmin), creazione dell'amministratore (anche senza SSH), SMTP, HTTPS, prova di fumo.
-
-## Configurazione
-
-Tutto in variabili d'ambiente o nel file `.env` (mai nel repository). L'esempio commentato è [`.env.example`](.env.example).
-
-| Gruppo | Variabili |
-|---|---|
-| Applicazione | `APP_ENV`, `APP_DEBUG`, `APP_URL`, `APP_TIMEZONE`, `APP_SECRET` |
-| Database | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (`DB_ROOT_PASSWORD` solo per Docker e test) |
-| Email | `MAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_ENCRYPTION`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TIMEOUT`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `MAIL_ADMIN_ADDRESS` |
-| Contatti pubblici | `PUBLIC_PHONE`, `PUBLIC_EMAIL`, `PUBLIC_ADDRESS`, `WHATSAPP_NUMBER`, `WHATSAPP_DEFAULT_COUNTRY_CODE` (mostrati solo se compilati) |
-| Sicurezza e privacy | `HSTS_MAX_AGE` (solo con `APP_URL` https), `PUBLIC_FORM_MIN_SECONDS`, `DATA_RETENTION_MONTHS` |
-
-## Struttura del progetto
-
-```text
-public/            unica cartella raggiungibile dal web (index.php, assets/)
-app/               codice PHP: Http (controller, router, middleware), Domain, Service, Repository,
-                   Security, Mail, Site (pagine pubbliche), Support
-templates/         viste PHP (public/, admin/)
-content/           testi fissi del sito: it.php ed en.php (stesse chiavi)
-migrations/        schema e dati iniziali del database (SQL 0001–0007, solo in avanti; `CHECKSUMS` ne protegge le modifiche)
-bin/               strumenti da riga di comando: migrate, migration-checksums, create-admin, send-queued-mail, privacy, check-production, check-consistency, optimize-images
-storage/           log, sessioni, email di prova (scrivibile; non raggiungibile dal web)
-tests/             suite PHPUnit (unit, integration, http, concurrency)
-docs/              documentazione, specifica, decisioni, esiti dei test
-docker/ docker-compose.yml   solo sviluppo locale
-```
-
-Dettagli e schema del database: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-
-## Documentazione
+## Installazione e uso
 
 | Documento | Contenuto |
 |---|---|
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | architettura finale, struttura, schema del database, flussi principali |
-| [`docs/INSTALL_SHARED_HOSTING.md`](docs/INSTALL_SHARED_HOSTING.md) | installazione su hosting condiviso, database, admin, SMTP |
-| [`docs/RELEASE_GUIDE.md`](docs/RELEASE_GUIDE.md) | guida alla pubblicazione (preparata, **non eseguita**): pacchetto, permessi, DNS da richiedere, prova di fumo, rollback |
-| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | backup, ripristino, CSV, password admin, privacy, aggiornamenti, problemi frequenti |
-| [`docs/COMMANDS.md`](docs/COMMANDS.md) | comandi verificati e configurazione dettagliata |
-| [`docs/CHANGES.md`](docs/CHANGES.md) | riepilogo delle modifiche per fase |
-| [`docs/DELIVERY_CHECKLIST.md`](docs/DELIVERY_CHECKLIST.md) | checklist di consegna e pubblicazione |
+| [`docs/WORDPRESS_INSTALLAZIONE.md`](docs/WORDPRESS_INSTALLAZIONE.md) | requisiti, pacchetti, installazione anche senza SSH, cron, prova di fumo, Nginx |
+| [`docs/WORDPRESS_OPERAZIONI.md`](docs/WORDPRESS_OPERAZIONI.md) | backup, ripristino, aggiornamenti, dati personali, problemi frequenti |
+| [`wordpress/wp-config-lavolta.example.php`](wordpress/wp-config-lavolta.example.php) | le costanti da mettere in `wp-config.php` (solo segnaposto) |
 | [`docs/ACCEPTANCE_MATRIX.md`](docs/ACCEPTANCE_MATRIX.md) | criteri di accettazione con evidenza |
-| [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md) | test eseguiti e risultati (PASS / FAIL / NOT RUN) |
-| [`docs/MANUAL_CHECKLIST.md`](docs/MANUAL_CHECKLIST.md) | prove manuali da eseguire (tastiera, mobile, email reali) |
-| [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) | revisione di sicurezza e rischi residui |
+| [`docs/MANUAL_CHECKLIST.md`](docs/MANUAL_CHECKLIST.md) | prove manuali (non eseguite) |
+| [`docs/DELIVERY_CHECKLIST.md`](docs/DELIVERY_CHECKLIST.md) | checklist di consegna |
+| [`docs/WORDPRESS_FASE7_TEST.md`](docs/WORDPRESS_FASE7_TEST.md) | ultimi test eseguiti |
 | [`docs/MISSING_DATA.md`](docs/MISSING_DATA.md) | dati e decisioni che mancano |
-| [`docs/IMAGES.md`](docs/IMAGES.md) | censimento delle immagini e provenienza |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md), [`docs/SPEC.md`](docs/SPEC.md) | decisioni prese e specifica del committente |
-| [`docs/PROMPT_PACK.md`](docs/PROMPT_PACK.md) | pacchetto di prompt AI usato per lo sviluppo (non serve per installare il sito) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md), [`docs/SPEC.md`](docs/SPEC.md) | decisioni e specifica |
+
+## Sviluppo in locale (Docker)
+
+Il sito di sviluppo è su <http://127.0.0.1:8081> (servizio `wordpress`); avvio, creazione del database e comandi in [`docs/COMMANDS.md`](docs/COMMANDS.md). `composer.json` e `vendor/` della radice servono solo a PHPUnit: il plugin non ha dipendenze.
+
+```bash
+docker compose up -d db wordpress web
+docker compose exec web composer install                       # solo strumenti di test
+sh docker/wordpress-test/run.sh                                 # suite HTTP (circa 40 minuti)
+docker compose exec -T web sh -c 'cd /var/www/html/wordpress/wp-content/plugins/lavolta-core && php tests/prepare-db.php && /var/www/html/vendor/bin/phpunit'
+```
+
+## Struttura
+
+```text
+wordpress/wp-content/plugins/lavolta-core/   regole di prezzo e prenotazione, pannello, flusso pubblico, test
+wordpress/wp-content/themes/lavolta/         tema del sito pubblico
+docker/  docker-compose.yml                  solo sviluppo e prove
+app/ templates/ public/ content/ bin/ migrations/ tests/   vecchio sito PHP (vedi sotto)
+docs/                                        documentazione
+```
+
+## Vecchio sito PHP
+
+La prima versione (PHP senza WordPress, cartelle `app/`, `public/`, …) è ancora nel repository come riferimento e **non va pubblicata**. La sua archiviazione è una decisione aperta. I documenti che la riguardano (`INSTALL_SHARED_HOSTING.md`, `OPERATIONS.md`, `ARCHITECTURE.md`, …) lo dicono in testa.
 
 ## Stato e limiti
 
-- **Test:** 791 test automatici PASS; 23 criteri di accettazione su 27 PASS, 4 PARTIAL, nessun FAIL.
-- **Non eseguito (NOT RUN):** prove manuali con tastiera, screen reader, mobile e desktop; consegna email reale (mancano le credenziali SMTP); installazione su un hosting reale; HTTPS reale. Lista di controllo: [`docs/MANUAL_CHECKLIST.md`](docs/MANUAL_CHECKLIST.md).
-- **Mancano dati del titolare** (nessun dato è stato inventato): listino prezzi, testi di "L'agriturismo" e "Dintorni", descrizioni degli appartamenti, foto con provenienza verificata, recapiti, numero WhatsApp, testi legali, credenziali SMTP, periodo di conservazione dei dati. Elenco completo in [`docs/MISSING_DATA.md`](docs/MISSING_DATA.md). Finché mancano, il sito mostra segnaposto marcati o omette l'informazione.
-- **Vecchia applicazione React/Firebase:** rimossa dal repository (recuperabile dalla cronologia Git, commit `ae3129e`).
-- **Fuori ambito:** pagamenti online, account ospiti, integrazioni automatiche con Booking/Airbnb/Novasol.
-- Rischi di sicurezza accettati e residui: [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md).
+- **Test:** vedi `docs/WORDPRESS_FASE7_TEST.md`.
+- **Non eseguito (NOT RUN):** prove manuali (tastiera, telefono, lettore di schermo, zoom, Lighthouse), consegna email reale, hosting e HTTPS reali, regole Nginx, MySQL 8.
+- **Mancano dati del titolare** (nessuno è stato inventato): listino, recapiti, testi, foto con provenienza, testi legali, SMTP, periodo di conservazione, hosting, backup. Elenco in `docs/MISSING_DATA.md`.
+- **Fuori ambito:** pagamenti online, account ospiti, integrazioni automatiche con i portali.
 
 ## Licenza e sviluppo
 
-Codice proprietario del committente. Il lavoro di sviluppo è stato fatto per fasi con assistenza AI; le regole e il metodo sono in [`AGENTS.md`](AGENTS.md) e [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
+Codice proprietario del committente. Sviluppo per fasi con assistenza AI; regole in [`AGENTS.md`](AGENTS.md).

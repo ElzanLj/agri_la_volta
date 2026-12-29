@@ -19,6 +19,7 @@ use LaVolta\Http\ClientAddress;
 use LaVolta\Security\OriginCheck;
 use LaVolta\Security\RateLimiter;
 use LaVolta\Service\AlternativeDates;
+use LaVolta\Site\ApartmentContent;
 use LaVolta\Site\Contacts;
 use LaVolta\Site\Format;
 use LaVolta\Site\FormToken;
@@ -153,6 +154,7 @@ final class RequestFlow
             $problem = self::problemText($apartment, $guests, $quote);
             $free = $free || $problem === null;
             $options[] = [
+                'id' => (int) $row['id'],
                 'slug' => (string) $apartment['slug'],
                 'name' => (string) $apartment['name'],
                 'problem' => $problem,
@@ -162,6 +164,7 @@ final class RequestFlow
             ];
         }
 
+        $options = (new ApartmentContent($db))->attach($options, $locale); // the cover of each one
         $query = PublicInput::search();
         // Nothing can be chosen: other dates with the same number of nights (D8), and a word for groups no apartment holds (D13).
         $alternatives = [];

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace LaVolta\Wp\Admin;
 
+use LaVolta\Database\Connection;
 use LaVolta\Security\OriginCheck;
 use LaVolta\Wp\Capability;
 use LaVolta\Wp\Plugin;
+use Throwable;
 
 /**
  * A page of the plugin. Forms post to the page itself and are handled in load-{hook}, before any output:
@@ -29,6 +31,9 @@ abstract class Page
         if (!current_user_can(Capability::MANAGE)) {
             $this->refuse();
         }
+        if ($this->needsDatabase()) {
+            $this->requireDatabase();
+        }
         if (Input::server('REQUEST_METHOD') === 'POST') {
             $this->handlePost();
         }
@@ -36,6 +41,33 @@ abstract class Page
 
     protected function handlePost(): void
     {
+    }
+
+    /** False for a page that works without the tables of the plugin. */
+    protected function needsDatabase(): bool
+    {
+        return true;
+    }
+
+    /**
+     * WordPress can be up while the connection of the plugin is not (too many connections, for instance): say so,
+     * before anything is read or written, instead of the generic error.
+     */
+    private function requireDatabase(): void
+    {
+        try {
+            Plugin::app()->db();
+        } catch (Throwable $e) {
+            if (!Connection::isUnavailable($e)) {
+                throw $e;
+            }
+            Plugin::app()->logger->warning('Database unavailable', ['exception' => $e]);
+            wp_die(
+                esc_html__('Il database non risponde in questo momento. Riprova tra qualche minuto: non è stata salvata nessuna modifica.', 'lavolta'),
+                '',
+                ['response' => 503, 'back_link' => true],
+            );
+        }
     }
 
     public static function nonceAction(string $action, int $id = 0): string

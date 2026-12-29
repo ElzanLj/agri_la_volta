@@ -87,9 +87,25 @@ Quando un'informazione viene fornita, registra la fonte/nota e la data senza can
 | Avviso su tutte le pagine (testo IT/EN, data di fine) | NON NECESSARIO ORA | — | Comunicazione | Prompt 18 (D7): funzione pronta e spenta; il testo lo scrive il titolare quando serve (es. chiusure) |
 | Revisione inglese dei nuovi testi della home | DA VERIFICARE | testo italiano approvato (mockup); inglese tradotto in `wordpress/wp-content/plugins/lavolta-core/content/en.php` | Contenuti | Fase WP 4: sottotitolo, pulsante "Search" e i tre riquadri (`home.subtitle`, `home.search`, `home.point.*`) sono da rivedere |
 
+## Sito WordPress, fase WP 7: che cosa manca per la messa in linea (2026-12-28)
+
+| Dato o decisione | Di chi | Note |
+|---|---|---|
+| Hosting, verificato rispetto ai requisiti di `WORDPRESS_INSTALLAZIONE.md` §1 | titolare | |
+| Credenziali SMTP, indirizzo del gestore, prova di consegna reale | titolare | |
+| Periodo di conservazione dei dati (`LAVOLTA_DATA_RETENTION_MONTHS`) | titolare | finché manca non si anonimizza nulla da solo |
+| Testi inglesi della home; «Tutti i campi sono obbligatori» al passo 1 | titolare | |
+| Backup: chi, dove, ogni quanto | titolare | |
+| Quando accendere HSTS | titolare | |
+| Prove manuali (`MANUAL_CHECKLIST.md`) e chi fa il controllo mensile | titolare | |
+| Testi di privacy e cookie, foto con provenienza, listino, recapiti | titolare | bloccano la messa in linea |
+| Consenso alla modifica di SPEC §1 («GD (JPEG; WebP consigliato)», più `zip`) | utente | in attesa del consenso |
+| Consenso alla modifica di SPEC §30 (le foto sono registrate in una tabella del plugin) | utente | in attesa del consenso |
+| Archivio del vecchio `app/` | utente | aperto |
+
 ## Sito WordPress, fase WP 6 (2026-12-28)
 
 | Dato | Stato | Note |
 |---|---|---|
 | Testi dal vecchio database locale: telefoni, orari del telefono, partita IVA, REA, avviso attivo, una sezione di «Dintorni» resa visibile | DA VERIFICARE | Trovati col controllo in sola lettura; `wp lavolta import legacy --dry-run` li elenca per nome. L'importazione (`--apply`) la decide l'utente |
-| Testo da mostrare al posto di «Fotografia in arrivo» al passo 2 della richiesta, che compare anche per gli appartamenti che hanno foto | DA DEFINIRE | Aperto per l'utente |
+| Testo da mostrare al posto di «Fotografia in arrivo» al passo 2 della richiesta, che compare anche per gli appartamenti che hanno foto | RISOLTO | Fase WP 7: al passo 2 si vede la copertina; il segnaposto resta solo senza foto |

@@ -11,13 +11,14 @@ defined('ABSPATH') || exit;
 
 /**
  * What the public site needs from the installation. Shown in Site Health and by "wp lavolta doctor"; nothing
- * is changed.
+ * is changed. What only matters on the live server is in ProductionHealth (Site Health only).
  */
 final class SiteChecks
 {
     public static function register(): void
     {
         add_filter('site_status_tests', [self::class, 'siteHealth']);
+        add_filter('site_status_tests', [ProductionHealth::class, 'siteHealth']);
     }
 
     /** The drop-in shipped with the plugin and the place WordPress reads it from. */
@@ -42,20 +43,20 @@ final class SiteChecks
                 __('Cartella delle foto', 'lavolta'),
                 UploadsHtaccess::isCurrent(),
                 __('Il file .htaccess che protegge uploads/lavolta è presente e aggiornato.', 'lavolta'),
-                __('Il file .htaccess che protegge uploads/lavolta manca o è diverso: eseguire "wp lavolta migrate".', 'lavolta'),
+                __('Il file .htaccess che protegge uploads/lavolta manca o è diverso. Il plugin lo riscrive alla prima apertura del pannello da parte di un amministratore (o con "wp lavolta migrate"): se l\'avviso resta, la cartella non è scrivibile.', 'lavolta'),
             ),
             'permalinks' => self::check(
                 __('Indirizzi del sito', 'lavolta'),
                 is_array($rules) && isset($rules['^sitemap\.xml$']),
                 __('Gli indirizzi fissi del sito sono registrati.', 'lavolta'),
-                __('Le regole degli indirizzi non sono registrate: eseguire "wp rewrite flush".', 'lavolta'),
+                __('Le regole degli indirizzi non sono registrate: salvare di nuovo Impostazioni > Permalink, senza cambiare nulla (o "wp rewrite flush").', 'lavolta'),
             ),
             'pages' => self::check(
                 __('Pagine del sito e pagina iniziale', 'lavolta'),
                 $pages === [],
                 __('Le 14 pagine e la pagina iniziale sono a posto.', 'lavolta'),
                 /* translators: %s: list of problems */
-                sprintf(__('Le pagine del sito vanno riparate con "wp lavolta pages install": %s', 'lavolta'), implode(' ', $pages)),
+                sprintf(__('Le pagine del sito vanno riparate: pulsante «Ripara le pagine» in Sito › Pagine (o "wp lavolta pages install"). %s', 'lavolta'), implode(' ', $pages)),
             ),
             'theme' => self::check(
                 __('Tema del sito', 'lavolta'),

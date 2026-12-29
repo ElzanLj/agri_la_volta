@@ -2,13 +2,32 @@
 /**
  * @var list<array<string, mixed>> $rows
  * @var array{count: int, oldest_days: int, overdue: bool} $proposals
+ * @var list<string> $problems pages missing or changed
  */
 
+use LaVolta\Wp\Admin\AdminUrl;
+
 use function LaVolta\Wp\Admin\e;
+use function LaVolta\Wp\Admin\nonce_field;
 
 defined('ABSPATH') || exit;
 ?>
 <p><?= e(__('Le pagine e i loro indirizzi sono fissi: non si creano e non si rinominano. Ogni lingua è una pagina a sé. Se non scrivi nulla, il sito continua a mostrare i testi di prima. Le foto si caricano in Sito › Foto e si scelgono nella pagina: in una sezione con il blocco immagine, nella home anche come immagine in evidenza.', 'lavolta')) ?></p>
+
+<?php if ($problems !== []) : ?>
+<div class="alert alert-error" role="alert">
+    <p><?= e(__('Alcune pagine del sito vanno riparate. La riparazione crea quelle mancanti e rimette indirizzo e stato a quelle cambiate, senza toccare i testi già scritti.', 'lavolta')) ?></p>
+    <ul>
+<?php foreach ($problems as $problem) : ?>
+        <li><?= e($problem) ?></li>
+<?php endforeach; ?>
+    </ul>
+</div>
+<form method="post" action="<?= esc_url(AdminUrl::page('pagine')) ?>">
+    <?= nonce_field('pages_repair') ?>
+    <p><button type="submit" class="button"><?= e(__('Ripara le pagine', 'lavolta')) ?></button></p>
+</form>
+<?php endif; ?>
 
 <?php if ($proposals['count'] > 0) : ?>
 <p class="<?= e($proposals['overdue'] ? 'alert alert-error' : 'lv-notice') ?>"<?= $proposals['overdue'] ? ' role="alert"' : '' ?>>

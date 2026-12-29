@@ -172,7 +172,7 @@ final class MailUnitTest extends TestCase
 
         self::assertInstanceOf(NotConfiguredTransport::class, $transport);
         $this->expectException(MailTransportException::class);
-        $this->expectExceptionMessage('SMTP_HOST non configurato');
+        $this->expectExceptionMessage('LAVOLTA_SMTP_HOST non configurato'); // the name written in wp-config.php
         $transport->send(new MailMessage('a@example.com', 's', 'b'));
     }
 

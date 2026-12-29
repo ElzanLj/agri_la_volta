@@ -8,7 +8,7 @@ Regole:
 - mantieni una sola fonte di stato: questo file, non checklist parallele nelle chat.
 
 
-## ▶ Migrazione a WordPress (aggiornato 2026-12-27)
+## ▶ Migrazione a WordPress (aggiornato 2026-12-28)
 
 La roadmap 24–32 è sospesa: l'ordine è quello delle fasi di `docs/WORDPRESS_ARCHITETTURA.md`.
 
@@ -23,8 +23,8 @@ La roadmap 24–32 è sospesa: l'ordine è quello delle fasi di `docs/WORDPRESS_
 - [ ] WP 5: prova a mano del modulo (tastiera, telefono, screen reader) con un server di posta finto
 - [ ] WP 5: rivedere col titolare «Tutti i campi sono obbligatori» del passo 1 (`MISSING_DATA.md`)
 - [ ] WP 6 in poi — foto e pagine modificabili, rifinitura e consegna, vedi il piano a fasi
-- [ ] WP 7: installazione su hosting (copia di `db-error.php`, `WP_DEBUG` e errori a video spenti, altrimenti il 503 di cortesia esce come 200, visibilità ai motori di ricerca, cache di pagina da escludere per la richiesta, HSTS)
-- [ ] Pagine del pannello con la sola connessione del plugin giù: oggi è l'errore generico di WordPress, non il messaggio «Il database non risponde» del vecchio sito
+- [x] WP 7: installazione su hosting (copia di `db-error.php`, `WP_DEBUG` e errori a video spenti, altrimenti il 503 di cortesia esce come 200, visibilità ai motori di ricerca, cache di pagina da escludere per la richiesta, HSTS)
+- [x] Pagine del pannello con la sola connessione del plugin giù: oggi è l'errore generico di WordPress, non il messaggio «Il database non risponde» del vecchio sito
 - [ ] Prova a mano nel browser delle pagine della fase 3 (Listino, Simulatore, Appartamenti, Servizi, Impostazioni), anche da telefono
 - [ ] WP 6: galleria degli appartamenti e numero di foto nell'elenco; rivedere «Spazio massimo per le foto» nelle Impostazioni
 
@@ -373,10 +373,19 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [x] Regola "minimo 2 persone" (attivabile/disattivabile): fatta nel prompt 23
 - [ ] Riscrivere/aggiornare `docs/RELEASE_GUIDE.md` e i documenti 12–13 per le funzioni nuove: prompt 29, 30, 31
 
+## Aperti dalla fase WP 7 (2026-12-28)
+
+- [ ] [utente] Commit della fase 7 (nel working tree del ramo `fase-wp-07-consegna`).
+- [ ] [utente] Consenso o rifiuto alle modifiche di SPEC §1 (GD) e §30 (foto).
+- [ ] [utente] Archivio del vecchio `app/` (`WORDPRESS_FASE7_PROGETTO.md` §6).
+- [ ] [utente] Prove manuali (`MANUAL_CHECKLIST.md`), compresi il passo 2 con le copertine e «Strumenti > Esporta dati personali».
+- [ ] [titolare] Vedi `MISSING_DATA.md`, «fase WP 7».
+- [ ] Sull'hosting vero: installazione secondo la guida, cache dei passi, cron, consegna email, HTTPS.
+
 ## Aperti dalla fase WP 6 (2026-12-28)
 
-- [ ] [utente] Passo 2 della richiesta: «Fotografia in arrivo» compare anche quando l'appartamento ha una foto.
+- [x] [utente] Passo 2 della richiesta: «Fotografia in arrivo» compare anche quando l'appartamento ha una foto.
 - [ ] [utente] Copertine delle schede ritagliate 16:10, galleria non ritagliata: va bene così?
-- [ ] Fase WP 7: `UploadGate` blocca anche i caricamenti ZIP di plugin e temi dal pannello; decidere se riaprirli.
-- [ ] Fase WP 7: le tabelle `pages*` (in sola lettura dalla conversione) e il loro lettore `Site\PageContent` si possono togliere.
+- [x] Fase WP 7: `UploadGate` blocca anche i caricamenti ZIP di plugin e temi dal pannello; decidere se riaprirli.
+- [x] (tenute: decisione fase 7) Fase WP 7: le tabelle `pages*` (in sola lettura dalla conversione) e il loro lettore `Site\PageContent` si possono togliere.
 - [ ] [utente] Provare a mano l'editor delle pagine (`docs/WORDPRESS_FASE6_TEST.md`).

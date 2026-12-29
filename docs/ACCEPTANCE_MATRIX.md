@@ -1,37 +1,52 @@
-# Matrice criteri di accettazione
+# Matrice criteri di accettazione — sito WordPress
 
-Stati ammessi: `NOT REVIEWED`, `PASS`, `PARTIAL`, `FAIL`, `BLOCKED`.
+Aggiornata il 2026-12-28 (fase WP 7). Sostituisce la matrice del vecchio sito PHP (recuperabile dalla cronologia Git).
 
-Non segnare `PASS` senza evidenza concreta (file/test/comando/verifica manuale).
+Stati: **PASS** = test automatico verde nella suite finale della fase (esiti in `docs/WORDPRESS_FASE7_TEST.md`) o comando registrato lì; **PARZIALE** = manca una prova manuale o un dato; **NOT RUN** = non eseguito; **RISCHIO** = accettato dall'utente; **APERTO** = serve una decisione. Nessuna prova manuale è stata eseguita. I nomi sono quelli dei test in `wordpress/wp-content/plugins/lavolta-core/tests/`.
 
-Aggiornata il 2026-10-06 (prompt 11, riesaminata nella review finale, prompt 13: nessun cambio di stato) sulla suite completa descritta in `docs/TEST_REPORT.md` (sezione Fase 8). "PASS" qui significa: verificato da test automatici eseguiti realmente o da comandi registrati; **nessuna prova manuale** (browser, tastiera, dispositivi) è stata eseguita: sono elencate in `docs/MANUAL_CHECKLIST.md` come NOT RUN.
-
-| # | Criterio | Stato | Evidenza | Note / azione |
-|---|---|---|---|---|
-| 1 | Nessun sistema di pagamento | PASS | `ScopeTest::testNoPaymentProviderAndNoCardOrBankFieldExistsAnywhere` (scansione di `app`, `templates`, `content`, `bin`, `migrations`, `public`, `composer.json`, `.env.example`), `testDependenciesAreOnlyMailAndTestingLibraries` (solo PHPMailer e PHPUnit, nessuna libreria di pagamento nel lock); prova di sensibilità C1 | La cartella `legacy/` (da eliminare) non fa parte del sito: i file di pagamento furono rimossi in Fase 1b |
-| 2 | Nessun dato carta | PASS | `ScopeTest::testThePublicSiteAsksOnlyForTheDataOfTheRequestFormAndNoPassword` (i campi dei moduli pubblici sono solo quelli ammessi), `testNoPaymentProvider…` (nessun campo carta/IBAN/CVV); prova C2; schema senza colonne di pagamento (`migrations/`) | |
-| 3 | Nessun account/login ospite | PASS | `ScopeTest::testTheOnlyLoginIsTheAdminLoginAndThereIsNoSignUp` (le uniche rotte di accesso sono `/admin/login` e `/admin/logout`), `testNoGuestAccountsExistInTheDatabaseSchema` (elenco esatto delle tabelle); prove C3, C4 | |
-| 4 | Richiesta pubblica non presentata come prenotazione confermata | PASS | `PublicRequestFlowTest::testFullFlowStoresAPendingRequest…`, `testEnglishFlow…`, `EndToEndTest::testTheWholeJourney…` (pagina "Richiesta ricevuta", stato `pending`, nessuna riga in `bookings`); `ScopeTest::testNoPublicTextCallsARequestAConfirmedBooking` e `testThePublicFlowOnlyEverCreatesPendingRequests`; prove C6, C7 | |
-| 5 | Solo admin può confermare | PASS | `EndToEndTest::testAVisitorCannotConfirmRejectOrCancel…` (401 con token pubblico valido), `AdminAccessTest` (matrice su ogni rotta `/admin`), `ScopeTest::testOnlyTheAdminControllersCanDecide…` (solo i controller admin chiamano conferma/rifiuto/cancellazione/blocchi); prova C5 | |
-| 6 | Nessun overlap tra confirmed dello stesso appartamento | PASS | `ConcurrencyTest` (processi PHP reali in parallelo, 8 round, prova con lock disattivato), `AvailabilityTest`, `BookingRulesTest`, `overlapViolations()` dopo ogni scenario di `EndToEndTest` | Verificato su MariaDB 10.11; MySQL non provato |
-| 7 | Disponibilità ricontrollata lato server | PASS | `PublicRequestFlowTest::testDatesTakenBetweenSummaryAndSend…`, `AdminActionsTest::testConfirmationOfATakenPeriod…`, `RequestFlowTest`, `EndToEndTest` (conferma su date già prese rifiutata) | Il controllo vincolante è sotto lock alla conferma |
-| 8 | Prezzo ricalcolato lato server | PASS | `PublicRequestFlowTest::testNothingSentByTheBrowserCanChangeThePriceOrTheStatus`, `PriceCalculatorTest` (34 test), `PricingIntegrationTest`, `AdminActionsTest::testRequestDetailShowsTheServerCalculatedPrice` | Solo con listino di prova: il listino reale manca (`docs/MISSING_DATA.md`) |
-| 9 | Tariffe modificabili senza codice | PASS | `AdminActionsTest::testPriceListEditingChangesRealPricesWithoutTouchingCode`, `PricingConfigTest` | Il titolare deve inserire il listino dall'admin |
-| 10 | Adulti/bambini/animali possono influire sul prezzo | PASS | `PriceCalculatorTest` (adulti extra, bambini gratis/a pagamento, animali, supplementi), `PricingIntegrationTest` | Regole reali da fornire (`docs/MISSING_DATA.md`) |
-| 11 | Prenotazioni esterne inseribili manualmente | PASS | `AdminActionsTest::testManualBookingEndToEnd` e test correlati (origini telefono, email, agenzia, Novasol, altro) | Nessuna integrazione automatica con Novasol/Booking/Airbnb (fuori ambito) |
-| 12 | Cancellazione libera le date | PASS | `AdminActionsTest::testCancellationNeedsAConfirmationPage…`, `BlocksCancellationTest`, `EndToEndTest` (le date tornano offerte al pubblico) | |
-| 13 | Cancellazione genera bozza email modificabile | PASS | `EndToEndTest` (bozza con `<textarea>`, nessuna email di cancellazione inviata da sola), `AdminMailTest::testTheDraftIsEditableAndNotSentUntilTheAdminSendsTheEditedText` | |
-| 14 | Fallimento SMTP non perde la richiesta | PASS | `MailResilienceTest` (13 tipi di errore), `SmtpTransportTest` e server SMTP finto in 10 scenari di guasto, `OutboxFlowTest`, `MailConcurrencyTest` | **Consegna reale NOT RUN**: mancano le credenziali SMTP |
-| 15 | Area admin protetta | PASS | `AdminAccessTest`, `AdminCsrfTest`, `AdminSessionTest`, `RouterGuardTest`, `SecurityTest` (intestazioni, errori, input ostile), `docs/SECURITY_REVIEW.md` | |
-| 16 | Storico modifiche presente | PASS | `AdminActionsTest::testAuditLogListsWhatHappened`, `EndToEndTest` (la conferma e la cancellazione compaiono nello storico), `PersonalDataTest` (anche l'anonimizzazione, senza dati personali) | |
-| 17 | Sito IT/EN | PASS | `PublicPagesTest` (tutte le pagine in IT ed EN, 404 localizzate), `PublicRequestFlowTest::testEnglishFlow…`, `PublicSiteUnitTest` (chiavi e segnaposto IT = EN), `PublicSeoTest` (hreflang, sitemap) | Inglese provvisorio; testi di L'agriturismo e Dintorni da fornire. Prove manuali: `MANUAL_CHECKLIST.md` §6 |
-| 18 | Utilizzabile da tastiera | PARTIAL | `PublicSeoTest` (skip link, landmark, label, ordine delle intestazioni, nessun JavaScript, controlli nativi), `ContrastTest`, `testTheCssMeetsTheTouchTargetAndMotionRules` (focus visibile) | **Prova manuale con tastiera NOT RUN** (`MANUAL_CHECKLIST.md` §2-3) |
-| 19 | Responsive | PARTIAL | CSS fluido con griglie; `PublicSeoTest::testTheCssMeetsTheTouchTargetAndMotionRules` (bersagli da 44 px) e `PublicPagesTest::testSecurityHeadersAreSentOnPublicPages` (meta `viewport`) | **Prova su dispositivi NOT RUN** (`MANUAL_CHECKLIST.md` §4-5) |
-| 20 | Immagini ottimizzate | PARTIAL | `ImageSetTest` (WebP + JPEG, `srcset`, `width`/`height`, lazy, hero ad alta priorità), `bin/optimize-images.php` (solo lint) | Nessuna foto pubblicata: sono segnaposto; lo script non è stato eseguito (manca GD/WebP nel container) |
-| 21 | Immagini di provenienza dubbia segnalate | PASS | `docs/IMAGES.md` e `docs/AUDIT.md` (censimento di 64 file con classi di rischio), `PublicPagesTest::testPhotographsAreMarkedPlaceholders` e `testPagesCarryNoScriptAndNoExternalResources` (nessun `<img>`, nessun hotlink) | Il titolare deve confermare l'origine delle foto |
-| 22 | Ogni appartamento ha pagina indicizzabile | PASS | `PublicPagesTest::testEveryApartmentHasItsOwnPageInBothLanguages` e `testTitlesAreUniqueAndEachPageHasCanonicalAndHreflang`, `PublicSeoTest` (sitemap con tutti gli appartamenti attivi, breadcrumb, dati strutturati) | Descrizioni, servizi e meta description dall'admin; dati strutturati `Apartment` (`PublicAdditionsTest`) |
-| 23 | CSV esportabile | PASS | `AdminExportTest` (8 test: formato, BOM, filtri, formule neutralizzate), `CsvTest`, `EndToEndTest` (la richiesta e la prenotazione compaiono nei CSV) | |
-| 24 | Funziona su hosting Linux condiviso | PARTIAL | PHP 8.1+ con `pdo_mysql`, nessun framework né Composer obbligatorio in produzione (solo `vendor/` caricato), fallback `.htaccess` verificato in Docker/Apache (`docs/COMMANDS.md`), verifiche su Apache di cache, compressione e limite del corpo | **Nessun hosting reale provato**; PHP-FPM, cron, permessi di `storage/` da verificare (`MANUAL_CHECKLIST.md` §8) |
-| 25 | Non dipende obbligatoriamente da provider specifico | PASS | `composer.json` (solo PHPMailer, SMTP generico da variabili d'ambiente), database MySQL/MariaDB standard, nessun servizio esterno obbligatorio (`ScopeTest::testDependencies…`; nessuna risorsa esterna nelle pagine: `PublicPagesTest`) | |
-| 26 | README/config permettono installazione altrove | PASS | `README.md` (avvio locale, configurazione, struttura), `docs/INSTALL_SHARED_HOSTING.md`, `docs/OPERATIONS.md`, `docs/ARCHITECTURE.md`, `.env.example` commentato; comandi verificati il 2026-10-06: import da zero dei file SQL e riconoscimento da `bin/migrate.php`, creazione dell'admin da CLI e da SQL con login reale, andata e ritorno di backup/ripristino con checksum identici, `composer install --no-dev` (solo PHPMailer, 684 KB); controllo automatico di link e file citati e delle variabili d'ambiente (README = `.env.example` = codice) | La guida non è stata seguita da una persona su un hosting reale: la prima installazione vera può far emergere differenze del provider (vedi criterio 24) |
-| 27 | Nessun servizio esterno modificato senza autorizzazione | PASS | Nessuna connessione a servizi esterni dal codice o dai test (SMTP solo finto/`log`, nessun Firebase), nessun deploy, nessuna modifica DNS/posta; credenziale Gmail revocata dal titolare; storia Git non riscritta | Il ramo locale coincide con `origin/main` (`git status -sb`): l'agente non ha eseguito `git push` |
+| # | Requisito | Evidenza | Stato |
+|---|---|---|---|
+| 1–2 | Nessun pagamento né dato carta | `ScopeTest` | PASS |
+| 3 | Nessun account ospite | `ScopeTest`, `AdminAccessTest`, `NoSessionTest` | PASS |
+| 4 | Richiesta mai «confermata» | `ScopeTest`, `EndToEndTest` | PASS |
+| 5 | Solo l'amministratore conferma | `EndToEndTest`, `AdminAccessTest` | PASS |
+| 6 | Nessuna sovrapposizione | `ConcurrencyTest`, `AvailabilityTest` | PASS (MariaDB; MySQL 8 NOT RUN) |
+| 7 | Disponibilità ricontrollata | `RequestFlowTest`, `EndToEndTest` | PASS |
+| 8 | Prezzo calcolato dal server | `PriceCalculator*Test`, `PublicRequestFlowTest` | PASS (listino: titolare) |
+| 9 | Tariffe senza codice | `PricingPageTest` | PASS |
+| 10 | Adulti, bambini, animali | `PriceCalculatorTest`, `PricingIntegrationTest` | PASS |
+| 11 | Prenotazioni esterne | `BookingsPageTest` | PASS |
+| 12 | La cancellazione libera le date | `BookingsPageTest`, `BlocksCancellationTest` | PASS |
+| 13 | Bozza di cancellazione | `AdminMailTest` | PASS |
+| 14 | SMTP guasto non perde la richiesta | `RequestFlowMailTest`, `MailResilienceTest`; prova di installazione | PASS; consegna reale NOT RUN |
+| 15 | Amministrazione protetta | `AdminAccessTest`, `AdminCsrfTest`, `AdminSessionTest`, `HardeningTest` | PASS |
+| 16 | Storico | `OperationsPagesTest` | PASS |
+| 17 | IT/EN | `PublicPagesTest`, `HreflangTest`, `FlowLanguageSwitchTest` | PASS; testi inglesi della home: titolare |
+| 18 | Tastiera | `PublicSeoTest` | PARZIALE (manuale NOT RUN) |
+| 19 | Responsive | `PublicSeoTest` | PARZIALE (telefono NOT RUN) |
+| 20 | Immagini ottimizzate | `ImageSetTest` (anche senza WebP), `MediaUnitTest` (anche senza GD), `ExifStrippingHttpTest` | PASS |
+| 21 | Foto dubbie segnalate | `MediaAdminTest`, `UploadEntrancesTest` | PASS; foto vere: titolare |
+| 22 | Pagina per appartamento | `PublicPagesTest`, `PublicSeoTest` | PASS |
+| 23 | CSV | `AdminExportTest` | PASS |
+| 24 | Hosting condiviso | prova di installazione in Docker | PARZIALE (hosting reale NOT RUN) |
+| 25 | Nessun provider obbligatorio | `ArchitectureGuardTest`, `ScopeTest` (plugin senza dipendenze) | PASS |
+| 26 | README e configurazione | `README.md`, guide WordPress, esempio di configurazione, `PackageTest` | PASS (nessun hosting reale) |
+| 27 | Nessun servizio esterno toccato | nessun deploy, DNS o invio reale | PASS |
+| §1 | Requisiti, cron, cache | `ProductionCheckTest`, `SiteHealthHttpTest`, `RequestFlowCacheTest` | PASS; cache dell'hosting NOT RUN |
+| §19 | WhatsApp | `WhatsAppTest` | PASS (numero: titolare) |
+| §21 | URL, 404, redirect | `UrlRegressionTest`, `WordPressSurfaceTest` | PASS |
+| §24 | Nessun tracker | `PublicPagesTest` | PASS |
+| §27 | SEO | `PublicSeoTest`, `SeoEndpointsTest` | PASS |
+| §28 | CSRF, cookie | `AdminCsrfTest`, `AdminSessionTest` | PASS; cookie `Secure` in HTTPS NOT RUN |
+| §28 | Limite di dimensione delle richieste | `post_max_size` del server | RISCHIO |
+| §28 | Editor dei file, aggiornamenti | `ProductionCheckTest`, guida | PASS |
+| §29 | Antispam | `PublicAntispamTest` | PASS |
+| §30 | Migrazioni, CHECK, chiavi esterne | `MigratorTest`, `DataConstraintsTest`; ripristino con checksum | PASS; modifica del testo di SPEC §30 sulle foto: APERTO (serve il consenso) |
+| §1 | GD al posto di «GD o Imagick» | codice solo GD | APERTO (modifica di SPEC §1 in attesa del consenso) |
+| §32 | Consenso | `PublicRequestFlowTest` | PASS |
+| §32 | Esportare e cancellare | `PrivacyToolsTest`, `PrivacyCommandTest`, `PersonalDataTest` | PASS |
+| §32 | Conservazione | evento giornaliero provato; periodo non deciso | PARZIALE (titolare) |
+| §33 | Prestazioni | `PublicSeoTest`, `ApartmentPhotosHttpTest` | PASS; Lighthouse NOT RUN |
+| §35 | Esempio di configurazione | `wordpress/wp-config-lavolta.example.php` | PASS |
+| §36 | Prove manuali | `MANUAL_CHECKLIST.md` | NOT RUN |
+| §40 | Documenti di consegna | questa matrice e le guide | PASS |

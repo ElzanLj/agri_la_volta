@@ -5,7 +5,7 @@
  * @var string $stayLine
  * @var array<string, string> $query the search: dates and people
  * @var string $changeUrl
- * @var list<array{slug: string, name: string, problem: ?string, total: ?string, note: string, whatsapp: ?string}> $options
+ * @var list<array{slug: string, name: string, problem: ?string, total: ?string, note: string, whatsapp: ?string, photos: list<array<string, mixed>>}> $options
  * @var list<array{url: string, dates: string, shift: string}> $alternatives nearby dates that work
  * @var ?string $bigGroupText set when no apartment holds this many people
  * @var ?string $whatsapp the general link, when there is no apartment to choose
@@ -38,9 +38,9 @@ defined('ABSPATH') || exit;
 </p>
 <?php else: ?>
 <ul class="option-list">
-<?php foreach ($options as $option): ?>
+<?php foreach ($options as $i => $option): ?>
     <li class="option card-<?= e($option['slug']) ?>">
-<?php part('_photo', ['label' => $option['name']]); ?>
+<?php part('_photo', ['label' => $option['name'], 'media' => $option['photos'][0] ?? null, 'eager' => $i === 0, 'sizes' => '(min-width: 48rem) 12rem, 100vw']); ?>
         <div>
             <h2><?= e($option['name']) ?></h2>
 <?php if ($option['problem'] !== null): ?>

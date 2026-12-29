@@ -50,10 +50,10 @@ final class SmtpTransport implements MailTransport
             throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'PHPMailer non disponibile.', false);
         }
         if ($this->host === '') {
-            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'SMTP_HOST non configurato.', false);
+            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'LAVOLTA_SMTP_HOST non configurato.', false);
         }
         if ($this->fromAddress === '') {
-            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'MAIL_FROM_ADDRESS non configurato.', false);
+            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'LAVOLTA_MAIL_FROM_ADDRESS non configurato.', false);
         }
 
         $mail = new PHPMailer(true);

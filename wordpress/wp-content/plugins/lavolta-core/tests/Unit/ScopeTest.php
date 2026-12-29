@@ -49,6 +49,17 @@ final class ScopeTest extends TestCase
         self::assertSame([], $hits, "possible payment code or card data:\n" . implode("\n", $hits));
     }
 
+    /** SPEC §35 and §39: the plugin is copied as it is on the hosting, no package is installed for it. */
+    public function testThePluginHasNoDependenciesOfItsOwn(): void
+    {
+        foreach (['composer.json', 'composer.lock', 'vendor', 'package.json', 'node_modules'] as $name) {
+            self::assertFileDoesNotExist(self::root() . '/' . $name, $name);
+        }
+        foreach ($this->siteFiles() as $file) {
+            self::assertStringNotContainsString('vendor/autoload', (string) file_get_contents($file), basename($file));
+        }
+    }
+
     public function testNoGuestAccountsExistInTheDatabaseSchema(): void
     {
         preg_match_all('/CREATE TABLE (?:IF NOT EXISTS )?`\{\{([a-z_]+)\}\}`/', (string) file_get_contents(self::root() . '/migrations/0001_schema.sql'), $m);

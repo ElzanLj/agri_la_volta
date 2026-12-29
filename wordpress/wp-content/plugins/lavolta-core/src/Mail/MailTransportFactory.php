@@ -19,12 +19,12 @@ final class MailTransportFactory
 
         return match ($kind) {
             'smtp' => $config->string('SMTP_HOST') === ''
-                ? new NotConfiguredTransport('SMTP_HOST non configurato: le email restano in coda.')
+                ? new NotConfiguredTransport('LAVOLTA_SMTP_HOST non configurato: le email restano in coda.')
                 : SmtpTransport::fromConfig($config),
             'log' => $config->isProduction()
-                ? new NotConfiguredTransport('MAIL_TRANSPORT=log non è ammesso in produzione: le email restano in coda.')
+                ? new NotConfiguredTransport('LAVOLTA_MAIL_TRANSPORT=log non è ammesso in produzione: le email restano in coda.')
                 : new LogTransport($config->string('MAIL_LOG_DIR', $storageDir . '/mail')),
-            default => new NotConfiguredTransport('MAIL_TRANSPORT non valido (usa smtp o log).'),
+            default => new NotConfiguredTransport('LAVOLTA_MAIL_TRANSPORT non valido (usa smtp o log).'),
         };
     }
 }

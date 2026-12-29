@@ -154,6 +154,47 @@ services:
       db:
         condition: service_healthy
 
+  # Prova di installazione come su un hosting (profilo `install`, mai con `docker compose up`): WordPress vuoto,
+  # con database e volume propri, senza montare il codice del progetto: plugin e tema si caricano dagli ZIP.
+  # Vedi docs/WORDPRESS_FASE7_TEST.md. Riusa l'immagine di `wordpress`; nessuna chiamata verso l'esterno.
+  wordpress-install:
+    image: agri_la_volta-wordpress
+    pull_policy: never
+    profiles: ["install"]
+    ports:
+      - "127.0.0.1:8083:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: agriturismo_wp_install
+      WORDPRESS_DB_USER: ${DB_USER:-agriturismo}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      WORDPRESS_TABLE_PREFIX: wpi_
+      WORDPRESS_CONFIG_EXTRA: |
+        define('LAVOLTA_ENV', 'production');
+        define('LAVOLTA_SECRET', 'fictitious-secret-for-the-installation-test-only');
+        define('LAVOLTA_TIMEZONE', 'Europe/Rome');
+        define('LAVOLTA_MAIL_TRANSPORT', 'smtp');
+        define('LAVOLTA_SMTP_HOST', 'smtp.invalid');
+        define('LAVOLTA_SMTP_PORT', '587');
+        define('LAVOLTA_SMTP_ENCRYPTION', 'tls');
+        define('LAVOLTA_SMTP_TIMEOUT', '2');
+        define('LAVOLTA_SMTP_USERNAME', 'fictitious');
+        define('LAVOLTA_SMTP_PASSWORD', 'fictitious');
+        define('LAVOLTA_MAIL_FROM_ADDRESS', 'sito@lavolta.test');
+        define('LAVOLTA_MAIL_FROM_NAME', 'La Volta (prova)');
+        define('LAVOLTA_MAIL_ADMIN_ADDRESS', 'admin@lavolta.test');
+        define('DISALLOW_FILE_EDIT', true);
+        define('DISABLE_WP_CRON', true);
+        define('WP_HTTP_BLOCK_EXTERNAL', true);
+        define('AUTOMATIC_UPDATER_DISABLED', true);
+    volumes:
+      - wp_install:/var/www/html
+      - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db_data:
   wp_core:
+  wp_install:
