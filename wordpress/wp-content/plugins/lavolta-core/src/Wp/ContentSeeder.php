@@ -18,8 +18,8 @@ defined('ABSPATH') || exit;
 /**
  * Writes the initial content of the approved mock-up (content/initial/) into the pages, once: a page is written only
  * when nobody has worked on it, that is when it is empty, or still holds exactly what the copy of the tables put
- * there, or what this class itself wrote. Any other page is listed and left alone. No text of these files is read
- * when the site is shown.
+ * there, or what this class itself wrote. Any other page is listed and left alone, unless it is named on purpose
+ * (--replace): WordPress keeps the text it had as a revision. No text of these files is read when the site is shown.
  */
 final class ContentSeeder
 {
@@ -39,10 +39,15 @@ final class ContentSeeder
 
     /**
      * @param array<string, int|list<int>> $photos slot name of the content => attachment id(s), for the development loader
+     * @param list<string> $replace pages ("home|it") written even if someone changed them
      * @return list<string> what was done (or would be, with $dryRun)
      */
-    public static function run(bool $dryRun, array $photos = []): array
+    public static function run(bool $dryRun, array $photos = [], array $replace = []): array
     {
+        $unknown = array_diff($replace, array_keys(Pages::definitions()));
+        if ($unknown !== []) {
+            throw new \InvalidArgumentException(sprintf(__('Pagina sconosciuta: %s (scrivere per esempio home|it).', 'lavolta'), implode(', ', $unknown)));
+        }
         $ids = Pages::ids();
         $definitions = Pages::definitions();
         $done = [];
@@ -56,11 +61,12 @@ final class ContentSeeder
                     $done[] = sprintf(__('%s: la pagina non esiste (eseguire "wp lavolta pages install").', 'lavolta'), $name);
                     continue;
                 }
-                if (!self::untouched($post, $key, $locale, (string) $definitions[$name]['title'])) {
+                $replacing = in_array($name, $replace, true);
+                if (!$replacing && !self::untouched($post, $key, $locale, (string) $definitions[$name]['title'])) {
                     $done[] = sprintf(__('%s: è stata modificata, resta com\'è.', 'lavolta'), $name);
                     continue;
                 }
-                $plan = self::plan($key, $page, $photos, $post);
+                $plan = self::plan($key, $page, $photos, $post, $replacing);
                 if ($plan === null) {
                     continue; // already as it would be written
                 }
@@ -107,9 +113,10 @@ final class ContentSeeder
     /**
      * @param array<string, mixed> $page of content/initial
      * @param array<string, int|list<int>> $photos
+     * @param bool $replacing the heading and kicker of the mock-up replace those of the page too
      * @return ?array{post: array<string, string>, meta: array<string, string>, photo: int} null when nothing changes
      */
-    private static function plan(string $key, array $page, array $photos, WP_Post $post): ?array
+    private static function plan(string $key, array $page, array $photos, WP_Post $post, bool $replacing = false): ?array
     {
         $sections = [];
         foreach ($page['sections'] as [$kind, $fields]) {
@@ -121,7 +128,7 @@ final class ContentSeeder
         }
         $meta = [];
         foreach ([BlockContent::META_HEADING => 'heading', BlockContent::META_KICKER => 'kicker'] as $metaKey => $field) {
-            if (isset($page[$field]) && (string) get_post_meta($post->ID, $metaKey, true) === '') {
+            if (isset($page[$field]) && ($replacing ? (string) get_post_meta($post->ID, $metaKey, true) !== $page[$field] : (string) get_post_meta($post->ID, $metaKey, true) === '')) {
                 $meta[$metaKey] = $page[$field];
             }
         }

@@ -105,6 +105,24 @@ final class ContentSeederTest extends PageEditingHttpTestCase
         self::assertSame($mine, $this->content('home'));
     }
 
+    public function testOnlyAPageNamedWithReplaceIsWrittenOverAndItsTextStaysAsARevision(): void
+    {
+        $mine = self::sectionBlock('Scritta da me', ['body' => ['Il mio testo.']]);
+        // Saved as the editor does, so WordPress keeps it among the revisions.
+        self::assertSame(200, $this->savePage('farm', ['content' => $mine], 'it')->status);
+        $this->setPage('farm', 'en', ['post_content' => $mine]);
+
+        $output = $this->wp('lavolta', 'content', 'mockup', '--replace=farm|it');
+        self::assertStringContainsString('farm|it: scritta.', $output);
+        self::assertStringContainsString('farm|en: è stata modificata', $output);
+        self::assertStringContainsString('wp-block-group lv-section', $this->content('farm'));
+        self::assertSame($mine, $this->content('farm', 'en'));
+
+        $id = (int) $this->scalar("SELECT ID FROM {{_}}posts WHERE post_type = 'page' AND post_content LIKE '%Il mio testo.%' AND post_status = 'publish'");
+        self::assertGreaterThan(0, $id, 'the English page still holds its own text');
+        self::assertGreaterThan(0, (int) $this->scalar("SELECT COUNT(*) FROM {{_}}posts WHERE post_type = 'revision' AND post_content LIKE '%Il mio testo.%' AND post_parent = ?", [$this->pageId('farm', 'it')]), 'the text written over is kept as a revision');
+    }
+
     /** @return array<string, array{string, string, string}> */
     public static function refusedKinds(): array
     {

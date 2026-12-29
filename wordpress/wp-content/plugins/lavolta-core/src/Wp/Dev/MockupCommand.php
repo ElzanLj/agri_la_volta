@@ -11,6 +11,7 @@ use LaVolta\Service\ApartmentGalleryService;
 use LaVolta\Service\MediaService;
 use LaVolta\Service\VideoService;
 use LaVolta\Site\SiteSettings;
+use LaVolta\Wp\ContentCommand;
 use LaVolta\Wp\ContentSeeder;
 use LaVolta\Wp\Front\Pages;
 use LaVolta\Wp\Media\Library;
@@ -49,6 +50,10 @@ final class MockupCommand
      * [--dry-run]
      * : Elenca cosa farebbe, senza scrivere nulla.
      *
+     * [--replace=<pagine>]
+     * : Pagine da riscrivere anche se modificate, separate da virgola (per esempio home|it,farm|it). WordPress tiene
+     * il testo di prima tra le revisioni.
+     *
      * @param list<string> $args
      * @param array<string, mixed> $assoc
      */
@@ -64,6 +69,7 @@ final class MockupCommand
             WP_CLI::error('La cartella indicata con --from non contiene la sottocartella "foto".');
         }
         $dry = !empty($assoc['dry-run']);
+        $replace = ContentCommand::pageList($assoc['replace'] ?? '');
         $manifest = require __DIR__ . '/mockup-manifest.php';
 
         $photos = [];
@@ -78,14 +84,14 @@ final class MockupCommand
             foreach (array_keys($manifest['videos']) as $file) {
                 WP_CLI::log('Video: ' . $file . (is_file($from . '/video/' . $file) ? '' : ' (manca)'));
             }
-            foreach (ContentSeeder::run(true) as $line) {
+            foreach (ContentSeeder::run(true, [], $replace) as $line) {
                 WP_CLI::log($line);
             }
             WP_CLI::success('Prova: nulla è stato scritto.');
             return;
         }
 
-        $this->content($manifest, $photos);
+        $this->content($manifest, $photos, $replace);
         $this->apartments($manifest, $photos);
         $this->footerMark($photos[$manifest['footer_mark']] ?? 0);
         $this->videos($manifest, $from, $photos);
@@ -127,8 +133,9 @@ final class MockupCommand
     /**
      * @param array<string, mixed> $manifest
      * @param array<string, int> $photos
+     * @param list<string> $replace
      */
-    private function content(array $manifest, array $photos): void
+    private function content(array $manifest, array $photos, array $replace): void
     {
         $slots = [];
         foreach ($manifest['slots'] as $slot => $files) {
@@ -143,7 +150,7 @@ final class MockupCommand
                 $slots[$slot] = is_array($files) ? $ids : $ids[0];
             }
         }
-        foreach (ContentSeeder::run(false, $slots) as $line) {
+        foreach (ContentSeeder::run(false, $slots, $replace) as $line) {
             WP_CLI::log($line);
         }
     }
