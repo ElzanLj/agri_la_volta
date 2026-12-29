@@ -20,11 +20,11 @@ final class OutboxRepository
      * Queues a message. Called INSIDE the business transaction: a plain INSERT that cannot depend
      * on SMTP, so the state change and its notification commit (or roll back) together.
      */
-    public function enqueue(string $type, ?int $requestId, ?int $bookingId, string $locale, ?string $subject = null, ?string $body = null): int
+    public function enqueue(string $type, ?int $requestId, ?int $bookingId, string $locale, ?string $subject = null, ?string $body = null, ?int $contactMessageId = null): int
     {
         $this->db->prepare(
-            'INSERT INTO {{email_outbox}} (type, booking_request_id, booking_id, locale, subject, body) VALUES (?, ?, ?, ?, ?, ?)'
-        )->execute([$type, $requestId, $bookingId, $locale, $subject, $body]);
+            'INSERT INTO {{email_outbox}} (type, booking_request_id, booking_id, locale, subject, body, contact_message_id) VALUES (?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$type, $requestId, $bookingId, $locale, $subject, $body, $contactMessageId]);
         return (int) $this->db->lastInsertId();
     }
 
@@ -112,6 +112,12 @@ final class OutboxRepository
     public function forRequest(int $requestId): array
     {
         return $this->rows('SELECT * FROM {{email_outbox}} WHERE booking_request_id = ? ORDER BY id', [$requestId]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function forContactMessage(int $messageId): array
+    {
+        return $this->rows('SELECT * FROM {{email_outbox}} WHERE contact_message_id = ? ORDER BY id', [$messageId]);
     }
 
     /** @return list<array<string, mixed>> */

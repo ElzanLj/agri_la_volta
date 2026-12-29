@@ -23,7 +23,9 @@ final class ContentImportHttpTest extends PublicSiteHttpTestCase
     {
         $pages = [];
         foreach (self::PAGES as $path) {
-            $pages[$path] = trim((string) preg_replace('/\s+/', ' ', $this->body($path)));
+            // The form "Scriveteci" carries a token that changes every second.
+            $html = (string) preg_replace('/name="_form" value="[^"]*"/', 'name="_form"', $this->body($path));
+            $pages[$path] = trim((string) preg_replace('/\s+/', ' ', $html));
         }
         return $pages;
     }

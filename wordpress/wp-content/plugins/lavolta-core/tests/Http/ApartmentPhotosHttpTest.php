@@ -268,6 +268,9 @@ final class ApartmentPhotosHttpTest extends MediaHttpTestCase
             preg_match_all('#(?:src|srcset)="([^"]+)"#', $body, $m);
             foreach ($m[1] as $list) {
                 foreach (explode(', ', $list) as $address) {
+                    if (str_contains($address, '/wp-content/themes/lavolta/assets/')) {
+                        continue; // the script and the drawings of the theme
+                    }
                     self::assertStringStartsWith(self::PUBLIC_URL . '/', $address, $path);
                 }
             }
@@ -375,12 +378,12 @@ final class ApartmentPhotosHttpTest extends MediaHttpTestCase
         return min($counts);
     }
 
-    public function testStepTwoShowsTheCoverOfEachApartmentAndStaysLight(): void
+    public function testTheResultsShowTheCoverOfEachApartmentAndStayLight(): void
     {
         $this->gallery()->add($this->apartmentId('rosa'), $this->photo('Copertina di Rosa', 'Cover of Rosa', 1700, 1100));
         $this->gallery()->add($this->apartmentId('rosa'), $this->photo('Seconda foto di Rosa', '', 1700, 1100));
         foreach (['it' => 'Copertina di Rosa', 'en' => 'Cover of Rosa'] as $locale => $alt) {
-            $path = Routes::path('request.apartments', $locale) . '?check_in=2027-06-10&check_out=2027-06-17&adults=2';
+            $path = Routes::path('request', $locale) . '?check_in=2027-06-10&check_out=2027-06-17&adults=2';
             $body = $this->visit($path);
 
             self::assertSame(1, substr_count($body, '<picture'), "$locale: the cover only");
@@ -407,7 +410,9 @@ final class ApartmentPhotosHttpTest extends MediaHttpTestCase
         foreach ([self::ROSA => 20, self::ROSA_EN => 20, '/' => 6, '/appartamenti' => 6, '/en/apartments' => 6] as $path => $photos) {
             $body = $this->visit($path);
             self::assertSame($photos, substr_count($body, '<picture'), $path);
-            self::assertLessThan((20 + $photos) * 1024, strlen($body), "$path is too heavy");
+            // 1 KB for each photograph the page names, shown or opened by the viewer.
+            $named = max($photos, substr_count($body, 'data-photo='));
+            self::assertLessThan((20 + $named) * 1024, strlen($body), "$path is too heavy");
         }
     }
 }

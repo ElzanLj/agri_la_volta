@@ -32,6 +32,8 @@ wp theme is-active lavolta || wp theme activate lavolta
 wp lavolta pages install
 wp eval-file "$here/reset-pages.php"
 wp lavolta content convert >/dev/null
+# The initial content of the mock-up would replace the test pages at the first visit of the panel: the tests ask for it.
+wp option update lavolta_content_seeded 1 >/dev/null
 wp option update blog_public 1
 wp rewrite flush
 

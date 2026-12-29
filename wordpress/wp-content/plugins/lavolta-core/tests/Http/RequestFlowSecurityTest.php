@@ -16,11 +16,12 @@ final class RequestFlowSecurityTest extends RequestFlowHttpTestCase
         $payload = "'); DROP TABLE booking_requests; -- <script>alert(1)</script>";
         $client = $this->client();
 
-        $summary = $this->toSummary($client, 'margherita', $in, $out, ['first_name' => $payload, 'last_name' => '"><b>x</b>', 'notes' => $payload] + self::CUSTOMER);
-        self::assertSame(200, $summary->status);
-        self::assertStringNotContainsString('<script>alert(1)</script>', $summary->body);
-        self::assertStringNotContainsString('<b>x</b>', $summary->body);
-        $sent = $this->sendFromSummary($client, $summary);
+        $customer = ['first_name' => $payload, 'last_name' => '"><b>x</b>', 'message' => $payload] + self::CUSTOMER;
+        $refused = $this->send($client, 'margherita', $in, $out, $customer, 'it', []); // no consent: the form is shown again
+        self::assertSame(422, $refused->status);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $refused->body);
+        self::assertStringNotContainsString('<b>x</b>', $refused->body);
+        $sent = $this->send($client, 'margherita', $in, $out, $customer);
 
         self::assertSame(303, $sent->status);
         self::assertSame($payload, $this->row('SELECT first_name FROM {{booking_requests}}')['first_name']);
@@ -34,16 +35,16 @@ final class RequestFlowSecurityTest extends RequestFlowHttpTestCase
         [$in, $out] = $this->stay();
         $this->equip('margherita', 4, [$in, $out]);
         $pluginBefore = strlen(self::pluginLog());
-        $customer = ['first_name' => 'ZxqNome', 'last_name' => 'ZxqCognome', 'email' => 'zxq.cliente@example.test', 'phone' => '+39 333 7770001', 'notes' => 'ZxqNota riservata'];
+        $customer = ['first_name' => 'ZxqNome', 'last_name' => 'ZxqCognome', 'email' => 'zxq.cliente@example.test', 'phone' => '+39 333 7770001', 'message' => 'ZxqNota riservata'] + self::CUSTOMER;
         $client = $this->client();
 
         // A validation error, then a complete request.
-        $this->toSummary($this->client(), 'margherita', $in, $out, ['email' => 'ZxqMailSbagliata'] + $customer);
-        $summary = $this->toSummary($client, 'margherita', $in, $out, $customer);
-        self::assertSame(303, $this->sendFromSummary($client, $summary)->status);
+        $this->send($this->client(), 'margherita', $in, $out, ['email' => 'ZxqMailSbagliata'] + $customer);
+        self::assertSame(303, $this->send($client, 'margherita', $in, $out, $customer)->status);
 
         // Things that go wrong: bad token, foreign origin, trap field, rate limit.
-        $fields = $this->hiddenFields($summary->body) + ['privacy_accepted' => '1'];
+        $fields = ['privacy_accepted' => '1'] + $this->enquiryFields('margherita', $in, $out, $customer);
+        $token = $fields['_form'];
         $this->client()->post(self::path('request.submit'), ['_form' => 'ZxqTokenFalso'] + $fields);
         $this->client()->post(self::path('request.submit'), $fields, ['Origin' => 'https://zxqorigine.example']);
         $this->client()->post(self::path('request.submit'), ['contact_website' => 'ZxqSpam'] + $fields);
@@ -56,7 +57,6 @@ final class RequestFlowSecurityTest extends RequestFlowHttpTestCase
         foreach (['invalid token', 'foreign origin', 'honeypot', 'rate limited'] as $event) {
             self::assertStringContainsString($event, $log, 'the scenario should have produced this line');
         }
-        $token = $this->hiddenFields($summary->body)['_form'];
         foreach (['ZxqNome', 'ZxqCognome', 'zxq.cliente', '7770001', 'ZxqNota', 'ZxqMailSbagliata', 'ZxqTokenFalso', 'ZxqSpam', 'zxqorigine', $token, self::TEST_SECRET] as $secret) {
             self::assertStringNotContainsString($secret, $log, "the log contains: $secret");
         }

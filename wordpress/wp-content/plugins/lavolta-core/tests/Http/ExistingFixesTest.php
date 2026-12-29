@@ -26,10 +26,10 @@ final class ExistingFixesTest extends RequestFlowHttpTestCase
     {
         [$in, $out] = $this->prepare();
         $client = $this->client();
-        $summary = $this->toSummary($client, 'margherita', $in, $out);
+        $fields = ['privacy_accepted' => '1'] + $this->enquiryFields('margherita', $in, $out);
 
-        $first = $this->sendFromSummary($client, $summary);
-        $second = $this->sendFromSummary($client, $summary); // double click, or a reload of the page
+        $first = $client->post(self::path('request.submit'), $fields);
+        $second = $client->post(self::path('request.submit'), $fields); // double click, or a reload of the page
 
         self::assertSame(303, $first->status);
         self::assertSame(303, $second->status);
@@ -44,11 +44,11 @@ final class ExistingFixesTest extends RequestFlowHttpTestCase
         [$in, $out] = $this->prepare();
         $client = $this->client();
 
-        $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out));
+        $this->send($client, 'margherita', $in, $out);
         // The token carries the time in seconds: a page loaded again within the same second would get the
         // same token. A person cannot do that, so the test waits one second like a person would.
         sleep(1);
-        $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out)); // new page load, new token
+        $this->send($client, 'margherita', $in, $out); // new page load, new token
 
         self::assertSame(2, $this->requestCount());
         self::assertSame(2, $this->countRows('email_outbox', "type = 'new_request_admin'"));
@@ -58,10 +58,10 @@ final class ExistingFixesTest extends RequestFlowHttpTestCase
     {
         [$in, $out] = $this->prepare();
         $client = $this->client();
-        $summary = $this->toSummary($client, 'margherita', $in, $out);
+        $fields = ['privacy_accepted' => '1'] + $this->enquiryFields('margherita', $in, $out);
 
-        $this->sendFromSummary($client, $summary);
-        $this->sendFromSummary($client, $summary, ['notes' => 'Un messaggio diverso', 'privacy_accepted' => '1']);
+        $client->post(self::path('request.submit'), $fields);
+        $client->post(self::path('request.submit'), ['message' => 'Un messaggio diverso'] + $fields);
 
         self::assertSame(2, $this->requestCount(), 'the key covers the data: different data is not "the same form sent twice"');
     }
@@ -70,10 +70,10 @@ final class ExistingFixesTest extends RequestFlowHttpTestCase
     {
         [$in, $out] = $this->prepare();
         $client = $this->client();
-        $summary = $this->toSummary($client, 'margherita', $in, $out);
-        $this->sendFromSummary($client, $summary);
+        $fields = ['privacy_accepted' => '1'] + $this->enquiryFields('margherita', $in, $out);
+        $client->post(self::path('request.submit'), $fields);
 
-        $withoutConsent = $this->sendFromSummary($client, $summary, []);
+        $withoutConsent = $client->post(self::path('request.submit'), array_diff_key($fields, ['privacy_accepted' => 0]));
 
         self::assertSame(422, $withoutConsent->status);
         self::assertSame(1, $this->requestCount());
@@ -85,7 +85,7 @@ final class ExistingFixesTest extends RequestFlowHttpTestCase
     {
         [$in, $out] = $this->prepare();
         $client = $this->client();
-        $fields = $this->hiddenFields($this->toSummary($client, 'margherita', $in, $out)->body); // no consent: each send fails but counts
+        $fields = $this->enquiryFields('margherita', $in, $out); // no consent: each send fails but counts
 
         $statuses = [];
         for ($i = 1; $i <= 7; $i++) {
@@ -103,9 +103,9 @@ final class ExistingFixesTest extends RequestFlowHttpTestCase
     {
         [$in, $out] = $this->prepare();
         $client = $this->client();
-        $customer = ['first_name' => "Ma\u{202E}rio\u{200B}", 'last_name' => "\u{FEFF}Ro\u{2066}ssi", 'notes' => "ciao\u{200F}"] + self::CUSTOMER;
+        $customer = ['first_name' => "Ma\u{202E}rio\u{200B}", 'last_name' => "\u{FEFF}Ro\u{2066}ssi", 'message' => "ciao\u{200F}"] + self::CUSTOMER;
 
-        $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out, $customer));
+        $this->send($client, 'margherita', $in, $out, $customer);
 
         self::assertSame(['first_name' => 'Mario', 'last_name' => 'Rossi', 'notes' => 'ciao'], $this->row('SELECT first_name, last_name, notes FROM {{booking_requests}}'));
     }

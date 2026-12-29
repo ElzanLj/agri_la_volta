@@ -9,8 +9,8 @@ use LaVolta\Config;
 /** The security headers of every public answer, also of the one given while WordPress has no database. */
 final class SecurityHeaders
 {
-    /** No nonce: the public pages have no script (the JSON-LD blocks are data, never run). */
-    public const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; "
+    /** No nonce and nothing inline: the only script and style are files of the theme (the JSON-LD blocks are data, never run). */
+    public const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
         . "font-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'";
 
     /** @return array<string, string> HSTS only over HTTPS and when the owner asked for it */

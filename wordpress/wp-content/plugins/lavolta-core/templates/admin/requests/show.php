@@ -39,6 +39,12 @@ $nights = (int) (new DateTimeImmutable((string) $row['check_in']))->diff(new Dat
     <dd><?= e($row['email']) ?></dd>
     <dt><?= e(__('Telefono', 'lavolta')) ?></dt>
     <dd><?= e($row['phone']) ?></dd>
+<?php foreach ([__('Città', 'lavolta') => $row['city'], __('Paese', 'lavolta') => $row['country'], __('Età dei bambini', 'lavolta') => $row['children_ages']] as $label => $value) : ?>
+<?php if (($value ?? '') !== '') : ?>
+    <dt><?= e($label) ?></dt>
+    <dd><?= e($value) ?></dd>
+<?php endif; ?>
+<?php endforeach; ?>
     <dt>WhatsApp</dt>
     <dd><?php if ($whatsapp !== null) : ?><a href="<?= esc_url($whatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= e(__('Scrivi al cliente su WhatsApp', 'lavolta')) ?></a> <?= e(__('(il testo è modificabile prima dell\'invio)', 'lavolta')) ?><?php else : ?><?= e(__('numero non utilizzabile per WhatsApp', 'lavolta')) ?><?php endif; ?></dd>
     <dt><?= e(__('Lingua', 'lavolta')) ?></dt>

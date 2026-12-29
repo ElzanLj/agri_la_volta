@@ -8,7 +8,7 @@ use LaVolta\Site\SettingsCache;
 use LaVolta\Tests\Support\Http\HttpResponse;
 use LaVolta\Tests\Support\Http\RequestFlowHttpTestCase;
 
-/** Steps 2 and 3: the minimum number of people and the arrival notice (the browser cannot skip them). */
+/** The minimum number of people and the arrival notice (the browser cannot skip them). */
 final class MinimumGuestsHttpTest extends RequestFlowHttpTestCase
 {
     private function ruleOn(int $min = 2, int $max = 4): void
@@ -19,7 +19,7 @@ final class MinimumGuestsHttpTest extends RequestFlowHttpTestCase
 
     private function search(string $in, string $out, int $adults, int $children = 0, string $locale = 'it'): HttpResponse
     {
-        return $this->step('request.apartments', $this->searchParams($in, $out, ['adults' => (string) $adults, 'children' => (string) $children]), $locale);
+        return $this->requestPage($this->searchParams($in, $out, ['adults' => (string) $adults, 'children' => (string) $children]), $locale);
     }
 
     private function notice(int $days): void
@@ -28,7 +28,7 @@ final class MinimumGuestsHttpTest extends RequestFlowHttpTestCase
         SettingsCache::delete();
     }
 
-    // === Step 2 ====================================================================
+    // === Results ====================================================================
 
     public function testOnePersonSeesTheReasonAndNoButton(): void
     {
@@ -71,36 +71,34 @@ final class MinimumGuestsHttpTest extends RequestFlowHttpTestCase
         self::assertStringNotContainsString('almeno 2 persone', $page->body);
     }
 
-    // === Step 3 ======================================================================
+    // === Choice and sending ======================================================================
 
-    public function testTheAddressOfStep3WithOnePersonSendsBackToTheList(): void
+    public function testAnAddressChoosingItWithOnePersonShowsNoChoice(): void
     {
         [$in, $out] = $this->stay();
         $this->equip('margherita', 4, [$in, $out]);
         $this->ruleOn();
 
-        $response = $this->step('request.details', $this->searchParams($in, $out, ['adults' => '1']) + ['apartment' => 'margherita']);
+        $page = $this->requestPage($this->searchParams($in, $out, ['adults' => '1']) + ['apartment' => 'margherita']);
 
-        self::assertSame(303, $response->status);
-        self::assertStringContainsString('/richiedi-disponibilita/appartamenti', (string) $response->location());
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString('almeno 2 persone', $page->body);
+        self::assertStringNotContainsString('id="t-scelta"', $page->body);
     }
 
-    public function testAForgedSubmitWithOnePersonStoresNothing(): void
+    public function testASendingWithOnePersonIsAMessageNeverARequest(): void
     {
         [$in, $out] = $this->stay();
         $this->equip('margherita', 4, [$in, $out]);
-        $client = $this->client();
-        $summary = $this->toSummary($client, 'margherita', $in, $out); // 2 adults: a real summary and token
         $this->ruleOn();
 
-        // The browser changes the number of adults in the last form.
-        $sent = $this->sendFromSummary($client, $summary, ['privacy_accepted' => '1', 'adults' => '1']);
+        $sent = $this->client()->post(self::path('request.submit'), ['adults' => '1', 'privacy_accepted' => '1']
+            + $this->enquiryFields('margherita', $in, $out, ['message' => 'Sono solo'] + self::CUSTOMER));
 
-        // Sent back to the list of apartments (where the reason is shown), never to "request received".
         self::assertSame(303, $sent->status);
-        self::assertStringContainsString('/richiedi-disponibilita/appartamenti', (string) $sent->location());
-        self::assertStringNotContainsString('ricevuta', (string) $sent->location());
+        self::assertSame(self::path('contact.received'), $sent->location());
         self::assertSame(0, $this->countRows('booking_requests'));
+        self::assertSame(1, $this->countRows('contact_messages'));
     }
 
     // === Arrival notice =============================================================

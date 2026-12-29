@@ -30,6 +30,12 @@ final class Form
                 if ($name === '' || in_array($element->getAttribute('type'), ['submit', 'button'], true)) {
                     continue;
                 }
+                if ($element->nodeName === 'select') {
+                    // As a browser: the selected option, else the first one.
+                    $option = $xpath->query('.//option[@selected]', $element)->item(0) ?? $xpath->query('.//option', $element)->item(0);
+                    $fields[$name] = $option instanceof DOMElement ? ($option->hasAttribute('value') ? $option->getAttribute('value') : $option->textContent) : '';
+                    continue;
+                }
                 $fields[$name] = $element->nodeName === 'textarea' ? $element->textContent : $element->getAttribute('value');
             }
             if (array_key_exists($field, $fields) && ($value === null || $fields[$field] === $value)) {

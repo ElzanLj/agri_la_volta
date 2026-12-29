@@ -6,6 +6,8 @@ namespace LaVolta\Wp\Front;
 
 use LaVolta\Security\OriginCheck;
 use LaVolta\Service\PageAdminService;
+use LaVolta\Service\VideoService;
+use LaVolta\Wp\Media\HomeVideos;
 use LaVolta\Wp\Capability;
 use LaVolta\Wp\Plugin;
 use WP_Post;
@@ -41,9 +43,13 @@ final class PageMetaBox
         }
         echo '<input type="hidden" name="' . esc_attr(self::NONCE_FIELD) . '" value="' . esc_attr(wp_create_nonce(self::action($post->ID))) . '">';
         if ($page['key'] === 'home') {
+            self::field($post->ID, BlockContent::META_KICKER, __('Occhiello sopra il titolo (facoltativo)', 'lavolta'), SectionKinds::KICKER_MAX, __('La parola piccola sopra il titolo, per esempio «Agriturismo».', 'lavolta'));
             self::field($post->ID, BlockContent::META_HEADING, __('Titolo in alto nella home (facoltativo)', 'lavolta'), PageAdminService::TITLE_MAX, __('Il titolo «Home» qui sopra non compare sul sito. Se lasci vuoto questo campo, il sito usa il titolo di prima.', 'lavolta'));
         } else {
             echo '<p>' . e(__('Il titolo in alto è il titolo della pagina: se lo lasci vuoto, il sito usa il titolo di prima.', 'lavolta')) . '</p>';
+        }
+        if ($page['key'] === 'home') {
+            self::videoFields($post->ID);
         }
         self::field($post->ID, BlockContent::META_TITLE, __('Titolo per Google', 'lavolta'), PageAdminService::META_TITLE_MAX, sprintf(__('Facoltativo. Consigliati al massimo %d caratteri.', 'lavolta'), PageAdminService::META_TITLE_ADVISED));
         self::field($post->ID, BlockContent::META_DESCRIPTION, __('Descrizione per Google', 'lavolta'), PageAdminService::META_DESCRIPTION_MAX, sprintf(__('Facoltativa. Consigliati al massimo %d caratteri.', 'lavolta'), PageAdminService::META_DESCRIPTION_ADVISED));
@@ -59,6 +65,30 @@ final class PageMetaBox
             . '<input type="text" class="large-text" id="' . esc_attr($name) . '" name="' . esc_attr($name) . '" maxlength="' . (int) $max . '"'
             . ' value="' . e((string) get_post_meta($id, $name, true)) . '" aria-describedby="' . esc_attr($name) . '-hint">'
             . '<span class="description" id="' . esc_attr($name) . '-hint">' . e($hint) . '</span></p>';
+    }
+
+    private static function videoFields(int $id): void
+    {
+        try {
+            $videos = (new VideoService(Plugin::app()->db()))->all();
+        } catch (\Throwable $e) {
+            Plugin::app()->logger->warning('Videos not listed', ['exception' => $e]);
+            return;
+        }
+        $fields = [
+            HomeVideos::META_BACKGROUND => __('Video di sfondo in apertura (facoltativo, muto, solo sui computer)', 'lavolta'),
+            HomeVideos::META_FULL => __('Video completo del pulsante «Guarda il video» (facoltativo)', 'lavolta'),
+        ];
+        foreach ($fields as $name => $label) {
+            $current = (int) get_post_meta($id, $name, true);
+            echo '<p><label for="' . esc_attr($name) . '"><strong>' . e($label) . '</strong></label><br><select id="' . esc_attr($name) . '" name="' . esc_attr($name) . '">'
+                . '<option value="">' . e(__('Nessun video', 'lavolta')) . '</option>';
+            foreach ($videos as $video) {
+                echo '<option value="' . (int) $video['id'] . '"' . ($current === (int) $video['id'] ? ' selected' : '') . '>'
+                    . e(sprintf(__('Video n. %1$d: %2$s', 'lavolta'), (int) $video['id'], (string) $video['label_it'])) . '</option>';
+            }
+            echo '</select></p>';
+        }
     }
 
     private static function action(int $id): string
@@ -83,6 +113,7 @@ final class PageMetaBox
         $fields = [BlockContent::META_TITLE => PageAdminService::META_TITLE_MAX, BlockContent::META_DESCRIPTION => PageAdminService::META_DESCRIPTION_MAX];
         if ($page['key'] === 'home') {
             $fields[BlockContent::META_HEADING] = PageAdminService::TITLE_MAX;
+            $fields[BlockContent::META_KICKER] = SectionKinds::KICKER_MAX;
         }
         foreach ($fields as $name => $max) {
             // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- plain text, escaped on output
@@ -94,6 +125,20 @@ final class PageMetaBox
             $value = trim((string) preg_replace('/[\s\x00-\x1F\x7F]+/u', ' ', wp_check_invalid_utf8($value)));
             if (mb_strlen($value) <= $max && $value !== (string) get_post_meta($id, $name, true)) {
                 update_post_meta($id, $name, wp_slash($value));
+            }
+        }
+        if ($page['key'] === 'home') {
+            foreach ([HomeVideos::META_BACKGROUND, HomeVideos::META_FULL] as $name) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified above
+                $value = isset($_POST[$name]) && is_string($_POST[$name]) ? (int) $_POST[$name] : null;
+                if ($value === null) {
+                    continue;
+                }
+                if ($value === 0) {
+                    delete_post_meta($id, $name);
+                } elseif ((new VideoService(Plugin::app()->db()))->find($value) !== null) {
+                    update_post_meta($id, $name, (string) $value);
+                }
             }
         }
         if (in_array($page['key'], PageAdminService::DRAFT_PAGES, true)) {

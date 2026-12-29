@@ -92,7 +92,8 @@ final class BlockContentValidationTest extends PageEditingHttpTestCase
     {
         foreach (['contact', 'apartments'] as $key) {
             $message = $this->refusal($this->savePage($key, ['content' => self::sectionBlock('Titolo', ['body' => ['x']])]));
-            self::assertStringContainsString('non ha sezioni', $message);
+            // The contact page has only its "Dove siamo" part; the page of the apartments has none.
+            self::assertStringContainsString($key === 'contact' ? 'non è ammesso' : 'non ha sezioni', $message);
             self::assertSame('', $this->content($key));
         }
     }

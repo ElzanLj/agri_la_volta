@@ -12,7 +12,7 @@ use LaVolta\Site\Routes;
  */
 trait PageFixtures
 {
-    private const PAGE_META = "'_lavolta_meta_title', '_lavolta_meta_description', '_lavolta_draft', '_lavolta_heading', '_lavolta_content_version', '_thumbnail_id'";
+    private const PAGE_META = "'_lavolta_meta_title', '_lavolta_meta_description', '_lavolta_draft', '_lavolta_heading', '_lavolta_kicker', '_lavolta_seed_hash', '_lavolta_content_version', '_thumbnail_id'";
 
     /** @var list<array<string, mixed>> */
     private array $keptPosts = [];
@@ -41,6 +41,7 @@ trait PageFixtures
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_test_read_tables'");
         $this->db->exec("INSERT INTO {{_}}options (option_name, option_value, autoload) VALUES ('lavolta_sections_hidden_mark', '1', 'yes') ON DUPLICATE KEY UPDATE option_value = '1'");
         $this->db->exec("INSERT INTO {{_}}options (option_name, option_value, autoload) VALUES ('lavolta_content_converted', '1', 'yes') ON DUPLICATE KEY UPDATE option_value = '1'");
+        $this->db->exec("INSERT INTO {{_}}options (option_name, option_value, autoload) VALUES ('lavolta_content_seeded', '1', 'yes') ON DUPLICATE KEY UPDATE option_value = '1'");
     }
 
     /** @return array<string, int> "key|locale" => id */

@@ -19,7 +19,7 @@ final class AdminAccessTest extends HttpTestCase
     private const REVIEWED_PAGES = [
         'AccessPage' => 'lavolta-accesso', 'AmenitiesPage' => 'lavolta-servizi', 'ApartmentsPage' => 'lavolta-appartamenti', 'AuditPage' => 'lavolta-storico', 'BlocksPage' => 'lavolta-blocchi',
         'BookingsPage' => 'lavolta-prenotazioni', 'CalendarPage' => 'lavolta-calendario', 'ConfirmPasswordPage' => 'lavolta-conferma-password',
-        'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'MediaPage' => 'lavolta-foto', 'PagesOverviewPage' => 'lavolta-pagine', 'PricingPage' => 'lavolta-listino',
+        'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'MediaPage' => 'lavolta-foto', 'MessagesPage' => 'lavolta-messaggi', 'PagesOverviewPage' => 'lavolta-pagine', 'PricingPage' => 'lavolta-listino',
         'RequestsPage' => 'lavolta-richieste', 'SettingsPage' => 'lavolta-impostazioni', 'SimulatorPage' => 'lavolta-simulatore',
     ];
 

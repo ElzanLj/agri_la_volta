@@ -10,13 +10,13 @@
             "customGradient": false,
             "customDuotone": false,
             "palette": [
-                { "slug": "bg", "name": "Sfondo", "color": "#faf8f3" },
-                { "slug": "text", "name": "Testo", "color": "#2b2a26" },
-                { "slug": "muted", "name": "Testo secondario", "color": "#5f5b50" },
-                { "slug": "primary", "name": "Verde", "color": "#4f6b3a" },
-                { "slug": "primary-dark", "name": "Verde scuro", "color": "#3a5129" },
-                { "slug": "heading", "name": "Titoli", "color": "#2f3b24" },
-                { "slug": "border", "name": "Bordo", "color": "#d8d2c4" },
+                { "slug": "bg", "name": "Sfondo", "color": "#f2f1ed" },
+                { "slug": "text", "name": "Testo", "color": "#1f2822" },
+                { "slug": "muted", "name": "Testo secondario", "color": "#4a534b" },
+                { "slug": "primary", "name": "Verde notte", "color": "#1f2822" },
+                { "slug": "primary-dark", "name": "Verde bosco", "color": "#3f5a43" },
+                { "slug": "heading", "name": "Titoli", "color": "#1f2822" },
+                { "slug": "border", "name": "Bordo", "color": "#d8dbd3" },
                 { "slug": "surface", "name": "Superficie", "color": "#ffffff" }
             ]
         },

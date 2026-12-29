@@ -22,13 +22,13 @@ final class BookingRepository
             'INSERT INTO {{booking_requests}}
                 (reference, submission_key, apartment_id, check_in, check_out, adults, children, pets,
                  first_name, last_name, email, phone, notes, locale,
-                 quoted_total_cents, price_breakdown, status, privacy_accepted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', UTC_TIMESTAMP())'
+                 quoted_total_cents, price_breakdown, city, country, children_ages, status, privacy_accepted_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', UTC_TIMESTAMP())'
         )->execute([
             $row['reference'], $row['submission_key'] ?? null, $row['apartment_id'], $row['check_in'], $row['check_out'],
             $row['adults'], $row['children'], $row['pets'],
             $row['first_name'], $row['last_name'], $row['email'], $row['phone'], $row['notes'], $row['locale'],
-            $row['quoted_total_cents'], $row['price_breakdown'],
+            $row['quoted_total_cents'], $row['price_breakdown'], $row['city'] ?? null, $row['country'] ?? null, $row['children_ages'] ?? null,
         ]);
         return (int) $this->db->lastInsertId();
     }

@@ -2,6 +2,7 @@
 /** One apartment: its gallery of photographs (the first is the cover), its details and how to ask for it. */
 
 use LaVolta\Site\Amenities;
+use LaVolta\Site\ImageSet;
 use LaVolta\Site\Locale;
 use LaVolta\Wp\Front\ViewData;
 
@@ -34,7 +35,7 @@ $amenities = ($apartment['amenity_names'] ?? []) !== [] ? $apartment['amenity_na
         <h2 id="apt-gallery" class="visually-hidden"><?= e(t('gallery.title')) ?></h2>
         <ul class="gallery">
 <?php foreach ($apartment['photos'] as $i => $photo): ?>
-            <li<?= $i === 0 ? ' class="gallery-cover"' : '' ?>><?php part('_photo', ['label' => $name, 'media' => $photo, 'eager' => $i === 0, 'sizes' => $i === 0 ? '(min-width: 70rem) 67.5rem, 100vw' : '(min-width: 48rem) 16rem, 50vw']); ?></li>
+            <li<?= $i === 0 ? ' class="gallery-cover"' : '' ?>><a href="<?= e(ImageSet::largestUrl($photo)) ?>" data-photo="apartment" data-alt="<?= e(ImageSet::alt($photo, Locale::current())) ?>"><?php part('_photo', ['label' => $name, 'media' => $photo, 'eager' => $i === 0, 'sizes' => $i === 0 ? '(min-width: 70rem) 67.5rem, 100vw' : '(min-width: 48rem) 16rem, 50vw']); ?></a></li>
 <?php endforeach; ?>
         </ul>
     </section>
@@ -85,7 +86,7 @@ $amenities = ($apartment['amenity_names'] ?? []) !== [] ? $apartment['amenity_na
 <?php endif; ?>
             <p class="actions">
 <?php if ((int) $apartment['accepts_online_requests']): ?>
-                <a class="button" href="<?= e(lurl('request')) ?>"><?= e(t('nav.request')) ?></a>
+                <a class="button" href="<?= e(lurl('request') . '?apartment=' . rawurlencode((string) $apartment['slug'])) ?>"><?= e(t('nav.request')) ?></a>
 <?php endif; ?>
 <?php if ($whatsapp !== null): ?>
                 <a class="button button-secondary" href="<?= e($whatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('contact.whatsapp_cta')) ?></a>

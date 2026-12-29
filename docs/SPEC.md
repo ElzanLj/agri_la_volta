@@ -286,6 +286,8 @@ Il flusso deve essere:
 
 11. viene mostrato il messaggio “Richiesta ricevuta”.
 
+I passi 1–8 possono stare in una sola pagina: il riepilogo (date, ospiti, appartamento, prezzo e condizioni) compare prima del modulo dei dati, che contiene il consenso. (Modifica approvata dall'utente il 2026-12-29, fase WP 8.)
+
 Non mostrare mai “Prenotazione confermata” in questa fase.
 
 Una richiesta diventa prenotazione soltanto dopo approvazione manuale dell’amministratore.
@@ -300,6 +302,9 @@ Il modulo deve prevedere almeno:
 - telefono;
 - eventuali note;
 - consenso privacy obbligatorio.
+
+Campi facoltativi: città, paese, età dei bambini (solo se ci sono bambini). (Modifica approvata il 2026-12-29.)
+
 Non creare account cliente.
 
 Non chiedere password.
@@ -470,6 +475,10 @@ Email al gestore con:
 - contatti;
 - note;
 - link o riferimento alla richiesta.
+### Messaggio «Scriveteci»
+
+Messaggio dal modulo "Scriveteci" al gestore, con Rispondi a = l'ospite; nessuna email automatica all'ospite. (Modifica approvata il 2026-12-29.)
+
 ### Conferma
 
 Email al cliente quando una richiesta viene confermata.
@@ -593,6 +602,9 @@ Evita:
 - animazioni decorative non necessarie;
 - componenti cliccabili poco riconoscibili;
 - testo poco leggibile sopra le immagini.
+
+Sono ammessi un carosello automatico lento con pulsante Pausa, un video di sfondo solo su computer ed effetti allo scorrimento, tutti spenti con `prefers-reduced-motion`. (Modifica approvata il 2026-12-29, fase WP 8.)
+
 ## 23. Fotografie
 
 Analizza le immagini già presenti nel progetto.
@@ -755,7 +767,7 @@ Prevedi almeno strutture equivalenti a:
 - seasonal_rates;
 - audit_log.
 
-L'account amministratore è un utente WordPress (la tabella `admin` non serve). Le altre strutture sono tabelle del plugin con il prefisso di WordPress (`wp_lavolta_…`). Le pagine sono pagine WordPress e le foto sono allegati della libreria media.
+L'account amministratore è un utente WordPress (la tabella `admin` non serve). Le altre strutture sono tabelle del plugin con il prefisso di WordPress (`wp_lavolta_…`). Le pagine sono pagine WordPress e le foto sono allegati della libreria media. I video sono registrati in una tabella del plugin e non sono allegati. (Modifica approvata il 2026-12-29.)
 
 Aggiungi le tabelle necessarie per:
 
@@ -798,6 +810,8 @@ Prevedi:
 - possibilità tecnica di cancellare dati;
 - possibilità tecnica di esportare dati;
 - conservazione ragionevole.
+
+I messaggi senza prenotazione (modulo «Scriveteci») sono dati personali conservati, esportabili e anonimizzabili come le richieste; lo stesso vale per i campi facoltativi città, paese ed età dei bambini. (Modifica approvata il 2026-12-29.)
 Non utilizzare dati personali nei log se non necessario.
 
 ## 33. Prestazioni

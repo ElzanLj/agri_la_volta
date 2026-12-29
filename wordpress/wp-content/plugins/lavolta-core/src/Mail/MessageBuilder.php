@@ -39,6 +39,7 @@ final class MessageBuilder
             'request_confirmed' => $this->requestConfirmed((int) $row['booking_request_id'], (int) $row['booking_id']),
             'request_rejected' => $this->requestRejected((int) $row['booking_request_id']),
             'cancellation' => $this->cancellation($row),
+            'contact_admin' => $this->contactForAdmin((int) $row['contact_message_id']),
             default => throw new RuntimeException('Unknown e-mail type.'),
         };
     }
@@ -79,6 +80,7 @@ final class MessageBuilder
             . 'Cliente: ' . MailMessage::oneLine($r['first_name'] . ' ' . $r['last_name']) . "\n"
             . 'Email: ' . MailMessage::oneLine($r['email']) . "\n"
             . 'Telefono: ' . MailMessage::oneLine($r['phone']) . "\n"
+            . $this->optionalLines($r)
             . 'Lingua: ' . $r['locale'] . "\n\n"
             . "Prezzo calcolato dal sito:\n" . implode("\n", $price) . "\n\n"
             . "Note del cliente:\n  " . (($r['notes'] ?? '') === '' ? '(nessuna)' : str_replace("\n", "\n  ", (string) $r['notes'])) . "\n\n"
@@ -92,6 +94,47 @@ final class MessageBuilder
             $r['email'],
             MailMessage::oneLine($r['first_name'] . ' ' . $r['last_name']),
         );
+    }
+
+    // === Manager: message of "Scriveteci" =========================================
+
+    private function contactForAdmin(int $messageId): MailMessage
+    {
+        $admin = $this->config->string('MAIL_ADMIN_ADDRESS');
+        if ($admin === '') {
+            throw new MailTransportException(MailTransportException::NOT_CONFIGURED, 'LAVOLTA_MAIL_ADMIN_ADDRESS non configurato.', false);
+        }
+        $stmt = $this->db->prepare('SELECT m.*, a.name AS apartment_name FROM {{contact_messages}} m LEFT JOIN {{apartments}} a ON a.id = m.apartment_id WHERE m.id = ?');
+        $stmt->execute([$messageId]);
+        $m = $stmt->fetch() ?: throw new RuntimeException('Message not found.');
+        $name = MailMessage::oneLine($m['first_name'] . ' ' . $m['last_name']);
+
+        $body = "È arrivato un messaggio dal modulo \"Scriveteci\" del sito. Non è una richiesta di soggiorno e non occupa date.\n\n"
+            . 'Riferimento: ' . $m['reference'] . "\n"
+            . 'Da: ' . $name . "\n"
+            . 'Email: ' . MailMessage::oneLine($m['email']) . "\n"
+            . 'Telefono: ' . MailMessage::oneLine($m['phone']) . "\n"
+            . $this->optionalLines($m)
+            . 'Lingua: ' . $m['locale'] . "\n\n"
+            . ($m['check_in'] === null ? "Date: non indicate\n" : 'Date: ' . $this->date(false, $m['check_in']) . ' - ' . $this->date(false, $m['check_out']) . "\n")
+            . 'Ospiti: ' . $this->guests('it', (int) $m['adults'], (int) $m['children'], (int) $m['pets']) . "\n"
+            . 'Appartamento: ' . ($m['apartment_name'] ?? 'non so ancora') . "\n\n"
+            . "Messaggio:\n  " . (($m['message'] ?? '') === '' ? '(nessuno)' : str_replace("\n", "\n  ", str_replace("\r", '', (string) $m['message']))) . "\n\n"
+            . "Si risponde per mail (rispondendo a questa) o per telefono.\n";
+
+        return new MailMessage($admin, 'Messaggio dal sito ' . $m['reference'] . ' - ' . $name, $body, (string) $m['email'], $name);
+    }
+
+    /** Town, country and ages of the children, only when written. @param array<string, mixed> $row */
+    private function optionalLines(array $row): string
+    {
+        $lines = '';
+        foreach (['city' => 'Città', 'country' => 'Paese', 'children_ages' => 'Età dei bambini'] as $field => $label) {
+            if (($row[$field] ?? '') !== '') {
+                $lines .= $label . ': ' . MailMessage::oneLine((string) $row[$field]) . "\n";
+            }
+        }
+        return $lines;
     }
 
     // === Guest: confirmation and rejection =========================================

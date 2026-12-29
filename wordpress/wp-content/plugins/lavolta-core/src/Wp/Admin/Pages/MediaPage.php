@@ -15,6 +15,8 @@ use LaVolta\Media\MediaException;
 use LaVolta\Media\MediaLimits;
 use LaVolta\Security\RateLimiter;
 use LaVolta\Service\MediaService;
+use LaVolta\Service\VideoService;
+use LaVolta\Wp\Media\HomeVideos;
 use LaVolta\Wp\Admin\AdminUrl;
 use LaVolta\Wp\Admin\Flash;
 use LaVolta\Wp\Admin\Input;
@@ -22,7 +24,7 @@ use LaVolta\Wp\Admin\RecordPage;
 use LaVolta\Wp\Media\Library;
 use LaVolta\Wp\Plugin;
 
-/** Sito > Foto: the only door of the photographs. Screens: list and upload, &id=N, &id=N&view=elimina. */
+/** Sito > Foto: the only door of the photographs and videos. Screens: lists and uploads, &id=N, &video=N, &view=elimina. */
 final class MediaPage extends RecordPage
 {
     /** Uploads per hour and per address (each one costs memory and disk). */
@@ -40,6 +42,10 @@ final class MediaPage extends RecordPage
 
     protected function prepare(): void
     {
+        if (Input::query('video') !== '') {
+            $this->videoScreen();
+            return;
+        }
         if (!$this->hasId()) {
             $this->listScreen([], []);
             return;
@@ -85,6 +91,19 @@ final class MediaPage extends RecordPage
             case 'media_delete':
                 $this->verifyPost('media_delete', $id);
                 $this->delete();
+                return;
+            case 'media_verify':
+                $this->verifyPost('media_verify', $id);
+                $this->verifyRights();
+                return;
+            case 'video_upload':
+                $this->verifyPost('video_upload');
+                $this->videoUpload();
+                return;
+            case 'video_update':
+            case 'video_verify':
+            case 'video_delete':
+                $this->videoAction(Input::post('lavolta_form'));
                 return;
             default:
                 $this->refuse();
@@ -168,6 +187,133 @@ final class MediaPage extends RecordPage
         $this->redirect(AdminUrl::page('foto'));
     }
 
+    private function verifyRights(): void
+    {
+        $row = $this->row();
+        if ($row === null) {
+            $this->notFound();
+            return;
+        }
+        try {
+            $this->service()->markVerified((int) $row['id'], Input::post('provenance') === '1');
+        } catch (ValidationException $e) {
+            $this->editScreen($row, self::valuesOf($row), (int) $row['row_version'], self::messages($e), 422);
+            return;
+        } catch (MediaException | BusyException $e) {
+            Flash::error($e instanceof MediaException ? $e->getMessage() : self::busyMessage());
+            $this->redirect(AdminUrl::page('foto'));
+        }
+        Flash::ok(__('Foto segnata come verificata.', 'lavolta'));
+        $this->redirect(AdminUrl::page('foto'));
+    }
+
+    private function videos(): VideoService
+    {
+        return new VideoService(Plugin::app()->db(), HomeVideos::usages(...));
+    }
+
+    /** @return array<string, mixed>|null */
+    private function video(): ?array
+    {
+        $id = Input::query('video');
+        return preg_match('/^[1-9]\d{0,9}\z/', $id) === 1 ? $this->videos()->find((int) $id) : null;
+    }
+
+    /** @param array<string, string> $errors */
+    private function videoScreen(array $errors = [], int $status = 200, ?string $notice = null): void
+    {
+        $video = $this->video();
+        if ($video === null) {
+            $this->notFound();
+            return;
+        }
+        match (Input::query('view')) {
+            '' => $this->show('media/video_edit', sprintf(__('Video n. %d', 'lavolta'), (int) $video['id']), ['video' => $video, 'rows' => $this->service()->all(), 'errors' => $errors, 'notice' => $notice], $status),
+            'elimina' => $this->show('media/video_delete', sprintf(__('Elimina il video n. %d', 'lavolta'), (int) $video['id']), ['video' => $video, 'usages' => $this->videos()->usages((int) $video['id'])], $status),
+            default => $this->notFound(),
+        };
+    }
+
+    /** @return array<string, string> */
+    private static function videoValues(): array
+    {
+        $values = [];
+        foreach (['label_it', 'label_en', 'credit', 'poster_media_id', 'provenance'] as $name) {
+            $values[$name] = Input::post($name);
+        }
+        return $values;
+    }
+
+    private function videoUpload(): void
+    {
+        $values = self::videoValues();
+        // Same limit and same counter as the photographs.
+        if (!(new RateLimiter(Plugin::app()->db()))->attempt('media_upload', ClientAddress::of($_SERVER), self::UPLOADS_PER_HOUR, 3600)) {
+            $this->listScreen([], [], 429, $values, ['file' => __('Troppi caricamenti in poco tempo: riprova tra un po\'.', 'lavolta')]);
+            return;
+        }
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput
+        $file = $_FILES['video'] ?? null;
+        if (!is_array($file) || !is_string($file['tmp_name'] ?? null) || !is_int($file['error'] ?? null)
+            || ($file['error'] === UPLOAD_ERR_OK && !is_uploaded_file($file['tmp_name']))) {
+            $file = null;
+        }
+        try {
+            $result = $this->videos()->upload($file, $values, HomeVideos::maxBytes());
+        } catch (ValidationException $e) {
+            $this->listScreen([], [], 422, $values, self::messages($e));
+            return;
+        } catch (MediaException $e) {
+            $this->listScreen([], [], 422, $values, ['file' => $e->getMessage()]);
+            return;
+        } catch (BusyException) {
+            $this->listScreen([], [], 409, $values, ['file' => self::busyMessage()]);
+            return;
+        }
+        Flash::ok(__('Video caricato.', 'lavolta'));
+        if ($result['duplicate_of'] !== null) {
+            Flash::warning(sprintf(__('Attenzione: questo video è già presente (video n. %d).', 'lavolta'), $result['duplicate_of']));
+        }
+        $this->redirect(AdminUrl::page('foto'));
+    }
+
+    private function videoAction(string $form): void
+    {
+        $video = $this->video();
+        if ($video === null) {
+            $this->notFound();
+            return;
+        }
+        $id = (int) $video['id'];
+        $this->verifyPost($form, $id);
+        try {
+            $done = match ($form) {
+                'video_update' => __('Video aggiornato.', 'lavolta'),
+                'video_verify' => __('Video segnato come verificato.', 'lavolta'),
+                default => __('Video eliminato.', 'lavolta'),
+            };
+            match ($form) {
+                'video_update' => $this->videos()->updateDetails($id, self::videoValues(), RowVersion::parse(Input::post(RowVersion::FIELD))),
+                'video_verify' => $this->videos()->markVerified($id, Input::post('provenance') === '1'),
+                default => $this->videos()->delete($id),
+            };
+        } catch (ValidationException $e) {
+            $this->videoScreen(self::messages($e), 422);
+            return;
+        } catch (StaleVersionException) {
+            $this->videoScreen([], 409, __('Qualcun altro ha modificato questo video: non è stato salvato nulla.', 'lavolta'));
+            return;
+        } catch (MediaException $e) {
+            Flash::error($e->getMessage());
+            $this->redirect(AdminUrl::page('foto'));
+        } catch (BusyException) {
+            $this->videoScreen([], 409, self::busyMessage());
+            return;
+        }
+        Flash::ok($done);
+        $this->redirect(AdminUrl::page('foto'));
+    }
+
     private function regenerate(): void
     {
         $this->act(static fn (int $id) => (new Library())->regenerate($id), __('Versioni della foto rigenerate.', 'lavolta'));
@@ -219,7 +365,7 @@ final class MediaPage extends RecordPage
             'alt_en' => Input::post('alt_en'),
             'credit' => Input::post('credit'),
             'provenance' => Input::post('provenance') === '1' ? '1' : '',
-        ];
+        ] + array_intersect_key(['credit_url' => Input::post('credit_url'), 'focus' => Input::post('focus')], Input::postAll());
     }
 
     /**
@@ -228,7 +374,8 @@ final class MediaPage extends RecordPage
      */
     private static function valuesOf(array $row): array
     {
-        return ['alt_it' => (string) $row['alt_it'], 'alt_en' => (string) ($row['alt_en'] ?? ''), 'credit' => (string) ($row['credit'] ?? '')];
+        return ['alt_it' => (string) $row['alt_it'], 'alt_en' => (string) ($row['alt_en'] ?? ''), 'credit' => (string) ($row['credit'] ?? ''),
+            'credit_url' => (string) ($row['credit_url'] ?? ''), 'focus' => (string) ($row['focus'] ?? 'center-center')];
     }
 
     /**
@@ -249,12 +396,23 @@ final class MediaPage extends RecordPage
     /**
      * @param array<string, string> $values
      * @param array<string, string> $errors
+     * @param array<string, string> $videoValues
+     * @param array<string, string> $videoErrors
      */
-    private function listScreen(array $values, array $errors, int $status = 200): void
+    private function listScreen(array $values, array $errors, int $status = 200, array $videoValues = [], array $videoErrors = []): void
     {
         $service = $this->service();
+        $rows = $service->all();
+        $toVerify = Input::query('diritti') === 'da-verificare';
         $this->show('media/index', $this->title(), [
-            'rows' => $service->all(),
+            'rows' => $rows,
+            'shown' => $toVerify ? array_values(array_filter($rows, static fn (array $r): bool => $r['rights_status'] === 'to_verify')) : $rows,
+            'unverified' => count(array_filter($rows, static fn (array $r): bool => $r['rights_status'] === 'to_verify')),
+            'toVerify' => $toVerify,
+            'videos' => $this->videos()->all(),
+            'videoValues' => $videoValues,
+            'videoErrors' => $videoErrors,
+            'videoMaxBytes' => HomeVideos::maxBytes(),
             'quota' => $service->quota(),
             'values' => $values,
             'errors' => $errors,

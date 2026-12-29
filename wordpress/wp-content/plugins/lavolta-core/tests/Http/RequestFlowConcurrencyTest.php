@@ -71,8 +71,7 @@ final class RequestFlowConcurrencyTest extends RequestFlowHttpTestCase
     private function formOf(string $name, int $tokenAge = 100): array
     {
         [$in, $out] = $this->stay();
-        return ['_form' => self::formToken($tokenAge), 'privacy_accepted' => '1', 'apartment' => 'margherita', 'first_name' => $name]
-            + $this->searchParams($in, $out) + self::CUSTOMER;
+        return ['privacy_accepted' => '1'] + $this->enquiryFields('margherita', $in, $out, ['first_name' => $name] + self::CUSTOMER, $tokenAge);
     }
 
     private function prepare(): void

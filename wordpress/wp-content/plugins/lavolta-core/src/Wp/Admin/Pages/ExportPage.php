@@ -88,6 +88,7 @@ final class ExportPage extends RecordPage
             __('Notti', 'lavolta'), __('Adulti', 'lavolta'), __('Bambini', 'lavolta'), __('Animali', 'lavolta'), __('Nome', 'lavolta'),
             __('Cognome', 'lavolta'), __('Email', 'lavolta'), __('Telefono', 'lavolta'), __('Note', 'lavolta'), __('Lingua', 'lavolta'),
             __('Totale (EUR)', 'lavolta'), __('Ricevuta il', 'lavolta'), __('Decisa il', 'lavolta'),
+            __('Città', 'lavolta'), __('Paese', 'lavolta'), __('Età dei bambini', 'lavolta'),
         ]);
         foreach ($this->queries()->requests($filters, paginate: false) as $r) {
             $csv .= Csv::row([
@@ -95,6 +96,7 @@ final class ExportPage extends RecordPage
                 $r['check_in'], $r['check_out'], self::nights($r), $r['adults'], $r['children'], $r['pets'],
                 $r['first_name'], $r['last_name'], $r['email'], $r['phone'], $r['notes'], $r['locale'],
                 self::amount($r['quoted_total_cents']), Labels::dateTime($r['created_at']), $r['decided_at'] === null ? '' : Labels::dateTime($r['decided_at']),
+                $r['city'], $r['country'], $r['children_ages'],
             ]);
         }
         return $csv;

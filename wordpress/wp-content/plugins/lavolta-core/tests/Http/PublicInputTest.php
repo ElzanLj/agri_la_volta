@@ -39,7 +39,7 @@ final class PublicInputTest extends PublicSiteHttpTestCase
                 $urls[] = '/richiedi-disponibilita/appartamenti?' . http_build_query([$name => $payload] + $search);
                 $urls[] = '/richiedi-disponibilita/dati?' . http_build_query([$name => $payload] + $search + ['apartment' => 'margherita']);
             }
-            foreach (['apartment', 'pets', 'first_name', 'notes'] as $name) {
+            foreach (['apartment', 'pets', 'first_name', 'message'] as $name) {
                 $urls[] = '/richiedi-disponibilita/dati?' . http_build_query([$name => $payload] + $search + ['apartment' => 'margherita']);
             }
             foreach ($urls as $url) {
@@ -62,7 +62,7 @@ final class PublicInputTest extends PublicSiteHttpTestCase
         $this->seedRequest();
         $before = $this->snapshot();
         $fields = ['check_in', 'check_out', 'adults', 'children', 'pets', 'apartment', 'first_name', 'last_name', 'email', 'phone',
-            'notes', '_form', 'contact_website', 'privacy_accepted', 'locale'];
+            'city', 'country', 'children_ages', 'message', 'as_message', '_form', 'contact_website', 'privacy_accepted', 'locale'];
 
         $bodies = [];
         foreach ($this->payloads() as $payload) {
@@ -70,7 +70,7 @@ final class PublicInputTest extends PublicSiteHttpTestCase
         }
         $bodies['arrays'] = array_fill_keys($fields, ['x' => ['y']]);
 
-        foreach (['request.details', 'request.summary', 'request.submit'] as $key) {
+        foreach (['request.details', 'request.summary', 'request.submit', 'contact.submit'] as $key) {
             foreach ($bodies as $label => $body) {
                 $url = self::path($key);
                 $response = $this->client()->post($url, $body);
@@ -94,14 +94,14 @@ final class PublicInputTest extends PublicSiteHttpTestCase
         $code = <<<'PHP'
             $sent = [
                 'first_name' => "  \u{200B}O'Brien\u{202E}  ", 'last_name' => 'Rossi \\ "Bianchi"', 'email' => ['a@example.test'],
-                'notes' => "  Arriviamo <tardi>\r\nverso le 22 %20  ",
+                'message' => "  Arriviamo <tardi>\r\nverso le 22 %20  ",
             ];
             $_POST = wp_slash($sent);
             $_GET = wp_slash(['first_name' => "D'Amico", 'adults' => ['2']]);
             $input = 'LaVolta\Wp\Front\PublicInput';
             try { $input::post('locale'); $refused = false; } catch (InvalidArgumentException $e) { $refused = true; }
             echo wp_json_encode([$input::post('first_name'), $input::post('last_name'), $input::post('email'), $input::post('phone'),
-                $input::post('notes'), $input::query('first_name'), $input::query('adults'), $refused]);
+                $input::post('message'), $input::query('first_name'), $input::query('adults'), $refused]);
             PHP;
 
         self::assertSame(

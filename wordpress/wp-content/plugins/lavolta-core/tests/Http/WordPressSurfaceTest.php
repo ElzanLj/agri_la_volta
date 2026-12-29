@@ -9,6 +9,8 @@ use LaVolta\Tests\Support\Http\HttpTestCase;
 /** What WordPress offers and the site does not use: nothing of it answers or shows up in the pages. */
 final class WordPressSurfaceTest extends HttpTestCase
 {
+    private const FOREIGN_SCRIPT = '#<script(?! type="application/ld\+json">)(?![^>]*/themes/lavolta/assets/site\.js\?ver=)#i';
+
     /** @var list<string> posts created by a test */
     private array $created = [];
 
@@ -62,8 +64,8 @@ final class WordPressSurfaceTest extends HttpTestCase
     {
         foreach (['/', '/en', '/contatti', '/appartamenti/rosa', '/richiedi-disponibilita', '/sconosciuto'] as $path) {
             $response = $this->client()->get($path);
-            // The only scripts are the JSON-LD blocks of the plugin: data, never run.
-            self::assertDoesNotMatchRegularExpression('#<script(?! type="application/ld\+json">)#i', $response->body, $path);
+            // The only scripts: the one of the theme and the JSON-LD blocks of the plugin (data, never run).
+            self::assertDoesNotMatchRegularExpression(self::FOREIGN_SCRIPT, $response->body, $path);
             foreach (['/feed', 'generator', 'wp-json', 'api.w.org', 'emoji', 'speculationrules', 'oembed', 'xmlrpc', 'shortlink', 'dns-prefetch', 'wpadminbar'] as $needle) {
                 self::assertStringNotContainsStringIgnoringCase($needle, $response->body, "$needle on $path");
             }
@@ -99,7 +101,7 @@ final class WordPressSurfaceTest extends HttpTestCase
 
         self::assertSame(200, $home->status);
         self::assertStringNotContainsString('wpadminbar', $home->body);
-        self::assertDoesNotMatchRegularExpression('#<script(?! type="application/ld\+json">)#i', $home->body);
+        self::assertDoesNotMatchRegularExpression(self::FOREIGN_SCRIPT, $home->body);
         self::assertSame($this->client()->get('/')->header('Content-Security-Policy'), $home->header('Content-Security-Policy'));
         self::assertSame(403, $admin->get('/wp-admin/customize.php')->status);
     }

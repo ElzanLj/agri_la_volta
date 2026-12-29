@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace LaVolta\Wp\Front;
 
-use LaVolta\Service\PageAdminService;
 use WP_Post;
 
 defined('ABSPATH') || exit;
@@ -19,6 +18,9 @@ final class EditorSettings
     public const PATTERN = 'lavolta/section';
 
     private const BLOCKS = ['core/group', 'core/heading', 'core/paragraph', 'core/list', 'core/list-item', 'core/image', 'core/buttons', 'core/button'];
+
+    /** The block of the plugin each kind of section holds. */
+    private const KIND_BLOCKS = ['gallery' => Blocks::PHOTOS, 'services' => Blocks::SERVICES, 'places' => Blocks::PLACES];
 
     public static function register(): void
     {
@@ -56,6 +58,31 @@ final class EditorSettings
             'postTypes' => ['page'],
             'content' => self::emptySection(),
         ]);
+        foreach (self::kindTitles() as $kind => [$title, $description]) {
+            register_block_pattern(self::PATTERN . '-' . $kind, [
+                'title' => $title,
+                'description' => $description,
+                'categories' => ['lavolta'],
+                'postTypes' => ['page'],
+                'content' => SectionMarkup::build($kind),
+            ]);
+        }
+    }
+
+    /** @return array<string, array{string, string}> kind => name and where it goes */
+    private static function kindTitles(): array
+    {
+        return [
+            'welcome' => [__('Home: Benvenuti', 'lavolta'), __('Titolo, parola di sfondo e testo. Solo nella home.', 'lavolta')],
+            'gallery' => [__('Home: Galleria foto', 'lavolta'), __('Le foto che scorrono. Solo nella home.', 'lavolta')],
+            'apartments' => [__('Home: Appartamenti', 'lavolta'), __('Titolo e testo; le schede vengono da Appartamenti. Solo nella home, una volta.', 'lavolta')],
+            'services' => [__('Home: Servizi', 'lavolta'), __('Elenco dei servizi. Solo nella home.', 'lavolta')],
+            'band' => [__('Home: fascia con foto', 'lavolta'), __('Occhiello, titolo, testo, link e foto a tutta larghezza.', 'lavolta')],
+            'feature' => [__('Foto grande con testo', 'lavolta'), __('Nella home e nella pagina della storia (per esempio la piscina).', 'lavolta')],
+            'mosaic' => [__('Home: tre riquadri', 'lavolta'), __('Tre riquadri con foto; uno mostra il cellulare delle Impostazioni.', 'lavolta')],
+            'where' => [__('Contatti: Dove siamo', 'lavolta'), __('Titolo della parte con indirizzo e mappa. Solo nella pagina Contatti.', 'lavolta')],
+            'places' => [__('Dintorni: luoghi', 'lavolta'), __('Foto di apertura e luoghi da vedere. Solo nella pagina Dintorni.', 'lavolta')],
+        ];
     }
 
     public static function support(): void
@@ -74,7 +101,8 @@ final class EditorSettings
         if ($page === null) {
             return $allowed;
         }
-        return in_array($page['key'], PageAdminService::SECTION_PAGES, true) ? self::BLOCKS : [];
+        $kinds = SectionKinds::PAGES[$page['key']] ?? [];
+        return $kinds === [] ? [] : [...self::BLOCKS, ...array_values(array_intersect_key(self::KIND_BLOCKS, array_flip($kinds)))];
     }
 
     /**
@@ -99,15 +127,21 @@ final class EditorSettings
         if ($page === null) {
             return;
         }
+        $order = [
+            'home' => __('Ordine consigliato: Benvenuti, Galleria, Appartamenti, Servizi, fascia con foto, piscina, tre riquadri. Gli schemi sono nella categoria «La Volta».', 'lavolta'),
+            'around' => __('Usa lo schema «Dintorni: luoghi»: i luoghi si aggiungono con il pulsante «Aggiungi».', 'lavolta'),
+            'contact' => __('Qui c\'è lo schema «Contatti: Dove siamo»: il suo titolo compare anche nella home.', 'lavolta'),
+        ];
         $notes = [
-            in_array($page['key'], PageAdminService::SECTION_PAGES, true)
+            isset(SectionKinds::PAGES[$page['key']])
                 ? __('Il testo della pagina si scrive a sezioni: per aggiungerne una, inserisci lo schema «Sezione». L\'introduzione è il «Riassunto» nella colonna a destra. Per nascondere una sezione selezionala e accendi «Nascondi sul sito» nella colonna a destra: qui la vedi ancora, attenuata.', 'lavolta')
                 : __('Questa pagina non ha sezioni: scrivi il titolo, il «Riassunto» (è l\'introduzione) e i testi per Google in fondo.', 'lavolta'),
+            ...(isset($order[$page['key']]) ? [$order[$page['key']]] : []),
             __('La descrizione letta da chi non vede la foto è quella scritta in Sito › Foto: il testo alternativo scritto qui non viene usato.', 'lavolta'),
         ];
         $script = 'wp.domReady(function(){'
             . 'wp.data.select("core/rich-text").getFormatTypes().forEach(function(t){wp.richText.unregisterFormatType(t.name);});'
-            . ($page['key'] === 'home' ? '' : 'wp.data.dispatch("core/editor").removeEditorPanel("featured-image");')
+            . (in_array($page['key'], BlockContent::HERO_PAGES, true) ? '' : 'wp.data.dispatch("core/editor").removeEditorPanel("featured-image");')
             . wp_json_encode($notes) . '.forEach(function(text,i){wp.data.dispatch("core/notices").createNotice("info",text,{id:"lavolta-"+i,isDismissible:true});});'
             . self::sectionScript()
             . '});';

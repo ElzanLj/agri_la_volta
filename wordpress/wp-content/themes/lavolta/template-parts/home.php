@@ -1,5 +1,5 @@
 <?php
-/** Home page: opening sentence, search form, three points, the owner's sections, the apartments, more links. */
+/** Home page: opening photograph, search bar, then the sections of the owner in their order. */
 
 use LaVolta\Wp\Front\ViewData;
 
@@ -11,31 +11,31 @@ use function LaVolta\Wp\Front\t;
 defined('ABSPATH') || exit;
 
 $page = ViewData::page();
-$apartments = ViewData::apartments();
-$heading = ViewData::title();
-$lead = $page['intro'] !== '' ? $page['intro'] : t('home.lead');
-$icons = [
-    'online' => '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
-    'account' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
-    'reply' => '<path d="M4 12l5 5L20 6"/>',
-];
+$kinds = array_column($page['sections'], 'kind');
+$where = ViewData::where();
+// The sentence of the site until the owner writes an introduction.
+$intro = $page['intro'] !== '' ? $page['intro'] : t('home.lead');
+$videos = ViewData::homeVideos();
 ?>
-<div class="wrap">
-    <div class="hero">
-        <div class="hero-text">
-            <h1><?= e($heading) ?></h1>
-<?php if ($lead !== $heading): ?>
-            <p class="lead"><?= e($lead) ?></p>
+<div class="eroe">
+    <div class="stage">
+<?php part('_photo', ['label' => ViewData::SITE_NAME, 'class' => 'cover photo-hero', 'media' => $page['hero'], 'eager' => true, 'sizes' => '100vw']); ?>
+<?php if (isset($videos['background'])): ?>
+        <video data-background="<?= e((string) $videos['background']['url']) ?>" poster="<?= e((string) $videos['background']['poster']) ?>" muted loop playsinline preload="none" aria-label="<?= e((string) $videos['background']['label']) ?>" hidden></video>
 <?php endif; ?>
-            <p class="subtitle"><?= e(t('home.subtitle')) ?></p>
-            <p class="actions">
-                <a class="button" href="<?= e(lurl('apartments')) ?>"><?= e(t('home.see_apartments')) ?></a>
-                <a class="button button-secondary" href="<?= e(lurl('request')) ?>"><?= e(t('nav.request')) ?></a>
-            </p>
+        <div class="veil"></div>
+        <div class="stage-text">
+            <h1><?php if (($page['kicker'] ?? '') !== ''): ?><span class="kicker"><?= e((string) $page['kicker']) ?></span> <?php endif; ?><span class="name"><?= e(ViewData::title()) ?></span></h1>
+            <p><?= e($intro) ?></p>
+<?php if (isset($videos['full'])): ?>
+            <a class="line-link" href="<?= e((string) $videos['full']['url']) ?>" data-video="<?= e((string) $videos['full']['label']) ?>"><?= e(t('video.watch')) ?></a>
+<?php endif; ?>
+<?php if (isset($videos['background'])): ?>
+            <button type="button" class="line-link video-pause" data-video-pause data-resume="<?= e(t('viewer.resume')) ?>" hidden><?= e(t('viewer.pause')) ?></button>
+<?php endif; ?>
         </div>
-<?php part('_photo', ['label' => ViewData::SITE_NAME, 'class' => 'photo-hero', 'media' => $page['hero'], 'eager' => true]); ?>
     </div>
-    <form class="search" method="get" action="<?= e(lurl('request')) ?>" aria-label="<?= e(t('nav.request')) ?>">
+    <form class="search" method="get" action="<?= e(lurl('request')) ?>" aria-label="<?= e(t('nav.check')) ?>">
         <div>
             <label for="search-in"><?= e(t('form.check_in')) ?></label>
             <input type="date" id="search-in" name="check_in" min="<?= e(ViewData::today()) ?>">
@@ -60,42 +60,25 @@ $icons = [
 <?php endfor; ?>
             </select>
         </div>
-        <button class="button" type="submit"><?= e(t('home.search')) ?></button>
-    </form>
-    <div class="points">
-<?php foreach ($icons as $point => $icon): ?>
-        <div class="point">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><?= $icon ?></svg>
-            <div>
-                <h2><?= e(t('home.point.' . $point . '.h')) ?></h2>
-                <p><?= e(t('home.point.' . $point . '.p')) ?></p>
-            </div>
+        <div>
+            <label for="search-pets"><?= e(t('form.pets')) ?></label>
+            <select id="search-pets" name="pets">
+<?php for ($i = 0; $i <= 5; $i++): ?>
+                <option><?= (int) $i ?></option>
+<?php endfor; ?>
+            </select>
         </div>
-<?php endforeach; ?>
-    </div>
+        <button class="button button-sand" type="submit"><?= e(t('home.search')) ?></button>
+    </form>
 </div>
-<?php if ($page['sections'] !== []): ?>
-<div class="band">
-    <div class="wrap">
 <?php part('_sections', ['sections' => $page['sections']]); ?>
-    </div>
-</div>
+<?php if (!in_array('apartments', $kinds, true)): ?>
+<?php part('sections/apartments', ['section' => ['title' => t('apartments.title'), 'blocks' => []], 'id' => 'home-apartments']); ?>
 <?php endif; ?>
-<?php if ($apartments !== []): ?>
-<section class="wrap block" aria-labelledby="home-apartments">
-    <h2 id="home-apartments"><?= e(t('apartments.title')) ?></h2>
-    <div class="card-grid">
-<?php foreach ($apartments as $apartment): ?>
-<?php part('_apartment_card', ['apartment' => $apartment]); ?>
-<?php endforeach; ?>
-    </div>
-</section>
+<?php if ($where !== null): ?>
+<?php part('sections/where', ['section' => $where, 'id' => 'home-where']); ?>
 <?php endif; ?>
-<section class="wrap block" aria-labelledby="home-more">
-    <h2 id="home-more"><?= e(t('home.more')) ?></h2>
-    <p class="actions">
-        <a class="button button-secondary" href="<?= e(lurl('farm')) ?>"><?= e(t('farm.title')) ?></a>
-        <a class="button button-secondary" href="<?= e(lurl('around')) ?>"><?= e(t('around.title')) ?></a>
-        <a class="button button-secondary" href="<?= e(lurl('contact')) ?>"><?= e(t('contact.title')) ?></a>
-    </p>
-</section>
+<?php $enquiry = ViewData::enquiry(); ?>
+<?php if ($enquiry !== null): ?>
+<?php part('_enquiry', ['enquiry' => $enquiry]); ?>
+<?php endif; ?>

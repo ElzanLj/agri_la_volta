@@ -41,6 +41,19 @@ final class PricingRepository
         return array_map(ChargeRule::fromRow(...), $stmt->fetchAll());
     }
 
+    /**
+     * The lowest price per night of each apartment among the active periods that are not over yet: the "from ... a
+     * night" of the cards. An apartment without such a period is not in the list.
+     *
+     * @return array<int, int> apartment id => cents
+     */
+    public function minFutureNightly(string $today): array
+    {
+        $stmt = $this->db->prepare('SELECT apartment_id, MIN(nightly_rate_cents) FROM {{seasonal_rates}} WHERE is_active = 1 AND end_date > ? GROUP BY apartment_id');
+        $stmt->execute([$today]);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
     // --- rate periods: configuration ---------------------------------------------------------
 
     /** @return array<string, mixed>|null $lock true: locking read, inside a transaction */

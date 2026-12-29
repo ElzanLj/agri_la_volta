@@ -17,6 +17,7 @@ use LaVolta\Wp\Admin\Pages\EmailPage;
 use LaVolta\Wp\Admin\Pages\ExportPage;
 use LaVolta\Wp\Admin\Pages\HomePage;
 use LaVolta\Wp\Admin\Pages\MediaPage;
+use LaVolta\Wp\Admin\Pages\MessagesPage;
 use LaVolta\Wp\Admin\Pages\PagesOverviewPage;
 use LaVolta\Wp\Admin\Pages\PricingPage;
 use LaVolta\Wp\Admin\Pages\RequestsPage;
@@ -58,6 +59,7 @@ final class Menu
         self::top(__('Gestione', 'lavolta'), $home, 'dashicons-calendar-alt', 3);
         self::sub($home->slug(), $home);
         self::sub($home->slug(), new RequestsPage());
+        self::sub($home->slug(), new MessagesPage());
         self::sub($home->slug(), new BookingsPage());
         self::sub($home->slug(), new CalendarPage());
         self::sub($home->slug(), new BlocksPage());

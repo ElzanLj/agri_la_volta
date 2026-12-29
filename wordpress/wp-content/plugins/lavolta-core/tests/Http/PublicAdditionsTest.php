@@ -48,6 +48,15 @@ final class PublicAdditionsTest extends PublicSiteHttpTestCase
         self::assertStringContainsString('Open the location on Google Maps', $this->body('/en/contact'));
     }
 
+    public function testTheFormStatesTheLargestCapacityOnlyWhenEveryApartmentHasOne(): void
+    {
+        $this->db->exec("UPDATE {{apartments}} SET max_guests = 4 WHERE slug IN ('mimosa', 'viola')");
+        self::assertStringNotContainsString('ospita al massimo', $this->body('/contatti'), 'an apartment without capacity could hold more');
+
+        $this->db->exec("UPDATE {{apartments}} SET max_guests = 6 WHERE max_guests IS NULL");
+        self::assertStringContainsString('Ogni appartamento ospita al massimo 6 persone.', $this->body('/contatti'));
+    }
+
     public function testApartmentStructuredDataHoldsOnlyWhatTheAdminEntered(): void
     {
         $bare = $this->apartmentBlock($this->body('/appartamenti/mimosa'));
@@ -71,7 +80,7 @@ final class PublicAdditionsTest extends PublicSiteHttpTestCase
         foreach (['9000', 'price', 'rating', 'image'] as $never) {
             self::assertStringNotContainsString($never, $json, "no $never in structured data");
         }
-        self::assertDoesNotMatchRegularExpression('#<script(?![^>]*ld\+json)#', $html);
+        self::assertDoesNotMatchRegularExpression('#<script(?![^>]*ld\+json)(?![^>]*/themes/lavolta/assets/site\.js\?ver=)#', $html);
 
         $english = $this->apartmentBlock($this->body('/en/apartments/mimosa'));
         self::assertSame('en', $english['inLanguage']);

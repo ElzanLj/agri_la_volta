@@ -87,6 +87,13 @@ final class SettingsPage extends RecordPage
         $this->redirect(AdminUrl::page('impostazioni'));
     }
 
+    /** @return list<array{id: int, label: string}> */
+    private function photos(): array
+    {
+        $rows = Plugin::app()->db()->query('SELECT id, alt_it FROM {{media}} ORDER BY id DESC')->fetchAll();
+        return array_map(static fn (array $row): array => ['id' => (int) $row['id'], 'label' => (int) $row['id'] . ' - ' . $row['alt_it']], $rows);
+    }
+
     private function service(): SiteSettingsService
     {
         return new SiteSettingsService(Plugin::app()->db(), Plugin::app()->config->string('WHATSAPP_DEFAULT_COUNTRY_CODE', '39'));
@@ -101,6 +108,7 @@ final class SettingsPage extends RecordPage
         $this->show('settings/index', $this->title(), [
             'values' => $values,
             'version' => $version,
+            'photos' => $this->photos(),
             'errors' => $errors,
             'notice' => $notice,
             'stale' => $stale,

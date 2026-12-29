@@ -85,7 +85,7 @@ final class AdminExportTest extends BookingHttpTestCase
         self::assertStringNotContainsString('<html', $response->body);
 
         $csv = $this->parse($response);
-        self::assertSame(['Riferimento', 'Stato', 'Appartamento', 'Arrivo', 'Partenza', 'Notti', 'Adulti', 'Bambini', 'Animali', 'Nome', 'Cognome', 'Email', 'Telefono', 'Note', 'Lingua', 'Totale (EUR)', 'Ricevuta il', 'Decisa il'], $csv['header']);
+        self::assertSame(['Riferimento', 'Stato', 'Appartamento', 'Arrivo', 'Partenza', 'Notti', 'Adulti', 'Bambini', 'Animali', 'Nome', 'Cognome', 'Email', 'Telefono', 'Note', 'Lingua', 'Totale (EUR)', 'Ricevuta il', 'Decisa il', 'Città', 'Paese', 'Età dei bambini'], $csv['header']);
         self::assertCount(1, $csv['rows']);
         $row = array_combine($csv['header'], $csv['rows'][0]);
         self::assertSame($request['reference'], $row['Riferimento']);
@@ -215,6 +215,6 @@ final class AdminExportTest extends BookingHttpTestCase
         $csv = $this->parse($this->download('richieste'));
 
         self::assertSame([], $csv['rows']);
-        self::assertCount(18, $csv['header']);
+        self::assertCount(21, $csv['header']);
     }
 }

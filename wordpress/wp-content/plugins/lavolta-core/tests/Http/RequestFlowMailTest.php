@@ -31,7 +31,7 @@ final class RequestFlowMailTest extends RequestFlowHttpTestCase
         $this->equip('margherita', 4, [$in, $out]);
         $client = $this->client();
 
-        self::assertSame(303, $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out))->status);
+        self::assertSame(303, $this->send($client, 'margherita', $in, $out)->status);
 
         $messages = $this->smtp->messages();
         self::assertCount(1, $messages, 'sent at once, to the manager only');
@@ -48,7 +48,7 @@ final class RequestFlowMailTest extends RequestFlowHttpTestCase
         $this->equip('margherita', 4, [$in, $out]);
         $client = $this->client();
 
-        self::assertSame(303, $this->sendFromSummary($client, $this->toSummary($client, 'margherita', $in, $out))->status);
+        self::assertSame(303, $this->send($client, 'margherita', $in, $out)->status);
 
         self::assertSame(1, $this->requestCount());
         self::assertSame('failed', $this->scalar('SELECT status FROM {{email_outbox}}'));

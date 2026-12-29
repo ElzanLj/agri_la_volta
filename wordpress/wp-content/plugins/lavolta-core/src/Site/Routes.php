@@ -23,6 +23,8 @@ final class Routes
         'request.submit' => ['it' => '/richiedi-disponibilita/invia', 'en' => '/en/request-availability/submit'],
         'request.received' => ['it' => '/richiedi-disponibilita/ricevuta', 'en' => '/en/request-availability/received'],
         'contact' => ['it' => '/contatti', 'en' => '/en/contact'],
+        'contact.submit' => ['it' => '/contatti/invia', 'en' => '/en/contact/send'],
+        'contact.received' => ['it' => '/contatti/grazie', 'en' => '/en/contact/thank-you'],
         'privacy' => ['it' => '/privacy', 'en' => '/en/privacy'],
         'cookies' => ['it' => '/cookie', 'en' => '/en/cookies'],
     ];

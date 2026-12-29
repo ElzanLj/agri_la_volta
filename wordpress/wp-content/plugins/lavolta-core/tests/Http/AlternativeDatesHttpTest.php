@@ -8,7 +8,7 @@ use LaVolta\Service\BookingService;
 use LaVolta\Tests\Support\Http\HttpResponse;
 use LaVolta\Tests\Support\Http\RequestFlowHttpTestCase;
 
-/** Step 2: nearby dates when nothing is free (D8) and the word for a group no apartment holds (D13). */
+/** The results: nearby dates when nothing is free (D8) and the word for a group no apartment holds (D13). */
 final class AlternativeDatesHttpTest extends RequestFlowHttpTestCase
 {
     private function onlyMargherita(int $capacity = 4): void
@@ -24,7 +24,7 @@ final class AlternativeDatesHttpTest extends RequestFlowHttpTestCase
 
     private function search(string $in, string $out, int $adults = 2, string $locale = 'it'): HttpResponse
     {
-        return $this->step('request.apartments', $this->searchParams($in, $out, ['adults' => (string) $adults]), $locale);
+        return $this->requestPage($this->searchParams($in, $out, ['adults' => (string) $adults]), $locale);
     }
 
     public function testWhenNothingIsFreeTheNearbyDatesAreOfferedAndWork(): void

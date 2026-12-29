@@ -79,6 +79,8 @@ final class ErrorMessages
         'alt_length' => 'La descrizione deve avere da 5 a 150 caratteri.',
         'alt_generic' => 'Scrivi una descrizione vera di ciò che si vede, non il nome del file né una parola come «foto» o «IMG_1234».',
         'credit_length' => 'Il credito può avere al massimo 150 caratteri.',
+        'credit_url_invalid' => 'L\'indirizzo della fonte deve cominciare con https://.',
+        'focus_invalid' => 'Scegli uno dei punti d\'interesse dell\'elenco.',
         'provenance_required' => 'Conferma che la foto è tua o che hai il permesso di pubblicarla.',
         'invalid_media_quota' => 'Spazio per le foto non valido: da 200 a 20000 MB.',
         'no_bank_details' => 'Non scrivere coordinate bancarie (numero di conto): si comunicano a mano. Descrivi solo le condizioni.',

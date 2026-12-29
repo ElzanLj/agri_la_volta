@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace LaVolta\Wp;
 
+use LaVolta\Service\MediaService;
 use LaVolta\Wp\Front\Pages;
+use LaVolta\Wp\Media\HomeVideos;
 use LaVolta\Wp\Media\UploadsHtaccess;
 
 defined('ABSPATH') || exit;
@@ -36,7 +38,8 @@ final class SiteChecks
         $present = is_file($installed);
         $updated = $present && hash_file('sha256', $installed) === hash_file('sha256', $source);
 
-        Plugin::app(); // the folder of the photographs is set by the application
+        // Visible to visitors: open to search engines, or declared as the production site. Plugin::app() also sets the folder of the photographs.
+        $exposed = (string) get_option('blog_public') === '1' || Plugin::app()->config->string('APP_ENV') === 'production';
 
         return [
             'uploads' => self::check(
@@ -72,6 +75,12 @@ final class SiteChecks
                     ? __('Il file wp-content/db-error.php è diverso da quello del plugin: copiare di nuovo dropins/db-error.php.', 'lavolta')
                     : __('Manca il file wp-content/db-error.php: copiare dropins/db-error.php del plugin.', 'lavolta'),
             ),
+            'rights' => self::check(
+                __('Diritti di foto e video', 'lavolta'),
+                !$exposed || self::unverifiedInUse() === 0,
+                __('Nessuna foto o video con i diritti da verificare è esposta al pubblico.', 'lavolta'),
+                __('Sul sito pubblico ci sono foto o video con i diritti «da verificare»: controllarli in Sito › Foto prima di lasciare il sito visibile.', 'lavolta'),
+            ),
             'indexing' => self::check(
                 __('Visibilità ai motori di ricerca', 'lavolta'),
                 (string) get_option('blog_public') === '1',
@@ -80,6 +89,26 @@ final class SiteChecks
                 false,
             ),
         ];
+    }
+
+    /** Photographs and videos still "da verificare" that a visitor can see (a photograph only kept in the library cannot). */
+    private static function unverifiedInUse(): int
+    {
+        try {
+            $db = Plugin::app()->db();
+            $media = new MediaService($db);
+            $count = 0;
+            foreach ($db->query("SELECT id FROM {{media}} WHERE rights_status = 'to_verify' LIMIT 500")->fetchAll() as $row) {
+                $count += $media->usages((int) $row['id']) !== [] ? 1 : 0;
+            }
+            foreach ($db->query("SELECT id FROM {{videos}} WHERE rights_status = 'to_verify' LIMIT 100")->fetchAll() as $row) {
+                $count += HomeVideos::usages((int) $row['id']) !== [] ? 1 : 0;
+            }
+            return $count;
+        } catch (\Throwable $e) {
+            Plugin::app()->logger->warning('Rights of the photographs not checked', ['exception' => $e]);
+            return 0;
+        }
     }
 
     /** @return array{label: string, ok: bool, critical: bool, message: string} */
@@ -94,7 +123,7 @@ final class SiteChecks
      */
     public static function siteHealth(array $tests): array
     {
-        foreach (['uploads', 'permalinks', 'pages', 'theme', 'dropin', 'indexing'] as $name) {
+        foreach (['uploads', 'permalinks', 'pages', 'theme', 'dropin', 'rights', 'indexing'] as $name) {
             $tests['direct']['lavolta_' . $name] = [
                 'label' => __('La Volta: sito pubblico', 'lavolta'),
                 'test' => static fn (): array => self::siteHealthResult($name),

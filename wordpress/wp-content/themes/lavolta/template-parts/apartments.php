@@ -15,7 +15,7 @@ $apartments = ViewData::apartments();
 // The first cover of the list is the first picture of the page: the only one that does not load lazily.
 $first = array_key_first(array_filter($apartments, static fn (array $a): bool => ($a['photos'] ?? []) !== []));
 ?>
-<div class="wrap">
+<div class="wrap page-head">
     <h1><?= e(ViewData::title()) ?></h1>
 <?php if ($page['intro'] !== ''): ?>
     <p class="lead"><?= e($page['intro']) ?></p>
@@ -25,7 +25,9 @@ $first = array_key_first(array_filter($apartments, static fn (array $a): bool =>
 <?php else: ?>
     <div class="card-grid">
 <?php foreach ($apartments as $i => $apartment): ?>
-<?php part('_apartment_card', ['apartment' => $apartment, 'level' => 2, 'eager' => $i === $first]); ?>
+        <article class="house card card-<?= e((string) $apartment['slug']) ?>">
+<?php part('_apartment_card', ['apartment' => $apartment, 'level' => 2, 'eager' => $i === $first, 'facts' => true]); ?>
+        </article>
 <?php endforeach; ?>
     </div>
 <?php if (count($apartments) > 1): ?>

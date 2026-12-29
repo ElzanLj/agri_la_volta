@@ -65,7 +65,7 @@ abstract class DatabaseTestCase extends TestCase
     /** Empties all booking data and restores the apartments to their seeded state. */
     protected function resetDatabase(): void
     {
-        foreach (['email_outbox', 'audit_log', 'bookings', 'booking_requests', 'availability_blocks', 'seasonal_rates', 'pricing_rules', 'rate_limit_hits'] as $table) {
+        foreach (['email_outbox', 'contact_messages', 'audit_log', 'bookings', 'booking_requests', 'availability_blocks', 'seasonal_rates', 'pricing_rules', 'rate_limit_hits'] as $table) {
             $this->db->exec("DELETE FROM {{{$table}}}");
         }
         // Apartment galleries and amenities (prompt 20): assignments first (they reference the media rows below), then the
@@ -98,6 +98,7 @@ abstract class DatabaseTestCase extends TestCase
                 mkdir($root, 0775, true);
             }
         }
+        $this->db->exec('DELETE FROM {{videos}}');
         $this->db->exec('DELETE FROM {{media}}');
         // Site settings: the single row back to empty (migration 0009), and no leftover cache file from another test.
         $this->db->exec('DELETE FROM {{site_settings}}');

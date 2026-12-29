@@ -15,6 +15,7 @@ use LaVolta\Media\MediaException;
 use LaVolta\Media\MediaLimits;
 use LaVolta\Media\MediaPaths;
 use LaVolta\Support\AuditLog;
+use LaVolta\Support\SafeUrl;
 use PDO;
 use Throwable;
 
@@ -36,6 +37,9 @@ final class MediaService
     public const ALT_MIN = 5;
     public const ALT_MAX = 150;
     public const CREDIT_MAX = 150;
+    public const CREDIT_URL_MAX = 300;
+    /** The part of a photograph that must stay visible where it is cut: column-row. */
+    public const FOCUS = ['left-top', 'center-top', 'right-top', 'left-center', 'center-center', 'right-center', 'left-bottom', 'center-bottom', 'right-bottom'];
 
     private const GENERIC_ALT_WORDS = [
         'foto', 'fotografia', 'immagine', 'image', 'photo', 'picture', 'pic', 'img', 'scatto', 'file', 'senza titolo', 'untitled', 'screenshot',
@@ -88,6 +92,17 @@ final class MediaService
         $stmt = $this->db->prepare('SELECT a.name FROM {{apartment_photos}} p JOIN {{apartments}} a ON a.id = p.apartment_id WHERE p.media_id = ? ORDER BY a.sort_order, a.id');
         $stmt->execute([$id]);
         $usages = array_map(static fn (string $name): string => 'Appartamento ' . $name, $stmt->fetchAll(PDO::FETCH_COLUMN));
+        $settings = $this->db->query('SELECT footer_mark_media_id, map_media_id FROM {{site_settings}} WHERE id = 1')->fetch() ?: [];
+        foreach (['footer_mark_media_id' => 'Impostazioni: marchio nel piè di pagina', 'map_media_id' => 'Impostazioni: immagine della mappa'] as $field => $label) {
+            if ((int) ($settings[$field] ?? 0) === $id) {
+                $usages[] = $label;
+            }
+        }
+        $posters = $this->db->prepare('SELECT label_it FROM {{videos}} WHERE poster_media_id = ? ORDER BY id');
+        $posters->execute([$id]);
+        foreach ($posters->fetchAll(PDO::FETCH_COLUMN) as $label) {
+            $usages[] = 'Video «' . $label . '»';
+        }
         return [...$usages, ...(new PageAdminService($this->db))->mediaUsages($id)];
     }
 
@@ -95,7 +110,8 @@ final class MediaService
     public function quota(): array
     {
         $row = $this->db->query('SELECT COALESCE(SUM(bytes_total), 0) AS used, COUNT(*) AS n FROM {{media}}')->fetch();
-        $used = (int) ($row['used'] ?? 0);
+        // Videos share the space of the photographs.
+        $used = (int) ($row['used'] ?? 0) + (int) $this->db->query('SELECT COALESCE(SUM(bytes), 0) FROM {{videos}}')->fetchColumn();
         $limit = $this->limitBytes();
         $percent = $limit > 0 ? (int) floor($used * 100 / $limit) : 100;
         return ['usedBytes' => $used, 'limitBytes' => $limit, 'percent' => $percent, 'warning' => $percent >= self::QUOTA_WARNING_PERCENT, 'full' => $used >= $limit, 'count' => (int) ($row['n'] ?? 0)];
@@ -187,7 +203,7 @@ final class MediaService
     /**
      * Changes the description and credit of a photograph. The file is not touched.
      *
-     * @param array<string, mixed> $meta alt_it, alt_en, credit
+     * @param array<string, mixed> $meta alt_it, alt_en, credit; credit_url and focus are changed only when given
      * @throws ValidationException|StaleVersionException|BusyException|MediaException
      */
     public function updateDetails(int $id, array $meta, int $expectedVersion): bool
@@ -208,14 +224,38 @@ final class MediaService
             }
             $old = ['alt_it' => (string) $row['alt_it'], 'alt_en' => $row['alt_en'], 'credit_present' => $row['credit'] !== null];
             $new = ['alt_it' => $clean['values']['alt_it'], 'alt_en' => $clean['values']['alt_en'], 'credit_present' => $clean['values']['credit'] !== null];
-            if ($old === $new && $row['credit'] === $clean['values']['credit']) {
+            $extra = array_intersect_key($clean['extra'], ['credit_url' => 0, 'focus' => 0]);
+            $sameExtra = array_filter($extra, static fn (?string $v, string $k): bool => $row[$k] !== $v, ARRAY_FILTER_USE_BOTH) === [];
+            if ($old === $new && $row['credit'] === $clean['values']['credit'] && $sameExtra) {
                 return false;
             }
             RowVersion::update($this->db, 'media', 'id', $id, [
                 'alt_it' => $clean['values']['alt_it'], 'alt_en' => $clean['values']['alt_en'], 'credit' => $clean['values']['credit'],
-            ], $expectedVersion);
+            ] + $extra, $expectedVersion);
             $this->audit->record('media', $id, 'updated', 'Descrizione della foto modificata', $old, $new);
             return true;
+        });
+    }
+
+    /**
+     * The owner declares that the photograph is hers or that she may publish it.
+     *
+     * @throws ValidationException|MediaException|BusyException
+     */
+    public function markVerified(int $id, bool $provenance): void
+    {
+        if (!$provenance) {
+            throw new ValidationException(['provenance' => 'provenance_required']);
+        }
+        $this->tx->run(function () use ($id): void {
+            $stmt = $this->db->prepare('SELECT * FROM {{media}} WHERE id = ? FOR UPDATE');
+            $stmt->execute([$id]);
+            $row = $stmt->fetch();
+            if (!is_array($row)) {
+                throw new MediaException('not_found', 'Foto non trovata.');
+            }
+            RowVersion::update($this->db, 'media', 'id', $id, ['rights_status' => 'verified'], (int) $row['row_version']);
+            $this->audit->record('media', $id, 'updated', 'Diritti della foto verificati', ['rights_status' => $row['rights_status']], ['rights_status' => 'verified']);
         });
     }
 
@@ -321,7 +361,7 @@ final class MediaService
 
     /**
      * @param array<string, mixed> $meta
-     * @return array{errors: array<string, string>, values: array{alt_it: string, alt_en: ?string, credit: ?string}}
+     * @return array{errors: array<string, string>, values: array{alt_it: string, alt_en: ?string, credit: ?string}, extra: array<string, ?string>}
      */
     public function validateMeta(array $meta, string $originalName = '', bool $requireProvenance = true): array
     {
@@ -358,7 +398,23 @@ final class MediaService
             $errors['provenance'] = 'provenance_required';
         }
 
-        return ['errors' => $errors, 'values' => ['alt_it' => $altIt, 'alt_en' => $altEn === '' ? null : $altEn, 'credit' => $credit === '' ? null : $credit]];
+        $extra = [];
+        if (array_key_exists('credit_url', $meta)) {
+            $url = $text('credit_url');
+            if ($url !== '' && (!SafeUrl::isValidHttps($url) || strlen($url) > self::CREDIT_URL_MAX)) {
+                $errors['credit_url'] = 'credit_url_invalid';
+            }
+            $extra['credit_url'] = $url === '' ? null : $url;
+        }
+        if (array_key_exists('focus', $meta)) {
+            $focus = $text('focus');
+            if (!in_array($focus, self::FOCUS, true)) {
+                $errors['focus'] = 'focus_invalid';
+            }
+            $extra['focus'] = $focus;
+        }
+
+        return ['errors' => $errors, 'values' => ['alt_it' => $altIt, 'alt_en' => $altEn === '' ? null : $altEn, 'credit' => $credit === '' ? null : $credit], 'extra' => $extra];
     }
 
     /** "foto", "IMG_1234", "DSC0042.jpg", the name of the uploaded file, only digits and symbols: not a description. */

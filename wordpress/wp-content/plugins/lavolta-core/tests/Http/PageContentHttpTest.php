@@ -38,8 +38,9 @@ final class PageContentHttpTest extends PageEditingHttpTestCase
             }
         }
         $home = $this->visit('/');
-        self::assertStringContainsString('<h1>Appartamenti per il vostro soggiorno in agriturismo.</h1>', $home);
-        self::assertStringContainsString('class="photo-placeholder photo-hero"', $home);
+        self::assertStringContainsString('<span class="name">Agriturismo La Volta</span></h1>', $home);
+        self::assertStringContainsString('<p>Appartamenti per il vostro soggiorno in agriturismo.</p>', $home);
+        self::assertStringContainsString('class="photo-placeholder cover photo-hero"', $home);
         self::assertStringNotContainsString('og:image', $home);
         self::assertStringContainsString('<title>Agriturismo La Volta</title>', $home);
     }
@@ -113,13 +114,15 @@ final class PageContentHttpTest extends PageEditingHttpTestCase
     public function testTheHomeKeepsItsSentenceUnlessAHeadingIsWritten(): void
     {
         $this->savePage('home', ['title' => 'Un titolo di WordPress']);
-        self::assertStringContainsString('<h1>Appartamenti per il vostro soggiorno in agriturismo.</h1>', $this->visit('/'), 'the WordPress title of the home page is not shown');
+        $empty = $this->visit('/');
+        self::assertStringContainsString('<span class="name">Agriturismo La Volta</span></h1>', $empty, 'the WordPress title of the home page is not shown');
+        self::assertStringNotContainsString('Un titolo di WordPress', $empty);
 
         $this->savePage('home', ['excerpt' => 'Il nostro casale.']);
         $this->saveMetaBox('home', ['_lavolta_heading' => 'Benvenuti <b>']);
         $home = $this->visit('/');
-        self::assertStringContainsString('<h1>Benvenuti &lt;b&gt;</h1>', $home);
-        self::assertStringContainsString('<p class="lead">Il nostro casale.</p>', $home);
+        self::assertStringContainsString('<span class="name">Benvenuti &lt;b&gt;</span></h1>', $home);
+        self::assertStringContainsString('<p>Il nostro casale.</p>', $home);
         self::assertStringContainsString('<title>Benvenuti &lt;b&gt; – Agriturismo La Volta</title>', $home);
     }
 
@@ -270,7 +273,7 @@ final class PageContentHttpTest extends PageEditingHttpTestCase
 
         $home = $this->visit('/');
         self::assertStringContainsString('alt="Il cortile al mattino"', $home);
-        self::assertStringNotContainsString('photo-placeholder photo-hero', $home);
+        self::assertStringNotContainsString('photo-placeholder cover photo-hero', $home);
         self::assertSame(1, substr_count($home, 'fetchpriority="high"'), 'only the first picture of the page has high priority');
         self::assertMatchesRegularExpression('#<meta property="og:image" content="http://127\.0\.0\.1:8082/wp-content/uploads/lavolta/[0-9a-f]{2}/[0-9a-f]{32}-\d+\.jpg">#', $home);
         self::assertStringContainsString('summary_large_image', $home);
@@ -294,7 +297,7 @@ final class PageContentHttpTest extends PageEditingHttpTestCase
             unlink(self::PUBLIC_DIR . '/' . $file);
         }
         $home = $this->visit('/');
-        self::assertStringContainsString('photo-placeholder photo-hero', $home);
+        self::assertStringContainsString('photo-placeholder cover photo-hero', $home);
         self::assertStringNotContainsString('og:image', $home);
     }
 

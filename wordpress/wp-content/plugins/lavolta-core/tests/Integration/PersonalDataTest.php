@@ -51,7 +51,7 @@ final class PersonalDataTest extends DatabaseTestCase
 
     public function testExportOfAnUnknownPersonIsEmpty(): void
     {
-        self::assertSame(['requests' => [], 'bookings' => [], 'emails' => []], $this->service()->export('nessuno@example.test'));
+        self::assertSame(['requests' => [], 'bookings' => [], 'messages' => [], 'emails' => []], $this->service()->export('nessuno@example.test'));
     }
 
     public function testEraseIsADryRunUnlessAppliedAndChangesNothing(): void
@@ -76,7 +76,7 @@ final class PersonalDataTest extends DatabaseTestCase
 
         $result = $this->service()->erase(self::EMAIL, true);
 
-        self::assertSame(['requests' => 1, 'bookings' => 1, 'emails' => 1, 'skipped' => []], $result);
+        self::assertSame(['requests' => 1, 'bookings' => 1, 'messages' => 0, 'emails' => 1, 'skipped' => []], $result);
         $request = $this->row('SELECT * FROM {{booking_requests}} WHERE id = ?', [$mine['request']]);
         self::assertSame('[eliminato]', $request['first_name']);
         self::assertSame('[eliminato]', $request['last_name']);
@@ -113,7 +113,7 @@ final class PersonalDataTest extends DatabaseTestCase
         self::assertStringNotContainsString('mario', strtolower(json_encode($audit, JSON_THROW_ON_ERROR)));
 
         // Nothing left to find, and a second run does nothing.
-        self::assertSame(['requests' => [], 'bookings' => [], 'emails' => []], $this->service()->export(self::EMAIL));
+        self::assertSame(['requests' => [], 'bookings' => [], 'messages' => [], 'emails' => []], $this->service()->export(self::EMAIL));
         self::assertSame(0, $this->service()->erase(self::EMAIL, true)['requests']);
     }
 
@@ -185,7 +185,7 @@ final class PersonalDataTest extends DatabaseTestCase
     {
         $result = $this->service()->erase('nessuno@example.test', true);
 
-        self::assertSame(['requests' => 0, 'bookings' => 0, 'emails' => 0, 'skipped' => []], $result);
+        self::assertSame(['requests' => 0, 'bookings' => 0, 'messages' => 0, 'emails' => 0, 'skipped' => []], $result);
         self::assertSame(0, (int) $this->scalar('SELECT COUNT(*) FROM {{audit_log}}'));
     }
 }

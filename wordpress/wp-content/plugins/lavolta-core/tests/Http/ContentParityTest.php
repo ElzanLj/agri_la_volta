@@ -140,7 +140,8 @@ final class ContentParityTest extends PageEditingHttpTestCase
     {
         $pages = [];
         foreach (self::publicPagePaths() as $path) {
-            $pages[$path] = $this->visit($path);
+            // The token of the form "Scriveteci" carries the time it was made.
+            $pages[$path] = (string) preg_replace('#(name="_form" value=")[^"]+#', '$1', $this->visit($path));
         }
         return $pages;
     }

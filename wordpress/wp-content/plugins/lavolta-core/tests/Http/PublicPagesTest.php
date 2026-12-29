@@ -142,9 +142,14 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
         foreach ($paths as $path) {
             $body = $this->client()->get($path)->body;
 
-            // The only scripts are the JSON-LD blocks: data, never run.
-            self::assertDoesNotMatchRegularExpression('#<script(?! type="application/ld\+json">)|<style|\sstyle=|\son[a-z]+=|javascript:#i', $body, $path);
-            self::assertStringNotContainsString('<img', $body, "$path: no photograph until its origin is verified");
+            // The only scripts are the JSON-LD blocks (data, never run) and the one deferred file of the theme.
+            $rest = preg_replace('#<script [^>]*src="[^"]*/themes/lavolta/assets/site\.js\?ver=\d+"[^>]*></script>#', '', $body, -1, $scripts);
+            self::assertSame(1, $scripts, "$path: the script of the theme, once");
+            self::assertDoesNotMatchRegularExpression('#<script(?! type="application/ld\+json">)|<style|\sstyle=|\son[a-z]+=|javascript:#i', (string) $rest, $path);
+            preg_match_all('#<img [^>]*src="([^"]*)"#', $body, $images);
+            foreach ($images[1] as $source) {
+                self::assertStringContainsString('/wp-content/themes/lavolta/assets/', $source, "$path: no photograph until its origin is verified");
+            }
             self::assertDoesNotMatchRegularExpression('#(?:src|href|action)=["\'](?:https?:)?//(?!wa\.me|127\.0\.0\.1)#', $body, "$path loads something from another site");
             self::assertLessThan(20 * 1024, strlen($body), "$path is too heavy");
         }
@@ -325,7 +330,7 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
     {
         foreach ([
             self::path('request'),
-            self::path('request.apartments') . '?check_in=2027-06-10&check_out=2027-06-14&adults=2',
+            self::path('request') . '?check_in=2027-06-10&check_out=2027-06-14&adults=2',
             self::path('request.received') . '?rif=ABC234',
         ] as $path) {
             $response = $this->client()->get($path);
@@ -338,12 +343,12 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
 
     public function testTheHomeHasASearchFormThatSendsDatesAndGuestsToTheRequestPage(): void
     {
-        foreach (['it' => ['/', '/richiedi-disponibilita', 'Cerca'], 'en' => ['/en', '/en/request-availability', 'Search']] as [$home, $action, $button]) {
+        foreach (['it' => ['/', '/richiedi-disponibilita', 'Vedi i prezzi'], 'en' => ['/en', '/en/request-availability', 'See prices']] as [$home, $action, $button]) {
             $body = $this->body($home);
             self::assertSame(1, preg_match('#<form class="search" method="get" action="([^"]+)"[^>]*>(.*?)</form>#s', $body, $form), $home);
             self::assertSame($action, $form[1]);
             preg_match_all('#<(?:input|select)[^>]* id="([^"]+)" name="([^"]+)"#', $form[2], $fields, PREG_SET_ORDER);
-            self::assertSame(['check_in', 'check_out', 'adults', 'children'], array_column($fields, 2), $home);
+            self::assertSame(['check_in', 'check_out', 'adults', 'children', 'pets'], array_column($fields, 2), $home);
             foreach ($fields as $field) {
                 self::assertStringContainsString('<label for="' . $field[1] . '">', $form[2], "$home: {$field[2]} has a label");
             }
@@ -360,7 +365,7 @@ final class PublicPagesTest extends PublicSiteHttpTestCase
             $this->client()->get(self::path($key, $locale));
         }
         $search = '?check_in=2027-06-10&check_out=2027-06-14&adults=2';
-        foreach (['request' => $search, 'request.apartments' => $search, 'request.details' => $search . '&apartment=margherita', 'request.received' => '?rif=TEST-0001'] as $key => $query) {
+        foreach (['request' => $search . '&apartment=margherita', 'request.received' => '?rif=TEST-0001', 'contact.received' => ''] as $key => $query) {
             foreach (['it', 'en'] as $locale) {
                 self::assertSame(200, $this->client()->get(self::path($key, $locale) . $query)->status, "$key $locale");
             }

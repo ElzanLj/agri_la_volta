@@ -45,6 +45,7 @@ final class BookingService
     public const MANUAL_ORIGINS = ['phone', 'email', 'agency', 'novasol', 'other'];
 
     private const MYSQL_DUPLICATE_ENTRY = 1062;
+    public const PHONE_PATTERN = '/^\+?[0-9][0-9\s().\-]{4,39}$/';
     private const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     private ApartmentRepository $apartments;
@@ -142,14 +143,14 @@ final class BookingService
     {
         ['stay' => $stay, 'guests' => $guests, 'apartmentId' => $apartmentId, 'quote' => $quote,
          'firstName' => $firstName, 'lastName' => $lastName, 'email' => $email, 'phone' => $phone,
-         'notes' => $notes, 'locale' => $locale] = $this->prepareRequest($input);
+         'notes' => $notes, 'locale' => $locale, 'extra' => $extra] = $this->prepareRequest($input);
 
         $submissionKey = self::str($input, 'submission_key');
         $submissionKey = preg_match('/^[0-9a-f]{64}\z/', $submissionKey) === 1 ? $submissionKey : null;
 
         $outboxIds = [];
         try {
-            $result = $this->storeRequest($outboxIds, $submissionKey, $apartmentId, $stay, $guests, $firstName, $lastName, $email, $phone, $notes, $locale, $quote);
+            $result = $this->storeRequest($outboxIds, $submissionKey, $apartmentId, $stay, $guests, $firstName, $lastName, $email, $phone, $notes, $locale, $quote, $extra);
         } catch (PDOException $e) {
             // Two identical submissions at the same moment: the second one loses the race on the unique
             // key. Its transaction is already rolled back; it answers with the request of the winner.
@@ -186,8 +187,9 @@ final class BookingService
         string $notes,
         string $locale,
         PriceQuote $quote,
+        array $extra,
     ): array {
-        return $this->transactional(function () use (&$outboxIds, $submissionKey, $apartmentId, $stay, $guests, $firstName, $lastName, $email, $phone, $notes, $locale, $quote): array {
+        return $this->transactional(function () use (&$outboxIds, $submissionKey, $apartmentId, $stay, $guests, $firstName, $lastName, $email, $phone, $notes, $locale, $quote, $extra): array {
             if ($submissionKey !== null && ($existing = $this->bookings->requestBySubmissionKey($submissionKey)) !== null) {
                 return $existing + ['duplicate' => true];
             }
@@ -205,6 +207,7 @@ final class BookingService
                 'phone' => $phone,
                 'notes' => $notes === '' ? null : $notes,
                 'locale' => $locale,
+                ...$extra,
                 'quoted_total_cents' => $quote->totalCents,
                 // Snapshot of the calculation (also when no total could be computed, to say why).
                 'price_breakdown' => json_encode($quote->toSnapshot() + ['quoted_at' => gmdate('Y-m-d\TH:i:s\Z')], JSON_UNESCAPED_UNICODE),
@@ -292,10 +295,18 @@ final class BookingService
         if (!self::lengthBetween($lastName, 1, 100)) {
             $errors['last_name'] = 'invalid_last_name';
         }
+        $city = trim(self::str($input, 'city'));
+        $country = trim(self::str($input, 'country'));
+        $childrenAges = trim(self::str($input, 'children_ages'));
+        foreach (['city' => [$city, 100, 'invalid_city'], 'country' => [$country, 100, 'invalid_country'], 'children_ages' => [$childrenAges, 80, 'invalid_children_ages']] as $field => [$value, $max, $code]) {
+            if (mb_strlen($value) > $max) {
+                $errors[$field] = $code;
+            }
+        }
         if (!self::isValidEmail($email)) {
             $errors['email'] = 'invalid_email';
         }
-        if (!preg_match('/^\+?[0-9][0-9\s().\-]{4,39}$/', $phone)) {
+        if (!preg_match(self::PHONE_PATTERN, $phone)) {
             $errors['phone'] = 'invalid_phone';
         }
         if (mb_strlen($notes) > 2000) {
@@ -355,6 +366,11 @@ final class BookingService
             'stay' => $stay, 'guests' => $guests, 'apartmentId' => $apartmentId, 'apartment' => $apartment, 'quote' => $quote,
             'firstName' => $firstName, 'lastName' => $lastName, 'email' => $email, 'phone' => $phone,
             'notes' => $notes, 'locale' => $locale,
+            'extra' => [
+                'city' => $city === '' ? null : $city,
+                'country' => $country === '' ? null : $country,
+                'children_ages' => $childrenAges === '' || $guests->children === 0 ? null : $childrenAges,
+            ],
         ];
     }
 
@@ -912,7 +928,7 @@ final class BookingService
         return $length >= $min && $length <= $max;
     }
 
-    private static function isValidEmail(string $email): bool
+    public static function isValidEmail(string $email): bool
     {
         return $email !== '' && strlen($email) <= 254 && filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }

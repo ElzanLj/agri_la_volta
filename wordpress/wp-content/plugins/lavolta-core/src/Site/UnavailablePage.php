@@ -13,6 +13,10 @@ use LaVolta\Http\SecurityHeaders;
  */
 final class UnavailablePage
 {
+    /** The only style of the page: it needs no file, and the policy allows exactly this text by its hash. */
+    private const STYLE = 'body{margin:0;padding:3rem 1.25rem;background:#f2f1ed;color:#1f2822;font:1.0625rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}'
+        . 'h1{font-family:Georgia,"Times New Roman",serif;color:#1f2822}ul{list-style:none;padding:0}a{color:#3f5a43}';
+
     /** Seconds after which a visitor is invited to come back. */
     public const RETRY_AFTER = 120;
 
@@ -30,7 +34,9 @@ final class UnavailablePage
     /** @return array<string, string> the status (503) is set by the caller */
     public static function headers(Config $config, bool $https): array
     {
-        return SecurityHeaders::all($config, $https) + [
+        $headers = SecurityHeaders::all($config, $https);
+        $headers['Content-Security-Policy'] = str_replace("style-src 'self'", "style-src 'self' 'sha256-" . base64_encode(hash('sha256', self::STYLE, true)) . "'", $headers['Content-Security-Policy']);
+        return $headers + [
             'Content-Type' => 'text/html; charset=UTF-8',
             'Retry-After' => (string) self::RETRY_AFTER,
             'Cache-Control' => 'no-store, max-age=0',
@@ -59,8 +65,7 @@ final class UnavailablePage
         return "<!doctype html>\n<html lang=\"" . self::e($locale) . "\">\n<head>\n<meta charset=\"utf-8\">\n"
             . "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"robots\" content=\"noindex\">\n"
             . "<title>$title – Agriturismo La Volta</title>\n"
-            . '<style>body{margin:0;padding:3rem 1.25rem;background:#faf8f3;color:#2b2a26;font:1.0625rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}'
-            . 'h1{font-family:Georgia,"Times New Roman",serif;color:#2f3b24}ul{list-style:none;padding:0}a{color:#3a5129}</style>' . "\n"
+            . '<style>' . self::STYLE . "</style>\n"
             . "</head>\n<body>\n<main>\n<h1>$title</h1>\n<p>" . $t('unavailable.message') . "</p>\n"
             . ($items === '' ? '' : '<p>' . $t('unavailable.contacts') . "</p>\n<ul>\n" . $items . "</ul>\n")
             . "</main>\n</body>\n</html>\n";

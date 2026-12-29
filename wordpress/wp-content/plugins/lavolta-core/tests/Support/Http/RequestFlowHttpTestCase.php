@@ -9,7 +9,7 @@ use LaVolta\Support\BusinessDay;
 use LaVolta\Tests\Support\PricingFixtures;
 
 /**
- * Tests of the steps of the availability request, walked as a browser does. The test site starts and ends without
+ * Tests of the availability request, walked as a browser does. The test site starts and ends without
  * rates; all prices are FICTITIOUS.
  */
 abstract class RequestFlowHttpTestCase extends PublicSiteHttpTestCase
@@ -19,7 +19,10 @@ abstract class RequestFlowHttpTestCase extends PublicSiteHttpTestCase
         'last_name' => 'Rossi',
         'email' => 'mario.rossi@example.test',
         'phone' => '+39 333 1234567',
-        'notes' => '',
+        'city' => '',
+        'country' => '',
+        'children_ages' => '',
+        'message' => '',
     ];
 
     protected function setUp(): void
@@ -77,28 +80,36 @@ abstract class RequestFlowHttpTestCase extends PublicSiteHttpTestCase
         return $this->client()->get(self::path($key, $locale) . '?' . http_build_query($query));
     }
 
-    /**
-     * Walks steps 1-3 as a browser and returns the answer of the summary. The token of step 3 is replaced by one old
-     * enough for the minimum filling time of the test site, instead of waiting.
-     *
-     * @param array<string, string> $customer
-     */
-    protected function toSummary(HttpClient $client, string $slug, string $in, string $out, array $customer = self::CUSTOMER, string $locale = 'it'): HttpResponse
+    /** The request page with a search (and, when given, the apartment chosen). @param array<string, string> $query */
+    protected function requestPage(array $query, string $locale = 'it'): HttpResponse
     {
-        $query = http_build_query($this->searchParams($in, $out));
-        self::assertSame(200, $client->get(self::path('request.apartments', $locale) . '?' . $query)->status);
-
-        $details = $client->get(self::path('request.details', $locale) . '?' . $query . '&apartment=' . $slug);
-        self::assertSame(200, $details->status, 'the details step should open for an available apartment');
-
-        return $client->post(self::path('request.summary', $locale), $customer + ['_form' => self::formToken()] + $this->hiddenFields($details->body));
+        return $this->step('request', $query, $locale);
     }
 
-    /** Sends the request from a summary page. @param array<string, mixed> $extra */
-    protected function sendFromSummary(HttpClient $client, HttpResponse $summary, array $extra = ['privacy_accepted' => '1'], string $locale = 'it'): HttpResponse
+    /**
+     * What the form "Scriveteci" posts for this stay. The token is old enough for the minimum filling time of the test
+     * site, instead of waiting.
+     *
+     * @param array<string, string> $customer
+     * @return array<string, string>
+     */
+    protected function enquiryFields(string $slug, string $in, string $out, array $customer = self::CUSTOMER, int $tokenAge = 100): array
     {
-        self::assertSame(200, $summary->status, 'the summary step should open');
-        return $client->post(self::path('request.submit', $locale), $extra + $this->hiddenFields($summary->body));
+        return $customer + $this->searchParams($in, $out) + ['apartment' => $slug, '_form' => self::formToken($tokenAge), 'contact_website' => ''];
+    }
+
+    /**
+     * Opens the page as a browser does, checks its form, then sends it.
+     *
+     * @param array<string, string> $customer
+     * @param array<string, mixed> $extra
+     */
+    protected function send(HttpClient $client, string $slug, string $in, string $out, array $customer = self::CUSTOMER, string $locale = 'it', array $extra = ['privacy_accepted' => '1']): HttpResponse
+    {
+        $page = $client->get(self::path('request', $locale) . '?' . http_build_query($this->searchParams($in, $out) + ($slug === '' ? [] : ['apartment' => $slug])));
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString('<form class="enquiry" method="post" action="' . self::path('request.submit', $locale) . '" novalidate>', $page->body);
+        return $client->post(self::path('request.submit', $locale), $extra + $this->enquiryFields($slug, $in, $out, $customer));
     }
 
     protected function requestCount(): int

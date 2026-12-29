@@ -72,6 +72,7 @@ final class Privacy
         foreach ([
             'requests' => __('Richieste di soggiorno', 'lavolta'),
             'bookings' => __('Prenotazioni', 'lavolta'),
+            'messages' => __('Messaggi dal sito', 'lavolta'),
             'emails' => __('Email del sito', 'lavolta'),
         ] as $group => $label) {
             foreach ($found[$group] as $row) {
@@ -102,7 +103,7 @@ final class Privacy
             $answer['messages'][] = esc_html__('La Volta: i dati non sono stati anonimizzati perché il database non ha risposto. Ripetere la cancellazione.', 'lavolta');
             return $answer;
         }
-        $answer['items_removed'] = $result['requests'] + $result['bookings'] + $result['emails'] > 0;
+        $answer['items_removed'] = $result['requests'] + $result['bookings'] + $result['messages'] + $result['emails'] > 0;
         $answer['items_retained'] = $result['skipped'] !== [];
         foreach ($result['skipped'] as $line) {
             $answer['messages'][] = esc_html(sprintf(__('La Volta, dati conservati: %s.', 'lavolta'), $line));
@@ -131,7 +132,7 @@ final class Privacy
         }
         try {
             $result = (new PersonalDataService(Plugin::app()->db()))->purgeOlderThan($months, true);
-            Plugin::app()->logger->info('Retention clean-up', ['requests' => $result['requests'], 'bookings' => $result['bookings'], 'emails' => $result['emails']]);
+            Plugin::app()->logger->info('Retention clean-up', ['requests' => $result['requests'], 'bookings' => $result['bookings'], 'messages' => $result['messages'], 'emails' => $result['emails']]);
         } catch (Throwable $e) {
             Plugin::app()->logger->error('Retention clean-up failed', ['exception' => $e]);
         }
@@ -166,6 +167,9 @@ final class Privacy
                 __('Cognome', 'lavolta') => $row['last_name'],
                 __('Email', 'lavolta') => $row['email'],
                 __('Telefono', 'lavolta') => $row['phone'],
+                __('Città', 'lavolta') => $row['city'],
+                __('Paese', 'lavolta') => $row['country'],
+                __('Età dei bambini', 'lavolta') => $row['children_ages'],
                 __('Note', 'lavolta') => $row['notes'],
                 __('Lingua', 'lavolta') => $row['locale'],
                 __('Prezzo indicato', 'lavolta') => $money($row['quoted_total_cents']),
@@ -185,6 +189,26 @@ final class Privacy
                 __('Cancellata il', 'lavolta') => $when($row['cancelled_at']),
                 __('Motivo della cancellazione', 'lavolta') => $row['cancellation_reason'],
                 __('Inserita il', 'lavolta') => $when($row['created_at']),
+            ],
+            'messages' => [
+                __('Riferimento', 'lavolta') => $row['reference'],
+                __('Nome', 'lavolta') => $row['first_name'],
+                __('Cognome', 'lavolta') => $row['last_name'],
+                __('Email', 'lavolta') => $row['email'],
+                __('Telefono', 'lavolta') => $row['phone'],
+                __('Città', 'lavolta') => $row['city'],
+                __('Paese', 'lavolta') => $row['country'],
+                __('Arrivo', 'lavolta') => $row['check_in'] === null ? '' : Labels::date((string) $row['check_in']),
+                __('Partenza', 'lavolta') => $row['check_out'] === null ? '' : Labels::date((string) $row['check_out']),
+                __('Adulti', 'lavolta') => (string) $row['adults'],
+                __('Bambini', 'lavolta') => (string) $row['children'],
+                __('Animali', 'lavolta') => (string) $row['pets'],
+                __('Età dei bambini', 'lavolta') => $row['children_ages'],
+                __('Appartamento', 'lavolta') => $row['apartment'],
+                __('Messaggio', 'lavolta') => $row['message'],
+                __('Lingua', 'lavolta') => $row['locale'],
+                __('Consenso privacy', 'lavolta') => $when($row['privacy_accepted_at']),
+                __('Ricevuto il', 'lavolta') => $when($row['created_at']),
             ],
             default => [
                 __('Tipo', 'lavolta') => Labels::emailType((string) $row['type']),

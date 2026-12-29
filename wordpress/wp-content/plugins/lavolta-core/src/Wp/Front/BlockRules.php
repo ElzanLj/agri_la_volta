@@ -7,7 +7,6 @@ namespace LaVolta\Wp\Front;
 use LaVolta\Admin\ErrorMessages;
 use LaVolta\Service\PageAdminService;
 use LaVolta\Support\AuditLog;
-use LaVolta\Support\SafeUrl;
 use LaVolta\Wp\Media\Library;
 use LaVolta\Wp\Plugin;
 use Throwable;
@@ -55,7 +54,8 @@ final class BlockRules
         if ($blocks === []) {
             return [];
         }
-        if (!in_array($key, PageAdminService::SECTION_PAGES, true)) {
+        $kinds = SectionKinds::PAGES[$key] ?? [];
+        if ($kinds === []) {
             return [ErrorMessages::forCode('page_no_sections')];
         }
         $errors = [];
@@ -63,15 +63,25 @@ final class BlockRules
             $errors[] = 'Una pagina può avere al massimo ' . PageAdminService::MAX_SECTIONS . ' sezioni.';
         }
         $number = 0;
+        $apartments = 0;
         foreach ($blocks as $block) {
             if (!BlockContent::isSection($block)) {
                 $errors[] = 'Tutto il contenuto deve stare dentro una sezione: aggiungila con «Sezione» e togli i blocchi fuori.';
                 continue;
             }
             $number++;
-            foreach (self::sectionErrors($block) as $error) {
+            $kind = SectionKinds::of((string) ($block['attrs']['className'] ?? ''));
+            if (!in_array($kind, $kinds, true)) {
+                $errors[] = 'Sezione ' . $number . ': questo tipo di sezione non è ammesso in questa pagina.';
+                continue;
+            }
+            $apartments += (int) ($kind === 'apartments');
+            foreach (self::sectionErrors($block, $kind) as $error) {
                 $errors[] = 'Sezione ' . $number . ': ' . $error;
             }
+        }
+        if ($apartments > 1) {
+            $errors[] = 'La sezione degli appartamenti può comparire una volta sola.';
         }
         return array_values(array_unique($errors));
     }
@@ -98,8 +108,8 @@ final class BlockRules
             $errors[] = ErrorMessages::forCode('intro_too_long');
         }
         $photo = (int) $request->get_param('featured_media');
-        if ($photo > 0 && $page['key'] !== 'home') {
-            $errors[] = 'La foto principale si imposta solo nella home.';
+        if ($photo > 0 && !in_array($page['key'], BlockContent::HERO_PAGES, true)) {
+            $errors[] = 'La foto principale si imposta solo nella home e nella pagina della storia.';
         } elseif ($photo > 0 && (string) get_post_meta($photo, Library::META, true) === '') {
             $errors[] = ErrorMessages::forCode('media_not_found');
         }
@@ -153,7 +163,7 @@ final class BlockRules
      */
     public static function recordMeta($metaId, int $id, string $key): void
     {
-        $watched = [BlockContent::META_TITLE, BlockContent::META_DESCRIPTION, BlockContent::META_DRAFT, BlockContent::META_HEADING, '_thumbnail_id'];
+        $watched = [BlockContent::META_TITLE, BlockContent::META_DESCRIPTION, BlockContent::META_DRAFT, BlockContent::META_HEADING, BlockContent::META_KICKER, '_thumbnail_id'];
         if (in_array($key, $watched, true)) {
             self::record($id, null, [$key => get_post_meta($id, $key, true)]);
         }
@@ -185,14 +195,29 @@ final class BlockRules
         }
     }
 
+    /** The blocks a section of a kind may hold, besides its title and its paragraphs. */
+    private const EXTRA_BLOCKS = [
+        SectionKinds::PLAIN => ['core/list', 'core/image', 'core/buttons'],
+        'welcome' => [],
+        'gallery' => [Blocks::PHOTOS],
+        'apartments' => [],
+        'services' => [Blocks::SERVICES],
+        'band' => ['core/image', 'core/buttons'],
+        'feature' => ['core/image', 'core/buttons'],
+        'mosaic' => ['core/group'],
+        'where' => [],
+        'places' => ['core/image', Blocks::PLACES],
+    ];
+
     /**
      * @param array<string, mixed> $section
      * @return list<string>
      */
-    private static function sectionErrors(array $section): array
+    private static function sectionErrors(array $section, string $kind): array
     {
         $errors = [];
-        $count = ['core/heading' => 0, 'core/image' => 0, 'core/button' => 0];
+        $count = [];
+        $tiles = 0;
         $blocks = [$section];
         while ($blocks !== []) {
             $block = array_shift($blocks);
@@ -200,42 +225,148 @@ final class BlockRules
             if ($visibility !== null && !is_bool($visibility)) {
                 $errors[] = 'Un blocco si può nascondere solo del tutto, non per singoli schermi.';
             }
+            $tile = self::isTile($block);
+            $isSection = $block === $section;
             foreach ($block['innerBlocks'] as $inner) {
-                $allowed = match ($block['blockName']) {
-                    'core/group' => ['core/heading', 'core/paragraph', 'core/list', 'core/image', 'core/buttons'],
-                    'core/list' => ['core/list-item'],
-                    'core/buttons' => ['core/button'],
+                $allowed = match (true) {
+                    $isSection => ['core/heading', 'core/paragraph', ...self::EXTRA_BLOCKS[$kind]],
+                    $tile => ['core/heading', 'core/paragraph', 'core/image'],
+                    $block['blockName'] === 'core/list' => ['core/list-item'],
+                    $block['blockName'] === 'core/buttons' => ['core/button'],
                     default => [],
                 };
-                if (!in_array($inner['blockName'], $allowed, true)) {
-                    $errors[] = $block['blockName'] === 'core/list-item'
-                        ? 'Gli elenchi dentro un elenco non sono ammessi.'
-                        : 'Contiene un blocco non ammesso (sono ammessi: titolo, paragrafo, elenco, una foto e un pulsante).';
+                if (!in_array($inner['blockName'], $allowed, true) || ($isSection && $inner['blockName'] === 'core/group' && !self::isTile($inner))) {
+                    $errors[] = match (true) {
+                        $block['blockName'] === 'core/list-item' => 'Gli elenchi dentro un elenco non sono ammessi.',
+                        $kind === SectionKinds::PLAIN => 'Contiene un blocco non ammesso (sono ammessi: titolo, paragrafo, elenco, una foto e un pulsante).',
+                        default => 'Contiene un blocco non ammesso in questo tipo di sezione.',
+                    };
                     continue;
                 }
-                if (isset($count[$inner['blockName']])) {
-                    $count[$inner['blockName']]++;
+                if (self::isTile($inner)) {
+                    $tiles++;
+                } elseif (!$tile) {
+                    $count[$inner['blockName']] = ($count[$inner['blockName']] ?? 0) + 1;
                 }
                 $blocks[] = $inner;
             }
-            if ($block['blockName'] === 'core/heading' && (int) ($block['attrs']['level'] ?? 2) !== 2) {
+            if ($block['blockName'] === 'core/heading' && (int) ($block['attrs']['level'] ?? 2) !== 2 && (int) ($block['attrs']['level'] ?? 2) !== 3) {
                 $errors[] = 'Il titolo della sezione deve essere di livello 2 (H2).';
             }
             if ($block['blockName'] === 'core/image') {
                 $photo = (int) ($block['attrs']['id'] ?? 0);
                 $chosen = $photo > 0 || str_contains((string) $block['innerHTML'], 'src=');
-                if ($chosen && (string) get_post_meta($photo, Library::META, true) === '') {
-                    $errors[] = 'Le foto si scelgono dalla libreria del sito (caricate da Sito › Foto).';
+                if ($chosen && !self::isPhotograph($photo)) {
+                    $errors[] = self::NOT_OURS;
+                }
+            }
+            $errors = [...$errors, ...self::attributeErrors($block)];
+        }
+        // The title of a section is level 2; that of a tile of the mosaic level 3.
+        foreach ($section['innerBlocks'] as $inner) {
+            if ($inner['blockName'] === 'core/heading' && (int) ($inner['attrs']['level'] ?? 2) !== 2) {
+                $errors[] = 'Il titolo della sezione deve essere di livello 2 (H2).';
+            }
+        }
+        if (($count['core/heading'] ?? 0) > 1) {
+            $errors[] = 'Ha più di un titolo: ogni sezione ne ha uno solo.';
+        }
+        if (($count['core/image'] ?? 0) > 1 || ($count['core/buttons'] ?? 0) > 1 || self::buttonCount($section) > 1) {
+            $errors[] = 'Al massimo una foto e un pulsante per sezione.';
+        }
+        foreach ([Blocks::PHOTOS, Blocks::SERVICES, Blocks::PLACES] as $name) {
+            if (($count[$name] ?? 0) > 1) {
+                $errors[] = 'Ogni elenco (foto, servizi, luoghi) compare una volta sola nella sezione.';
+            }
+        }
+        if ($tiles > SectionKinds::MAX_TILES) {
+            $errors[] = 'Al massimo ' . SectionKinds::MAX_TILES . ' riquadri.';
+        }
+        return [...$errors, ...self::textErrors($section, $kind)];
+    }
+
+    private const NOT_OURS = 'Le foto si scelgono dalla libreria del sito (caricate da Sito › Foto).';
+
+    private static function isPhotograph(mixed $attachment): bool
+    {
+        return is_int($attachment) && $attachment > 0 && (string) get_post_meta($attachment, Library::META, true) !== '';
+    }
+
+    /** @param array<string, mixed> $block */
+    private static function isTile(array $block): bool
+    {
+        return ($block['blockName'] ?? null) === 'core/group'
+            && BlockContent::hasClass((string) ($block['attrs']['className'] ?? ''), BlockContent::TILE_CLASS);
+    }
+
+    /** @param array<string, mixed> $section */
+    private static function buttonCount(array $section): int
+    {
+        $number = 0;
+        foreach ($section['innerBlocks'] as $inner) {
+            if ($inner['blockName'] === 'core/buttons') {
+                $number += count($inner['innerBlocks']);
+            }
+        }
+        return $number;
+    }
+
+    /**
+     * What the blocks of the plugin hold: numbers, lengths, photographs of the library.
+     *
+     * @param array<string, mixed> $block
+     * @return list<string>
+     */
+    private static function attributeErrors(array $block): array
+    {
+        $name = $block['blockName'];
+        if (!in_array($name, [Blocks::PHOTOS, Blocks::SERVICES, Blocks::PLACES], true)) {
+            return [];
+        }
+        $errors = [];
+        $list = $block['attrs'][$name === Blocks::PHOTOS ? 'ids' : 'items'] ?? [];
+        $max = [Blocks::PHOTOS => SectionKinds::MAX_PHOTOS, Blocks::SERVICES => SectionKinds::MAX_SERVICES, Blocks::PLACES => SectionKinds::MAX_PLACES][$name];
+        if (!is_array($list)) {
+            return ['I valori di un elenco non sono leggibili.'];
+        }
+        if (count($list) > $max) {
+            $errors[] = 'Un elenco ha troppe voci (massimo ' . $max . ').';
+        }
+        foreach ($list as $item) {
+            if ($name === Blocks::PHOTOS) {
+                if (!self::isPhotograph($item)) {
+                    $errors[] = self::NOT_OURS;
+                }
+                continue;
+            }
+            if (!is_array($item)) {
+                $errors[] = 'I valori di un elenco non sono leggibili.';
+                continue;
+            }
+            $limits = $name === Blocks::SERVICES
+                ? ['name' => ['Il nome di un servizio', SectionKinds::SERVICE_NAME_MAX], 'text' => ['Il testo di un servizio', SectionKinds::SERVICE_TEXT_MAX]]
+                : [
+                    'name' => ['Il nome di un luogo', SectionKinds::PLACE_NAME_MAX], 'where' => ['«Dove si trova»', SectionKinds::PLACE_WHERE_MAX],
+                    'activity' => ['«Cosa si fa»', SectionKinds::PLACE_ACTIVITY_MAX], 'text' => ['Il testo di un luogo', SectionKinds::PLACE_TEXT_MAX],
+                ];
+            foreach ($limits as $field => [$label, $length]) {
+                if (mb_strlen(BlockContent::plain($item[$field] ?? '')) > $length) {
+                    $errors[] = $label . ' supera i ' . $length . ' caratteri.';
+                }
+            }
+            if ($name === Blocks::PLACES) {
+                foreach (['minutes' => ['I minuti in auto', SectionKinds::PLACE_MINUTES_MAX], 'km' => ['I chilometri', SectionKinds::PLACE_KM_MAX]] as $field => [$label, $length]) {
+                    $value = $item[$field] ?? null;
+                    if ($value !== null && (!is_int($value) || $value < 0 || $value > $length)) {
+                        $errors[] = $label . ' devono essere un numero da 0 a ' . $length . '.';
+                    }
+                }
+                if (isset($item['photo']) && !self::isPhotograph($item['photo'])) {
+                    $errors[] = self::NOT_OURS;
                 }
             }
         }
-        if ($count['core/heading'] > 1) {
-            $errors[] = 'Ha più di un titolo: ogni sezione ne ha uno solo.';
-        }
-        if ($count['core/image'] > 1 || $count['core/button'] > 1) {
-            $errors[] = 'Al massimo una foto e un pulsante per sezione.';
-        }
-        return [...$errors, ...self::textErrors($section)];
+        return array_values(array_unique($errors));
     }
 
     /**
@@ -244,24 +375,32 @@ final class BlockRules
      * @param array<string, mixed> $block
      * @return list<string>
      */
-    private static function textErrors(array $block): array
+    private static function textErrors(array $block, string $kind): array
     {
         $section = BlockContent::sections(serialize_block($block))[0];
         $errors = [];
-        if (mb_strlen($section['title']) > PageAdminService::TITLE_MAX) {
-            $errors[] = ErrorMessages::forCode('title_too_long');
+        foreach ([$section, ...$section['tiles']] as $part) {
+            if (mb_strlen($part['title']) > PageAdminService::TITLE_MAX) {
+                $errors[] = ErrorMessages::forCode('title_too_long');
+            }
+            $body = implode("\n\n", array_map(
+                static fn (array $b): string => ($b['type'] === 'ul' ? '- ' : '') . implode($b['type'] === 'ul' ? "\n- " : "\n", $b['lines']),
+                $part['blocks'],
+            ));
+            if (mb_strlen($body) > PageAdminService::BODY_MAX) {
+                $errors[] = ErrorMessages::forCode('body_too_long');
+            }
         }
-        $body = implode("\n\n", array_map(
-            static fn (array $b): string => ($b['type'] === 'ul' ? '- ' : '') . implode($b['type'] === 'ul' ? "\n- " : "\n", $b['lines']),
-            $section['blocks'],
-        ));
-        if (mb_strlen($body) > PageAdminService::BODY_MAX) {
-            $errors[] = ErrorMessages::forCode('body_too_long');
+        if (mb_strlen($section['kicker']) > SectionKinds::KICKER_MAX) {
+            $errors[] = 'L\'occhiello supera i ' . SectionKinds::KICKER_MAX . ' caratteri.';
+        }
+        if (mb_strlen($section['note']) > SectionKinds::NOTE_MAX) {
+            $errors[] = 'La frase in evidenza supera i ' . SectionKinds::NOTE_MAX . ' caratteri.';
         }
         if (mb_strlen($section['link_text']) > PageAdminService::LINK_TEXT_MAX) {
             $errors[] = ErrorMessages::forCode('link_text_too_long');
         }
-        if ($section['link_url'] !== '' && !SafeUrl::isValidHttps($section['link_url'])) {
+        if ($section['link_url'] !== '' && !SectionKinds::isLink($section['link_url'])) {
             $errors[] = ErrorMessages::forCode('invalid_url');
         }
         if (($section['link_url'] === '') !== ($section['link_text'] === '')) {
@@ -273,7 +412,12 @@ final class BlockRules
             } elseif (PageAdminService::isProposal($section['title'])) {
                 $errors[] = ErrorMessages::forCode('section_proposal');
             }
-            if ($section['blocks'] === [] && $section['image'] === 0) {
+            $empty = match ($kind) {
+                SectionKinds::PLAIN, 'welcome', 'band', 'feature' => $section['blocks'] === [] && $section['image'] === 0,
+                'services', 'places' => $section['items'] === [],
+                default => false, // apartments, where, gallery (empty until photographs are chosen) and mosaic are complete with their title
+            };
+            if ($empty) {
                 $errors[] = 'Una sezione visibile ha bisogno di un testo o di una foto (oppure nascondila).';
             }
         }

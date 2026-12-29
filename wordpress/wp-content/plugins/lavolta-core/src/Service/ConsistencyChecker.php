@@ -37,6 +37,8 @@ final class ConsistencyChecker
             'stuck_emails' => ['Email rimaste in invio oltre il tempo consentito', $this->stuckEmails()],
             'media_missing_files' => ['Foto a cui manca un file sul server (versione principale o versioni ridimensionate)', $this->mediaMissingFiles()],
             'media_orphan_files' => ['File di foto sul server senza la riga corrispondente nel database', $this->mediaOrphanFiles()],
+            'video_missing_files' => ['Video a cui manca il file sul server', $this->videoMissingFiles()],
+            'video_orphan_files' => ['File di video sul server senza la riga corrispondente nel database', $this->videoOrphanFiles()],
             'media_leftover_uploads' => ['Cartelle temporanee di caricamenti rimaste da più di un\'ora', $this->mediaLeftovers()],
         ];
 
@@ -153,6 +155,31 @@ final class ConsistencyChecker
         }
         ksort($orphans);
         return array_slice(array_values($orphans), 0, 200);
+    }
+
+    /** @return list<string> */
+    private function videoMissingFiles(): array
+    {
+        $problems = [];
+        foreach ($this->db->query('SELECT id, file_key FROM {{videos}} ORDER BY id LIMIT 500')->fetchAll() as $row) {
+            if (!is_file(VideoService::file((string) $row['file_key']))) {
+                $problems[] = 'video n. ' . $row['id'] . ': manca il file';
+            }
+        }
+        return $problems;
+    }
+
+    /** @return list<string> */
+    private function videoOrphanFiles(): array
+    {
+        $known = array_flip(array_map('strval', $this->db->query('SELECT file_key FROM {{videos}}')->fetchAll(PDO::FETCH_COLUMN)));
+        $orphans = [];
+        foreach (glob(MediaPaths::publicRoot() . '/??/*.mp4') ?: [] as $file) {
+            if (!isset($known[basename($file, '.mp4')])) {
+                $orphans[] = 'video ' . basename($file);
+            }
+        }
+        return array_slice($orphans, 0, 200);
     }
 
     /** @return list<string> */

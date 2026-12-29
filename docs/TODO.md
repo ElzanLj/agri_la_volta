@@ -389,3 +389,12 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [x] Fase WP 7: `UploadGate` blocca anche i caricamenti ZIP di plugin e temi dal pannello; decidere se riaprirli.
 - [x] (tenute: decisione fase 7) Fase WP 7: le tabelle `pages*` (in sola lettura dalla conversione) e il loro lettore `Site\PageContent` si possono togliere.
 - [ ] [utente] Provare a mano l'editor delle pagine (`docs/WORDPRESS_FASE6_TEST.md`).
+
+## ▶ Fase WP 8 — sito finale del mockup (2026-12-29)
+
+- [x] A — grafica e contenuti modificabili (nel working tree di `fase-wp-08-grafica`, non committato; `WORDPRESS_FASE8_TEST.md`)
+- [x] B — foto, video, caricamento di sviluppo
+- [x] C — verifica disponibilità a pagina unica e «Scriveteci»
+- [ ] Prove manuali: tastiera, lettore di schermo, telefono, zoom, editor a mano, invio email reale
+- [ ] Revisione inglese dei testi nuovi
+- [ ] Commit, su richiesta dell'utente

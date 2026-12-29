@@ -24,9 +24,11 @@ final class Resolver
         'request' => ['GET', 'HEAD'],
         'request.apartments' => ['GET', 'HEAD'],
         'request.details' => ['GET', 'HEAD', 'POST'],
-        'request.summary' => ['POST'],
+        'request.summary' => ['GET', 'HEAD', 'POST'],
         'request.submit' => ['POST'],
         'request.received' => ['GET', 'HEAD'],
+        'contact.submit' => ['POST'],
+        'contact.received' => ['GET', 'HEAD'],
     ];
 
     /** Route of this request, null when it is not found. */

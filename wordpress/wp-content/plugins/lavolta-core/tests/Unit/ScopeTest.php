@@ -62,7 +62,11 @@ final class ScopeTest extends TestCase
 
     public function testNoGuestAccountsExistInTheDatabaseSchema(): void
     {
-        preg_match_all('/CREATE TABLE (?:IF NOT EXISTS )?`\{\{([a-z_]+)\}\}`/', (string) file_get_contents(self::root() . '/migrations/0001_schema.sql'), $m);
+        $sql = '';
+        foreach (glob(self::root() . '/migrations/*.sql') ?: [] as $file) {
+            $sql .= (string) file_get_contents($file);
+        }
+        preg_match_all('/CREATE TABLE (?:IF NOT EXISTS )?`\{\{([a-z_]+)\}\}`/', $sql, $m);
         $tables = $m[1];
         $known = PrefixedPdo::TABLES;
         sort($tables);
@@ -71,9 +75,9 @@ final class ScopeTest extends TestCase
         // Exactly these tables: a customer/user/account table must be a deliberate, reviewed change. "admin" is gone (WordPress user).
         self::assertSame([
             'amenities', 'apartment_amenities', 'apartment_photos', 'apartment_translations', 'apartments', 'audit_log',
-            'availability_blocks', 'booking_requests', 'bookings', 'email_outbox', 'media', 'page_section_translations',
+            'availability_blocks', 'booking_requests', 'bookings', 'contact_messages', 'email_outbox', 'media', 'page_section_translations',
             'page_sections', 'page_translations', 'pages', 'pricing_rules', 'rate_limit_hits', 'schema_migrations',
-            'seasonal_rates', 'site_settings',
+            'seasonal_rates', 'site_settings', 'videos',
         ], $tables);
         self::assertSame($tables, $known, 'the list of the prefixed connection and the schema must match');
     }
@@ -87,7 +91,7 @@ final class ScopeTest extends TestCase
 
     public function testThePublicSiteAsksOnlyForTheDataOfTheRequestFormAndNoPassword(): void
     {
-        $allowed = ['_form', 'check_in', 'check_out', 'adults', 'children', 'pets', 'privacy_accepted', 'first_name', 'last_name', 'email', 'phone', 'notes'];
+        $allowed = ['_form', 'check_in', 'check_out', 'adults', 'children', 'pets', 'privacy_accepted', 'first_name', 'last_name', 'email', 'phone', 'city', 'country', 'children_ages', 'apartment', 'message'];
         $names = [];
         $theme = self::root() . '/../../themes/lavolta';
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($theme, \FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -111,7 +115,8 @@ final class ScopeTest extends TestCase
         }
 
         self::assertStringContainsString('->createRequest(', $front);
-        self::assertStringContainsString('->previewRequest(', $front);
+        // The price shown before sending is computed by the server (the one stored is computed again under lock).
+        self::assertStringContainsString('priceQuoter()->quote(', $front);
         // Deciding about requests and stays belongs to the admin.
         self::assertDoesNotMatchRegularExpression('/\b(confirmRequest|rejectRequest|cancelBooking|createManualBooking|createBlock|removeBlock)\s*\(/', $front);
         self::assertDoesNotMatchRegularExpression('/status.{0,20}confirmed/i', $front);

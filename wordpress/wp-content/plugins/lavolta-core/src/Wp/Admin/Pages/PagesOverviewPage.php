@@ -14,6 +14,7 @@ use LaVolta\Wp\Admin\View;
 use LaVolta\Wp\Front\BlockContent;
 use LaVolta\Wp\Front\BlockRules;
 use LaVolta\Wp\Front\Pages;
+use LaVolta\Wp\Front\SectionKinds;
 use LaVolta\Wp\Plugin;
 use WP_Post;
 
@@ -62,7 +63,7 @@ final class PagesOverviewPage extends Page
             }
             $key = $definition['key'];
             $sections = BlockContent::sections($post->post_content);
-            $shown = count(BlockContent::visible($sections));
+            $shown = count(BlockContent::visible($sections, $key));
             $open = count(array_filter($sections, static fn (array $s): bool => PageAdminService::isProposal($s['title'])));
             if ($open > 0) {
                 $proposals['count'] += $open;
@@ -75,7 +76,9 @@ final class PagesOverviewPage extends Page
             $rows[] = [
                 'name' => BlockRules::NAMES[$key],
                 'locale' => $definition['locale'],
-                'takes_sections' => in_array($key, PageAdminService::SECTION_PAGES, true),
+                'takes_sections' => isset(SectionKinds::PAGES[$key]),
+                // Sections whose kind this page does not take: the public site leaves them out.
+                'unknown' => count(array_filter($sections, static fn (array $s): bool => !in_array($s['kind'], SectionKinds::PAGES[$key] ?? [], true))),
                 'sections' => count($sections),
                 'shown' => $shown,
                 'proposals' => $open,

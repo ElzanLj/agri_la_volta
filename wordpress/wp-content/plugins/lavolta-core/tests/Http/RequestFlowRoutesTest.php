@@ -14,14 +14,20 @@ final class RequestFlowRoutesTest extends PublicSiteHttpTestCase
     /** route => [methods, text key of the heading] */
     private const STEPS = [
         'request' => [['GET', 'HEAD'], 'request.title'],
-        'request.apartments' => [['GET', 'HEAD'], 'flow.apartments.title'],
-        'request.details' => [['GET', 'HEAD', 'POST'], 'flow.details.title'],
-        'request.summary' => [['POST'], 'flow.summary.title'],
-        'request.submit' => [['POST'], 'flow.summary.title'],
+        'request.apartments' => [['GET', 'HEAD'], 'request.title'],
+        'request.details' => [['GET', 'HEAD', 'POST'], 'request.title'],
+        'request.summary' => [['GET', 'HEAD', 'POST'], 'request.title'],
+        'request.submit' => [['POST'], 'request.title'],
         'request.received' => [['GET', 'HEAD'], 'flow.received.title'],
+        'contact.submit' => [['POST'], 'contact.write'],
+        'contact.received' => [['GET', 'HEAD'], 'enquiry.sent.title'],
     ];
 
-    public function testEveryStepTakesItsMethodsAndRefusesTheOthersNamingWhatItAllows(): void
+    /** The addresses of the old steps: they lead to the one page. */
+    private const OLD = ['request.apartments', 'request.details', 'request.summary'];
+    private const SENDINGS = ['request.submit', 'contact.submit'];
+
+    public function testEveryAddressTakesItsMethodsAndRefusesTheOthersNamingWhatItAllows(): void
     {
         $before = $this->snapshot();
 
@@ -33,15 +39,13 @@ final class RequestFlowRoutesTest extends PublicSiteHttpTestCase
                     $label = "$method $path";
 
                     $allows = in_array($method, $allowed, true);
-                    // Without a search or a choice, steps 2 and 3 send the visitor back.
-                    if ($allows && in_array($key, ['request.apartments', 'request.details'], true)) {
+                    if ($allows && in_array($key, self::OLD, true)) {
                         self::assertSame(303, $response->status, $label);
-                        $back = $key === 'request.apartments' ? 'request' : 'request.apartments';
-                        self::assertSame(self::path($back, $locale), $response->location(), $label);
+                        self::assertSame(self::path('request', $locale), $response->location(), $label);
                         continue;
                     }
                     self::assertNull($response->location(), $label);
-                    if ($allows && in_array($key, ['request.summary', 'request.submit'], true)) {
+                    if ($allows && in_array($key, self::SENDINGS, true)) {
                         self::assertSame(403, $response->status, "$label: without a token");
                         $title = Text::get('error.forbidden_title', $locale);
                     } elseif ($allows) {
@@ -60,7 +64,23 @@ final class RequestFlowRoutesTest extends PublicSiteHttpTestCase
                 }
             }
         }
-        $this->assertDatabaseUnchanged($before, 'no step writes anything');
+        $this->assertDatabaseUnchanged($before, 'nothing is written');
+    }
+
+    public function testTheOldStepsCarryTheSearchAndTheApartmentButNothingPersonal(): void
+    {
+        $search = ['check_in' => '2027-06-10', 'check_out' => '2027-06-14', 'adults' => '2'];
+        $personal = ['first_name' => 'Mario', 'email' => 'mario@example.com', 'notes' => 'nota'];
+
+        foreach (self::OLD as $key) {
+            $expected = self::path('request') . '?' . http_build_query($search + ['apartment' => 'margherita']);
+            $read = $this->client()->get(self::path($key) . '?' . http_build_query($search + $personal + ['apartment' => 'margherita']));
+            self::assertSame(303, $read->status, $key);
+            self::assertSame($expected, $read->location(), $key);
+        }
+        $posted = $this->client()->post(self::path('request.summary'), $search + $personal + ['apartment' => '../x']);
+        self::assertSame(303, $posted->status);
+        self::assertSame(self::path('request') . '?' . http_build_query($search), $posted->location());
     }
 
     public function testATrailingSlashRedirectsAReadAndRefusesAPost(): void
@@ -95,41 +115,40 @@ final class RequestFlowRoutesTest extends PublicSiteHttpTestCase
         }
     }
 
-    public function testTheLanguageSwitchOfAStepLeadsToTheFirstStepWithTheSearchOnly(): void
+    public function testTheLanguageSwitchOfAStepCarriesTheSearchOnly(): void
     {
         $search = ['check_in' => '2027-06-10', 'check_out' => '2027-06-14', 'adults' => '2', 'children' => '1', 'pets' => '0'];
         $personal = ['apartment' => 'margherita', 'first_name' => 'Mario', 'last_name' => 'Segretissimo', 'email' => 'mario@example.com',
-            'phone' => '3331234567', 'notes' => 'nota privata', '_form' => self::formToken()];
+            'phone' => '3331234567', 'message' => 'nota privata', '_form' => self::formToken()];
         $query = htmlspecialchars(http_build_query($search), ENT_QUOTES);
 
         foreach (['it' => 'en', 'en' => 'it'] as $from => $to) {
             $expected = '<a href="' . self::path('request', $to) . '?' . $query . '" lang="' . $to . '" hreflang="' . $to . '">';
 
-            foreach (['request', 'request.apartments', 'request.details', 'request.received'] as $key) {
+            foreach (['request', 'request.received'] as $key) {
                 $body = $this->body(self::path($key, $from) . '?' . http_build_query($search + $personal));
                 self::assertStringContainsString($expected, $body, "$from $key");
             }
-            foreach (['request.details', 'request.summary', 'request.submit'] as $key) {
-                $body = $this->client()->post(self::path($key, $from), $search + $personal)->body;
-                self::assertStringContainsString($expected, $body, "$from POST $key");
-                // The steps show again what was typed, in their text and fields only: never in an address.
-                preg_match_all('#\b(?:href|action)="([^"]*)"#', $body, $addresses);
-                $shown = implode(' ', $addresses[1]);
-                foreach (['Segretissimo', 'mario', '3331234567', 'nota'] as $value) {
-                    self::assertStringNotContainsString($value, $shown, "$from POST $key");
-                }
+            // A sending shows again what was typed, in its text and fields only: never in an address.
+            $body = $this->client()->post(self::path('request.submit', $from), $search + $personal)->body;
+            self::assertStringContainsString($expected, $body, "$from POST request.submit");
+            preg_match_all('#\b(?:href|action)="([^"]*)"#', $body, $addresses);
+            $shown = implode(' ', $addresses[1]);
+            foreach (['Segretissimo', 'mario', '3331234567', 'nota'] as $value) {
+                self::assertStringNotContainsString($value, $shown, "$from POST request.submit");
             }
-            // A step refused for its method, and a step without a search.
-            $refused = $this->client()->get(self::path('request.summary', $from) . '?' . http_build_query($search))->body;
-            self::assertStringContainsString($expected, $refused, "$from 405");
+            // The message without dates leads to the contact page of the other language.
+            $alone = $this->client()->post(self::path('contact.submit', $from), ['check_in' => '', 'check_out' => ''] + $personal)->body;
+            self::assertStringContainsString('<a href="' . self::path('contact', $to) . '" lang="' . $to . '"', $alone);
             self::assertStringContainsString('<a href="' . self::path('request', $to) . '" lang="' . $to . '"', $this->body(self::path('request.received', $from)));
         }
     }
 
     public function testOnlyDatesAndSmallNumbersReachTheAddressOfTheLanguageSwitch(): void
     {
-        $body = $this->client()->post(self::path('request.summary'), [
+        $body = $this->client()->post(self::path('request.submit'), [
             'check_in' => "\u{200B} 2027-06-10 \u{202E}", 'check_out' => 'mario@example.com', 'adults' => ['2'], 'children' => '<b>', 'pets' => '1',
+            '_form' => self::formToken(),
         ])->body;
 
         self::assertStringContainsString('<a href="/en/request-availability?check_in=2027-06-10&amp;pets=1" lang="en"', $body);
@@ -140,7 +159,7 @@ final class RequestFlowRoutesTest extends PublicSiteHttpTestCase
     {
         $tokens = [self::formToken(), self::formToken(0), self::formToken(7300), self::formToken(100, 'another secret')];
         $code = '$out = [];
-            foreach (' . var_export($tokens, true) . ' as $token) { $out[] = LaVolta\Site\FormToken::check($token, "public-request", 3); }
+            foreach (' . var_export($tokens, true) . ' as $token) { $out[] = LaVolta\Site\FormToken::check($token, "public-enquiry", 3); }
             $out[] = LaVolta\Wp\Plugin::app()->config->int("PUBLIC_FORM_MIN_SECONDS", 0);
             echo wp_json_encode($out);';
 

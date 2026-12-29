@@ -23,7 +23,7 @@ final class PrefixedPdo extends PDO
         'schema_migrations', 'apartments', 'apartment_translations', 'media', 'amenities', 'apartment_amenities',
         'apartment_photos', 'booking_requests', 'bookings', 'availability_blocks', 'seasonal_rates', 'pricing_rules',
         'audit_log', 'rate_limit_hits', 'email_outbox', 'site_settings', 'pages', 'page_translations',
-        'page_sections', 'page_section_translations',
+        'page_sections', 'page_section_translations', 'videos', 'contact_messages',
     ];
 
     /** @param array<int, mixed> $options */

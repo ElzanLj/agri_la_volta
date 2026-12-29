@@ -10,7 +10,7 @@ use LaVolta\Tests\Support\Http\HttpTestCase;
 /** The headers of every public answer. */
 final class SecurityHeadersTest extends HttpTestCase
 {
-    private const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; "
+    private const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
         . "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'";
 
     private static function assertPublicHeaders(HttpResponse $response, string $context): void

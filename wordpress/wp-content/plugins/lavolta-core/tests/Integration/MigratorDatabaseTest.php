@@ -165,7 +165,7 @@ final class MigratorDatabaseTest extends TestCase
     public function testTheRealMigrationsCreateEveryPrefixedTableWithItsConstraintsAndTheSeed(): void
     {
         $migrator = new Migrator($this->scratch, Paths::plugin('migrations'));
-        self::assertSame(['0001_schema', '0002_seed', '0003_media_attachment'], $migrator->migrate());
+        self::assertSame(['0001_schema', '0002_seed', '0003_media_attachment', '0004_site_settings_v2', '0005_media_rights_video', '0006_contact_messages'], $migrator->migrate());
         self::assertSame([], $migrator->migrate(), 'a second run changes nothing');
 
         $names = $this->scratch->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() ORDER BY table_name')->fetchAll(PDO::FETCH_COLUMN);
@@ -175,7 +175,7 @@ final class MigratorDatabaseTest extends TestCase
         self::assertSame($expected, $names);
 
         $foreignKeys = $this->scratch->query("SELECT constraint_name FROM information_schema.table_constraints WHERE table_schema = DATABASE() AND constraint_type = 'FOREIGN KEY'")->fetchAll(PDO::FETCH_COLUMN);
-        self::assertCount(18, $foreignKeys);
+        self::assertCount(23, $foreignKeys);
         foreach ($foreignKeys as $name) {
             self::assertStringStartsWith('wpt_fk_', $name);
         }

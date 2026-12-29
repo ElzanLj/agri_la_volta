@@ -22,7 +22,7 @@ final class EndToEndTest extends RequestFlowHttpTestCase
 
     private function offers(string $in, string $out): bool
     {
-        $list = $this->step('request.apartments', $this->searchParams($in, $out));
+        $list = $this->requestPage($this->searchParams($in, $out));
         self::assertSame(200, $list->status);
         return str_contains($list->body, 'Scegli Margherita');
     }
@@ -32,7 +32,7 @@ final class EndToEndTest extends RequestFlowHttpTestCase
         return $this->form($admin, self::adminPath(self::REQUESTS, "&id=$id" . ($kind === 'reject' ? '&view=rifiuta' : '')), 'lavolta_form', $kind);
     }
 
-    private function send(HttpClient $admin, Form $form, array $values = []): HttpResponse
+    private function act(HttpClient $admin, Form $form, array $values = []): HttpResponse
     {
         $response = $this->submit($admin, $form, $values);
         self::assertSame(303, $response->status);
@@ -54,9 +54,8 @@ final class EndToEndTest extends RequestFlowHttpTestCase
 
         // 1. The visitor sees the apartment, its price, and sends a request.
         self::assertTrue($this->offers($in, $out));
-        $summary = $this->toSummary($visitor, 'margherita', $in, $out);
-        self::assertStringContainsString('400,00', $summary->body);
-        self::assertSame(303, $this->sendFromSummary($visitor, $summary)->status);
+        self::assertStringContainsString('400,00', $this->requestPage($this->searchParams($in, $out) + ['apartment' => 'margherita'])->body);
+        self::assertSame(303, $this->send($visitor, 'margherita', $in, $out)->status);
         $request = $this->row('SELECT * FROM {{booking_requests}}');
         self::assertSame('pending', $request['status']);
         self::assertSame(0, $this->countRows('bookings'));
@@ -67,7 +66,7 @@ final class EndToEndTest extends RequestFlowHttpTestCase
 
         // 3. The admin sees it and confirms it.
         self::assertStringContainsString((string) $request['reference'], $admin->get(self::adminPath(self::REQUESTS, '&stato=pending'))->body);
-        $this->send($admin, $this->requestForm($admin, (int) $request['id']));
+        $this->act($admin, $this->requestForm($admin, (int) $request['id']));
         $booking = $this->row('SELECT * FROM {{bookings}}');
         self::assertSame('confirmed', $booking['status']);
         self::assertSame('website', $booking['origin']);
@@ -89,14 +88,13 @@ final class EndToEndTest extends RequestFlowHttpTestCase
 
         // 6. The admin cancels: the dates return and nothing is sent by itself.
         $cancel = $this->form($admin, self::adminPath(self::BOOKINGS, "&id={$booking['id']}&view=cancella"), 'lavolta_form', 'cancel');
-        $this->send($admin, $cancel, ['motivo' => 'Il cliente ha rinunciato']);
+        $this->act($admin, $cancel, ['motivo' => 'Il cliente ha rinunciato']);
         self::assertSame('cancelled', $this->scalar('SELECT status FROM {{bookings}} WHERE id = ?', [$booking['id']]));
         self::assertTrue($this->offers($in, $out), 'a cancelled stay frees the dates');
         self::assertSame(0, $this->countRows('email_outbox', "type NOT IN ('new_request_admin', 'request_confirmed')"), 'a cancellation e-mail is never sent automatically');
 
         // 7. And the dates can be requested again.
-        $again = $this->toSummary($this->client(), 'margherita', $in, $out, ['first_name' => 'Anna'] + self::CUSTOMER);
-        self::assertSame(303, $this->sendFromSummary($this->client(), $again)->status, 'a second visitor can ask for the freed dates');
+        self::assertSame(303, $this->send($this->client(), 'margherita', $in, $out, ['first_name' => 'Anna'] + self::CUSTOMER)->status, 'a second visitor can ask for the freed dates');
         self::assertSame(2, $this->requestCount());
     }
 
@@ -108,14 +106,14 @@ final class EndToEndTest extends RequestFlowHttpTestCase
 
         foreach (['Mario', 'Anna'] as $name) {
             $visitor = $this->client();
-            $sent = $this->sendFromSummary($visitor, $this->toSummary($visitor, 'margherita', $in, $out, ['first_name' => $name] + self::CUSTOMER));
+            $sent = $this->send($visitor, 'margherita', $in, $out, ['first_name' => $name] + self::CUSTOMER);
             self::assertSame(303, $sent->status, "$name's request is accepted: pending requests do not compete");
         }
         $ids = array_map('intval', $this->db->query('SELECT id FROM {{booking_requests}} ORDER BY id')->fetchAll(\PDO::FETCH_COLUMN));
         self::assertCount(2, $ids);
 
-        $this->send($admin, $this->requestForm($admin, $ids[0]));
-        $second = $this->send($admin, $this->requestForm($admin, $ids[1]));
+        $this->act($admin, $this->requestForm($admin, $ids[0]));
+        $second = $this->act($admin, $this->requestForm($admin, $ids[1]));
         $page = $admin->get((string) $second->location())->body;
 
         self::assertSame(1, $this->countRows('bookings'), 'the second confirmation must not create a booking');
@@ -123,7 +121,7 @@ final class EndToEndTest extends RequestFlowHttpTestCase
         self::assertStringContainsString('Le date non sono disponibili', $page, 'the admin is told why');
 
         // The admin can still refuse the second one.
-        $this->send($admin, $this->requestForm($admin, $ids[1], 'reject'));
+        $this->act($admin, $this->requestForm($admin, $ids[1], 'reject'));
         self::assertSame('rejected', $this->scalar('SELECT status FROM {{booking_requests}} WHERE id = ?', [$ids[1]]));
         self::assertSame(1, $this->countRows('email_outbox', "type = 'request_rejected'"));
     }
@@ -133,8 +131,7 @@ final class EndToEndTest extends RequestFlowHttpTestCase
         [$in, $out] = $this->stay();
         $this->onlyMargheritaPriced($in, $out);
         $visitor = $this->client();
-        $summary = $this->toSummary($visitor, 'margherita', $in, $out);
-        self::assertSame(303, $this->sendFromSummary($visitor, $summary)->status);
+        self::assertSame(303, $this->send($visitor, 'margherita', $in, $out)->status);
         $id = (int) $this->scalar('SELECT id FROM {{booking_requests}}');
         $bookingId = (new BookingService($this->db))->createManualBooking([
             'apartment_id' => $this->apartmentId('rosa'), 'check_in' => self::day(120), 'check_out' => self::day(124),
@@ -148,7 +145,7 @@ final class EndToEndTest extends RequestFlowHttpTestCase
             $this->form($admin, self::adminPath(self::BOOKINGS, "&id=$bookingId&view=cancella"), 'lavolta_form', 'cancel'),
         ];
         $before = $this->snapshot();
-        $token = $this->hiddenFields($summary->body)['_form'];
+        $token = self::formToken();
 
         foreach ($forms as $form) {
             foreach ([$form->fields, ['_wpnonce' => $token, '_form' => $token] + $form->fields] as $fields) {

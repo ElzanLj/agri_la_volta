@@ -21,7 +21,7 @@ final class Labels
     public const ENTITIES = [
         'booking_request' => 'Richiesta', 'booking' => 'Prenotazione', 'availability_block' => 'Blocco',
         'seasonal_rate' => 'Tariffa', 'pricing_rule' => 'Regola di prezzo', 'apartment' => 'Appartamento', 'admin' => 'Amministratore',
-        'media' => 'Foto', 'amenity' => 'Servizio', 'site_settings' => 'Impostazioni',
+        'media' => 'Foto', 'video' => 'Video', 'contact_message' => 'Messaggio', 'amenity' => 'Servizio', 'site_settings' => 'Impostazioni',
         'page' => 'Pagina', 'page_section' => 'Sezione di pagina',
     ];
 
@@ -31,6 +31,7 @@ final class Labels
     public const EMAIL_TYPES = [
         'new_request_admin' => 'Notifica al gestore', 'request_confirmed' => 'Conferma al cliente',
         'request_rejected' => 'Rifiuto al cliente', 'cancellation' => 'Cancellazione al cliente',
+        'contact_admin' => 'Messaggio dal sito al gestore',
     ];
     public const EMAIL_STATUSES = ['pending' => 'In coda', 'sending' => 'In invio', 'sent' => 'Inviata', 'failed' => 'Non inviata', 'skipped' => 'Saltata'];
 

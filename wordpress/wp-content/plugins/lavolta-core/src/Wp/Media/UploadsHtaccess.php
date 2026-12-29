@@ -16,8 +16,13 @@ defined('ABSPATH') || exit;
 final class UploadsHtaccess
 {
     public const CONTENTS = <<<'HTACCESS'
-# Photographs of La Volta. Only images live here; nothing in this folder may ever run as a script.
+# Photographs and videos of La Volta. Only those live here; nothing in this folder may ever run as a script.
 Options -ExecCGI -Indexes
+
+# The videos of the site.
+<IfModule mod_mime.c>
+    AddType video/mp4 .mp4
+</IfModule>
 
 <FilesMatch "(?i)\.(php\d?|phtml|pht|phps|phar|cgi|pl|py|sh|js|htm|html|xhtml|svg|svgz)(\.|$)">
     <IfModule mod_authz_core.c>

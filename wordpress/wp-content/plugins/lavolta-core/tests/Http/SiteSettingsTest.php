@@ -88,7 +88,7 @@ final class SiteSettingsTest extends PublicSiteHttpTestCase
         ]);
         foreach (['/', '/contatti', '/privacy', '/richiedi-disponibilita'] as $path) {
             $body = $this->body($path);
-            self::assertDoesNotMatchRegularExpression('#<script(?![^>]*ld\+json)#', $body, $path);
+            self::assertDoesNotMatchRegularExpression('#<script(?![^>]*(?:ld\+json|/assets/site\.js\?))#', $body, $path);
             self::assertStringNotContainsString('</script><script>', $body, $path);
             self::assertStringNotContainsString('<img src=x', $body, $path);
             self::assertStringNotContainsString('<b>9–20</b>', $body, $path);

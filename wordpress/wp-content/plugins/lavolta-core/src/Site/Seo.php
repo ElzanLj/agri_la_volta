@@ -20,6 +20,8 @@ final class Seo
         $lines[] = 'Disallow: ' . $prefix . '/admin';
         foreach (Locale::SUPPORTED as $locale) {
             $lines[] = 'Disallow: ' . $prefix . Routes::path('request', $locale) . '/';
+            $lines[] = 'Disallow: ' . $prefix . Routes::path('contact.submit', $locale);
+            $lines[] = 'Disallow: ' . $prefix . Routes::path('contact.received', $locale);
         }
         $lines[] = '';
         $lines[] = 'Sitemap: ' . $baseUrl . '/sitemap.xml';

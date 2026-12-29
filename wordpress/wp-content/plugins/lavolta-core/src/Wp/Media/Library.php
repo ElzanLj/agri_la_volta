@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LaVolta\Wp\Media;
 
 use LaVolta\Domain\BusyException;
+use LaVolta\Wp\Front\Blocks;
 use LaVolta\Domain\StaleVersionException;
 use LaVolta\Domain\ValidationException;
 use LaVolta\Media\MediaException;
@@ -32,6 +33,12 @@ final class Library
         add_filter('intermediate_image_sizes_advanced', [self::class, 'noSubSizes'], PHP_INT_MAX, 3);
         add_filter('map_meta_cap', [self::class, 'noEditing'], PHP_INT_MAX, 4);
         add_filter('pre_delete_attachment', [self::class, 'deleteWithTheAttachment'], PHP_INT_MAX, 2);
+    }
+
+    /** The attachment of a photograph of the library, 0 when it has none. */
+    public static function attachmentOf(int $media): int
+    {
+        return (int) ((new MediaService(Plugin::app()->db()))->find($media)['attachment_id'] ?? 0);
     }
 
     /**
@@ -308,6 +315,10 @@ final class Library
             // core/image and core/cover keep "id", core/media-text "mediaId", core/gallery holds image blocks.
             $found = in_array($block['blockName'] ?? '', ['core/image', 'core/cover', 'core/media-text'], true)
                 && ((int) ($attributes['id'] ?? 0) === $attachment || (int) ($attributes['mediaId'] ?? 0) === $attachment);
+            // The blocks of the plugin: the photographs of a gallery and of the places around.
+            $found = $found
+                || (($block['blockName'] ?? '') === Blocks::PHOTOS && in_array($attachment, (array) ($attributes['ids'] ?? []), true))
+                || (($block['blockName'] ?? '') === Blocks::PLACES && in_array($attachment, array_column((array) ($attributes['items'] ?? []), 'photo'), true));
             if ($found || self::blocksUse($block['innerBlocks'] ?? [], $attachment)) {
                 return true;
             }

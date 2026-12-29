@@ -52,6 +52,14 @@ final class Services
         return new ConfiguredPriceQuoter(new PricingRepository($this->app->db()));
     }
 
+    /** ContactMessageService whose queued e-mail is sent after the commit. */
+    public function contactMessages(): ContactMessageService
+    {
+        $service = new ContactMessageService($this->app->db());
+        $service->afterCommit(new PostCommitNotifier($this->notifications(), $this->app->logger), $this->app->logger);
+        return $service;
+    }
+
     /** BookingService whose queued e-mails are sent after each commit. */
     public function bookingService(): BookingService
     {

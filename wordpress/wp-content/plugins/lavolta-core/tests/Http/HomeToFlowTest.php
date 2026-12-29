@@ -6,10 +6,10 @@ namespace LaVolta\Tests\Http;
 
 use LaVolta\Tests\Support\Http\RequestFlowHttpTestCase;
 
-/** "Search" on the home page: step 1 already filled in, then on to the apartments. */
+/** "Search" on the home page: the availability page already filled in, with the free apartments. */
 final class HomeToFlowTest extends RequestFlowHttpTestCase
 {
-    public function testTheSearchOfTheHomeFillsStepOneWhichLeadsToTheApartments(): void
+    public function testTheSearchOfTheHomeOpensThePageFilledInWithTheApartments(): void
     {
         [$in, $out] = $this->stay();
         $this->equip('margherita', 4, [$in, $out]);
@@ -21,24 +21,21 @@ final class HomeToFlowTest extends RequestFlowHttpTestCase
 
             $body = $this->body($form[1] . '?' . http_build_query($sent));
 
-            foreach ($sent + ['pets' => ''] as $name => $value) {
+            foreach (['check_in' => $in, 'check_out' => $out] as $name => $value) {
                 self::assertStringContainsString('name="' . $name . '" value="' . $value . '"', $body, "$locale $name");
             }
-            self::assertSame(1, preg_match('#<form class="panel" method="get" action="([^"]+)"#', $body, $step), $locale);
-            self::assertSame(self::path('request.apartments', $locale), $step[1]);
-            $list = $this->client()->get($step[1] . '?' . http_build_query($sent + ['pets' => '']));
-            self::assertSame(200, $list->status, $locale);
-            self::assertStringContainsString('/dati', str_replace('/details', '/dati', $list->body), $locale);
+            self::assertStringContainsString('<option selected>3</option>', $body, "$locale adults");
+            self::assertStringContainsString('name="apartment" value="margherita"', $body, "$locale: the free apartment can be chosen");
         }
         $this->assertDatabaseUnchanged($before, 'the search only reads');
     }
 
     public function testWhatIsNotValidIsShownBackEscapedAndNothingElse(): void
     {
-        $body = $this->mainOf(self::path('request') . '?' . http_build_query(['check_in' => '"><script>alert(1)</script>', 'check_out' => ['x']]));
+        $body = $this->client()->get(self::path('request') . '?' . http_build_query(['check_in' => '"><script>alert(1)</script>', 'check_out' => ['x']]))->body;
 
-        self::assertStringNotContainsString('<script>', $body);
+        self::assertStringNotContainsString('<script>alert(1)', $body);
         self::assertStringContainsString('name="check_out" value=""', $body);
-        self::assertStringContainsString('name="adults" value="2"', $body);
+        self::assertStringContainsString('<option selected>2</option>', $body);
     }
 }

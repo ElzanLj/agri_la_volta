@@ -44,7 +44,7 @@ $cell = static function (?string $text): string {
 <?php foreach ($apartments as $apartment): ?>
 <?php
     $pets = $apartment['max_pets'] === null ? null : ((int) $apartment['max_pets'] === 0 ? t('compare.pets_no') : t('compare.pets_up_to', ['n' => (string) (int) $apartment['max_pets']]));
-    $price = $apartment['indicative_price_cents'] === null ? null : Money::format((int) $apartment['indicative_price_cents'], $locale);
+    $price = ($apartment['price_cents'] ?? null) === null ? null : Money::format((int) $apartment['price_cents'], $locale);
 ?>
                 <tr>
                     <th scope="row"><a href="<?= e(lurl('apartment', ['slug' => (string) $apartment['slug']])) ?>"><?= e((string) $apartment['name']) ?></a></th>

@@ -168,6 +168,20 @@ La password non entra mai nello Storico, nei log, nell'audit né nei messaggi di
 
 Valgono le validazioni già presenti in `PricingConfigService` (periodi senza sovrapposizioni, date valide, importi ≥ 0, unità gratuite 0 per i supplementi a soggiorno). Date senza tariffa: il sito mostra "il gestore ti indicherà il prezzo"; segnalato nella checklist.
 
+## Fase 8 — campi nuovi (2026-12-29)
+
+| Dove | Campo | Obbl. | Limiti | Se vuoto |
+|---|---|---|---|---|
+| Impostazioni | CIN, marchio del piè di pagina, immagine della mappa | no | CIN testo breve; immagini dalla libreria | non compaiono (mappa: disegno del tema) |
+| Sito › Foto | Video (MP4 H.264/AAC), etichetta IT/EN, foto di copertina, provenienza | etichetta IT, copertina e provenienza sì | limite di caricamento del server | nessun video |
+| Sito › Foto | Punto d'interesse della foto | no | nove posizioni | centro |
+| Modulo «Scriveteci» | Nome, cognome, email, telefono, consenso | sì | 100 / 100 / 254 / 40 | invio rifiutato |
+| Modulo «Scriveteci» | Città, paese, età dei bambini | no | 100 / 100 / 80 | non salvati |
+| Modulo «Scriveteci» | Date, ospiti, appartamento | no | arrivo e partenza insieme | messaggio senza date |
+| Modulo «Scriveteci» | Messaggio | sì senza date | 2000 | - |
+
+Contatti ammette ora la sezione «Dove siamo» e il modulo.
+
 ## Controlli tra campi
 
 | Regola | Dove |

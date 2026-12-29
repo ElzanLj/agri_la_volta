@@ -74,6 +74,8 @@ services:
       - ./wordpress/wp-content/plugins/lavolta-core/dropins/db-error.php:/var/www/html/wp-content/db-error.php:ro
       # Limiti di caricamento del sito (12M/13M/128M), come un buon hosting condiviso.
       - ./docker/php/uploads.ini:/usr/local/etc/php/conf.d/zz-uploads.ini:ro
+      # Sola lettura: il mockup per "wp lavolta dev load-mockup --from=/mockup" (sviluppo).
+      - ./docs/mockup-sito-v2:/mockup:ro
     depends_on:
       db:
         condition: service_healthy

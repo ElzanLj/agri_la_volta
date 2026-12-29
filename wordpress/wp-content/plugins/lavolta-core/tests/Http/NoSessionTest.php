@@ -20,8 +20,8 @@ final class NoSessionTest extends RequestFlowHttpTestCase
         foreach (['it', 'en'] as $locale) {
             foreach ([
                 self::path('request', $locale),
-                self::path('request.apartments', $locale) . '?' . $query,
-                self::path('request.details', $locale) . '?' . $query . '&apartment=margherita',
+                self::path('request', $locale) . '?' . $query,
+                self::path('request', $locale) . '?' . $query . '&apartment=margherita',
             ] as $url) {
                 $response = $client->get($url);
                 self::assertSame(200, $response->status, $url);
@@ -29,7 +29,7 @@ final class NoSessionTest extends RequestFlowHttpTestCase
                 self::assertSame([], $client->cookies, $url);
             }
         }
-        $this->assertDatabaseUnchanged($before, 'the steps only read');
+        $this->assertDatabaseUnchanged($before, 'the pages only read');
     }
 
     public function testTheWholeFlowSetsNoCookieAndStoresTheRequestOnly(): void
@@ -41,10 +41,9 @@ final class NoSessionTest extends RequestFlowHttpTestCase
 
         foreach (['it', 'en'] as $locale) {
             $client = $this->client();
-            $summary = $this->toSummary($client, 'margherita', $in, $out, ['first_name' => 'Ospite ' . $locale] + self::CUSTOMER, $locale);
-            $sent = $this->sendFromSummary($client, $summary, ['privacy_accepted' => '1'], $locale);
+            $sent = $this->send($client, 'margherita', $in, $out, ['first_name' => 'Ospite ' . $locale] + self::CUSTOMER, $locale);
             $received = $client->get((string) $sent->location());
-            foreach ([$summary, $sent, $received] as $response) {
+            foreach ([$sent, $received] as $response) {
                 self::assertSame([], $response->setCookies(), $locale);
             }
             self::assertSame([], $client->cookies, $locale);

@@ -109,3 +109,14 @@ Quando un'informazione viene fornita, registra la fonte/nota e la data senza can
 |---|---|---|
 | Testi dal vecchio database locale: telefoni, orari del telefono, partita IVA, REA, avviso attivo, una sezione di «Dintorni» resa visibile | DA VERIFICARE | Trovati col controllo in sola lettura; `wp lavolta import legacy --dry-run` li elenca per nome. L'importazione (`--apply`) la decide l'utente |
 | Testo da mostrare al posto di «Fotografia in arrivo» al passo 2 della richiesta, che compare anche per gli appartamenti che hanno foto | RISOLTO | Fase WP 7: al passo 2 si vede la copertina; il segnaposto resta solo senza foto |
+
+## Sito WordPress, fase WP 8 (2026-12-29)
+
+| Dato o decisione | Di chi | Note |
+|---|---|---|
+| Recapiti e dati aziendali del mockup (indirizzo, telefoni, email, ragione sociale, P.IVA, REA, CIN) | titolare | accettati dall'utente come contenuto del sito; si inseriscono in Impostazioni e vanno confermati prima della messa in linea |
+| Cellulare: nel mockup 335 676 1181, nel sito vecchio 338 577 2918 | titolare | usato quello del mockup (domanda 24) |
+| Foto e video con provenienza e permesso | titolare | quelli del mockup entrano solo nel sito di sviluppo, segnati «da verificare» |
+| Testi nuovi del modulo e delle pagine, soprattutto l'inglese | titolare | elenco nel rapporto della fase e in `content/en.php` |
+| Capienze: nello sviluppo solo Mimosa e Viola (4) | titolare | le altre restano vuote |
+| Listino | titolare | i prezzi del mockup non si caricano |

@@ -58,7 +58,7 @@ final class ImageSet
         };
         $srcset = static fn (string $ext): string => implode(', ', array_map(static fn (int $w): string => $versioned($w, $ext) . ' ' . $w . 'w', $widths));
 
-        $alt = ($locale === 'en' && trim((string) ($media['alt_en'] ?? '')) !== '') ? (string) $media['alt_en'] : (string) $media['alt_it'];
+        $alt = self::alt($media, $locale);
         $masterWidth = max(1, (int) $media['width']);
         $image = [
             'base' => $key,
@@ -69,7 +69,28 @@ final class ImageSet
             'webp' => (int) $media['has_webp'] === 1,
             'jpg' => $versioned($largest, 'jpg'),
         ];
+        $focus = (string) ($media['focus'] ?? 'center-center');
+        if ($focus !== 'center-center' && in_array($focus, \LaVolta\Service\MediaService::FOCUS, true)) {
+            $class = trim($class . ' lv-focus-' . $focus);
+        }
         return self::markup($image, $srcset, $sizes ?? self::DEFAULT_SIZES, $eager, $class, $largest);
+    }
+
+    /**
+     * The address of the largest JPEG of a photograph of the library: what a link to the photograph opens.
+     *
+     * @param array<string, mixed> $media a media row
+     */
+    public static function largestUrl(array $media): string
+    {
+        $widths = array_map('intval', explode(',', (string) $media['variant_widths']));
+        return \LaVolta\Media\MediaPaths::variantUrlPath((string) $media['file_key'], max($widths), 'jpg');
+    }
+
+    /** The description of a photograph in a language (the Italian one when the English one is missing). @param array<string, mixed> $media */
+    public static function alt(array $media, string $locale): string
+    {
+        return ($locale === 'en' && trim((string) ($media['alt_en'] ?? '')) !== '') ? (string) $media['alt_en'] : (string) $media['alt_it'];
     }
 
     /**

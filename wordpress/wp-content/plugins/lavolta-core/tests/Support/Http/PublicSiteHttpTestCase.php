@@ -85,7 +85,7 @@ abstract class PublicSiteHttpTestCase extends HttpTestCase
     protected static function formToken(int $secondsAgo = 100, ?string $secret = null): string
     {
         $time = (string) (time() - $secondsAgo);
-        return $time . '.' . hash_hmac('sha256', 'public-request|' . $time, $secret ?? self::TEST_SECRET);
+        return $time . '.' . hash_hmac('sha256', 'public-enquiry|' . $time, $secret ?? self::TEST_SECRET);
     }
 
     /** @param array<string, string> $params */

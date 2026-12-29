@@ -118,10 +118,10 @@ final class PrivacyCommand
         return $value;
     }
 
-    /** @param array{requests: int, bookings: int, emails: int, skipped: list<string>} $result */
+    /** @param array{requests: int, bookings: int, messages: int, emails: int, skipped: list<string>} $result */
     private static function report(array $result, bool $apply): void
     {
-        WP_CLI::log(sprintf(__('Richieste: %1$d; prenotazioni: %2$d; testi di email: %3$d.', 'lavolta'), $result['requests'], $result['bookings'], $result['emails']));
+        WP_CLI::log(sprintf(__('Richieste: %1$d; prenotazioni: %2$d; messaggi: %3$d; testi di email: %4$d.', 'lavolta'), $result['requests'], $result['bookings'], $result['messages'], $result['emails']));
         foreach ($result['skipped'] as $line) {
             WP_CLI::log(sprintf(__('Saltata, %s.', 'lavolta'), $line));
         }

@@ -30,7 +30,7 @@ final class SiteSettingsService
     /** Single-line text fields => maximum characters. */
     public const TEXT_LIMITS = [
         'phone_hours_it' => 100, 'phone_hours_en' => 100,
-        'company_name' => 200, 'rea_number' => 30,
+        'company_name' => 200, 'rea_number' => 30, 'cin_code' => 30,
         'notice_text_it' => 200, 'notice_text_en' => 200,
         'tourist_tax_note_it' => 300, 'tourist_tax_note_en' => 300,
     ];
@@ -41,6 +41,8 @@ final class SiteSettingsService
     public const BANK_ACCOUNT_PATTERN = '/\b[A-Za-z]{2}\d{2}(?:[ \-]?[A-Za-z0-9]{4}){2,7}(?:[ \-]?[A-Za-z0-9]{1,3})?\b/';
     public const URL_FIELDS = ['maps_url', 'tripadvisor_url', 'google_reviews_url', 'instagram_url', 'facebook_url'];
     public const PHONE_FIELDS = ['phone_landline', 'phone_mobile'];
+    /** Fields that hold the id of a photograph of the library. */
+    public const MEDIA_FIELDS = ['footer_mark_media_id', 'map_media_id'];
     public const TIME_FIELDS = ['default_check_in_from', 'default_check_in_until', 'default_check_out_until'];
     public const EMAIL_MAX = 254;
     public const PHONE_MIN_DIGITS = 6;
@@ -197,6 +199,19 @@ final class SiteSettingsService
         }
         $values['vat_number'] = $vat;
 
+        foreach (self::MEDIA_FIELDS as $field) {
+            $value = $text($field);
+            $values[$field] = '';
+            if ($value === '' || $value === '0') {
+                continue;
+            }
+            if (preg_match('/^[1-9]\d{0,9}\z/', $value) !== 1 || !$this->mediaExists((int) $value)) {
+                $errors[$field] = 'media_not_found';
+                continue;
+            }
+            $values[$field] = $value;
+        }
+
         foreach (self::URL_FIELDS as $field) {
             $value = $text($field);
             if ($value !== '' && !SafeUrl::isValidHttps($value)) {
@@ -271,6 +286,13 @@ final class SiteSettingsService
             }
         }
         return $db;
+    }
+
+    private function mediaExists(int $id): bool
+    {
+        $stmt = $this->db->prepare('SELECT 1 FROM {{media}} WHERE id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetchColumn() !== false;
     }
 
     private function today(): string

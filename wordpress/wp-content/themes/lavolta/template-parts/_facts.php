@@ -3,6 +3,7 @@
  * Facts of an apartment. Only what the admin has filled in is shown.
  *
  * @var array<string, mixed> $apartment
+ * @var bool|null $price false where the price is already shown
  */
 
 use LaVolta\Domain\Money;
@@ -29,7 +30,10 @@ if ((string) ($apartment['floor'] ?? '') !== '') {
 if ($apartment['step_free'] !== null) {
     $facts[] = t((int) $apartment['step_free'] === 1 ? 'fact.step_free' : 'fact.not_step_free');
 }
-if ($apartment['indicative_price_cents'] !== null) {
+// The lowest price of the price list wins; an apartment without one keeps the indicative price written by the owner.
+if (($price ?? true) && ($apartment['price_cents'] ?? null) !== null) {
+    $facts[] = t('apartments.from', ['price' => Money::format((int) $apartment['price_cents'], Locale::current())]);
+} elseif (($price ?? true) && $apartment['indicative_price_cents'] !== null) {
     $facts[] = t('fact.price_from', ['price' => Money::format((int) $apartment['indicative_price_cents'], Locale::current())]);
 }
 ?>

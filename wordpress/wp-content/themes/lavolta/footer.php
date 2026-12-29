@@ -1,10 +1,11 @@
 <?php
-/** Closing of every page: company details, contacts, links. */
+/** Closing of every page: address, contacts, company details, mark and name; labels of the photograph viewer. */
 
 use LaVolta\Wp\Front\ViewData;
 
 use function LaVolta\Wp\Front\e;
 use function LaVolta\Wp\Front\lurl;
+use function LaVolta\Wp\Front\part;
 use function LaVolta\Wp\Front\t;
 
 defined('ABSPATH') || exit;
@@ -12,47 +13,30 @@ defined('ABSPATH') || exit;
 $settings = ViewData::settings();
 $contacts = ViewData::contacts();
 $whatsapp = ViewData::whatsapp();
-$phoneHref = $contacts->phoneHref();
-$mobileHref = $contacts->mobileHref();
+$phones = array_filter([['contact.phone', $contacts->phone, $contacts->phoneHref()], ['contact.mobile', $contacts->mobile, $contacts->mobileHref()]], static fn (array $p): bool => $p[1] !== '');
 $externalLinks = $settings->externalLinks();
+$mark = ViewData::settingPhoto('footer_mark_media_id');
 ?>
 </main>
 <footer class="site-footer">
-    <div class="wrap footer-grid">
+    <div class="footer-grid">
         <div>
-            <h2><?= e(ViewData::SITE_NAME) ?></h2>
 <?php if ($contacts->address !== ''): ?>
             <p><?= nl2br(e($contacts->address)) ?></p>
 <?php endif; ?>
-<?php if ($settings->hasCompanyDetails()): ?>
-            <p>
-<?php if ($settings->get('company_name') !== ''): ?>
-                <?= e($settings->get('company_name')) ?><br>
-<?php endif; ?>
-<?php if ($settings->get('vat_number') !== ''): ?>
-                <?= e(t('footer.vat')) ?> <?= e($settings->get('vat_number')) ?><br>
-<?php endif; ?>
-<?php if ($settings->get('rea_number') !== ''): ?>
-                <?= e(t('footer.rea')) ?> <?= e($settings->get('rea_number')) ?>
-<?php endif; ?>
-            </p>
-<?php endif; ?>
         </div>
-<?php if (!$contacts->isEmpty() || $externalLinks !== []): ?>
         <div>
-            <h2><?= e(t('footer.contacts')) ?></h2>
-            <ul class="plain-list">
-<?php if ($contacts->phone !== ''): ?>
-                <li><?= e(t('contact.phone')) ?>: <?php if ($phoneHref !== null): ?><a href="<?= e($phoneHref) ?>"><?= e($contacts->phone) ?></a><?php else: ?><?= e($contacts->phone) ?><?php endif; ?></li>
-<?php endif; ?>
-<?php if ($contacts->mobile !== ''): ?>
-                <li><?= e(t('contact.mobile')) ?>: <?php if ($mobileHref !== null): ?><a href="<?= e($mobileHref) ?>"><?= e($contacts->mobile) ?></a><?php else: ?><?= e($contacts->mobile) ?><?php endif; ?></li>
-<?php endif; ?>
+<?php if (!$contacts->isEmpty() || $externalLinks !== []): ?>
+            <h2 class="visually-hidden"><?= e(t('footer.contacts')) ?></h2>
+            <ul>
+<?php foreach ($phones as [$label, $number, $href]): ?>
+                <li><?php if ($href !== null): ?><a href="<?= e($href) ?>"><span class="visually-hidden"><?= e(t($label)) ?>: </span><?= e($number) ?></a><?php else: ?><?= e(t($label)) ?>: <?= e($number) ?><?php endif; ?></li>
+<?php endforeach; ?>
 <?php if ($contacts->hasPhone() && $contacts->phoneHours !== ''): ?>
                 <li><?= e(t('contact.phone_hours', ['hours' => $contacts->phoneHours])) ?></li>
 <?php endif; ?>
 <?php if ($contacts->email !== ''): ?>
-                <li><?= e(t('contact.email')) ?>: <a href="mailto:<?= e($contacts->email) ?>"><?= e($contacts->email) ?></a></li>
+                <li><a href="mailto:<?= e($contacts->email) ?>"><?= e($contacts->email) ?></a></li>
 <?php endif; ?>
 <?php if ($whatsapp !== null): ?>
                 <li><a href="<?= e($whatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('contact.whatsapp_cta')) ?></a></li>
@@ -61,17 +45,32 @@ $externalLinks = $settings->externalLinks();
                 <li><a href="<?= e($linkUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e(t('link.' . $linkKey)) ?></a></li>
 <?php endforeach; ?>
             </ul>
-        </div>
 <?php endif; ?>
+        </div>
         <div>
-            <ul class="plain-list">
-                <li><a href="<?= e(lurl('request')) ?>"><?= e(t('nav.request')) ?></a></li>
+<?php if ($settings->get('company_name') !== ''): ?>
+            <p><?= e($settings->get('company_name')) ?></p>
+<?php endif; ?>
+<?php if ($settings->get('vat_number') !== '' || $settings->get('rea_number') !== ''): ?>
+            <p><?php if ($settings->get('vat_number') !== ''): ?><?= e(t('footer.vat')) ?> <?= e($settings->get('vat_number')) ?><?php endif; ?><?= $settings->get('vat_number') !== '' && $settings->get('rea_number') !== '' ? ', ' : '' ?><?php if ($settings->get('rea_number') !== ''): ?><?= e(t('footer.rea')) ?> <?= e($settings->get('rea_number')) ?><?php endif; ?></p>
+<?php endif; ?>
+<?php if ($settings->get('cin_code') !== ''): ?>
+            <p><?= e(t('footer.cin')) ?> <?= e($settings->get('cin_code')) ?></p>
+<?php endif; ?>
+            <ul>
                 <li><a href="<?= e(lurl('privacy')) ?>"><?= e(t('nav.privacy')) ?></a></li>
                 <li><a href="<?= e(lurl('cookies')) ?>"><?= e(t('nav.cookies')) ?></a></li>
             </ul>
         </div>
+        <div>
+<?php if ($mark !== null): ?>
+<?php part('_photo', ['label' => ViewData::SITE_NAME, 'media' => $mark, 'class' => 'footer-mark', 'sizes' => '150px']); ?>
+<?php endif; ?>
+        </div>
     </div>
+    <p class="signature"><?= e(t('brand.short')) ?></p>
 </footer>
+<div hidden data-viewer data-title="<?= e(t('viewer.title')) ?>" data-close="<?= e(t('viewer.close')) ?>" data-previous="<?= e(t('viewer.previous')) ?>" data-following="<?= e(t('viewer.next')) ?>"></div>
 <?php wp_footer(); ?>
 </body>
 </html>

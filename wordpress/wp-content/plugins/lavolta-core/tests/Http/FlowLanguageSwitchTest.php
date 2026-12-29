@@ -6,10 +6,10 @@ namespace LaVolta\Tests\Http;
 
 use LaVolta\Tests\Support\Http\RequestFlowHttpTestCase;
 
-/** From a step that was rendered, the other language starts again at step 1 with the same search. */
+/** From a page that was rendered, the other language opens the availability page with the same search. */
 final class FlowLanguageSwitchTest extends RequestFlowHttpTestCase
 {
-    public function testTheSwitchOfEveryRenderedStepLeadsToStepOneFilledIn(): void
+    public function testTheSwitchOfEveryRenderedPageCarriesTheSearch(): void
     {
         [$in, $out] = $this->stay();
         $this->equip('margherita', 4, [$in, $out]);
@@ -18,11 +18,10 @@ final class FlowLanguageSwitchTest extends RequestFlowHttpTestCase
 
         foreach (['it' => 'en', 'en' => 'it'] as $from => $to) {
             $pages = [
-                'step 1' => $this->step('request', $search, $from),
-                'step 2' => $this->step('request.apartments', $search, $from),
-                'step 2 with errors' => $this->step('request.apartments', ['adults' => '0'] + $search, $from),
-                'step 3' => $this->step('request.details', $search + ['apartment' => 'margherita'], $from),
-                'step 3 edited' => $this->client()->post(self::path('request.details', $from), $search + $personal + ['apartment' => 'margherita']),
+                'search' => $this->requestPage($search, $from),
+                'search with errors' => $this->requestPage(['adults' => '0'] + $search, $from),
+                'chosen' => $this->requestPage($search + ['apartment' => 'margherita'], $from),
+                'refused sending' => $this->client()->post(self::path('request.submit', $from), $search + $personal + ['apartment' => 'margherita', '_form' => self::formToken()]),
             ];
             foreach ($pages as $label => $page) {
                 self::assertSame(1, preg_match('#<a href="([^"]+)" lang="' . $to . '" hreflang="' . $to . '">#', $page->body, $m), "$from $label");
@@ -30,7 +29,7 @@ final class FlowLanguageSwitchTest extends RequestFlowHttpTestCase
                 foreach (['Segretissimo', 'mario', 'apartment='] as $never) {
                     self::assertStringNotContainsString($never, $url, "$from $label");
                 }
-                $other = $this->body($url);
+                $other = $this->client()->get($url)->body; // a search that is wrong stays wrong in the other language
                 self::assertStringContainsString('<html lang="' . $to . '">', $other, "$from $label");
                 self::assertStringContainsString('name="check_in" value="' . $in . '"', $other, "$from $label");
             }

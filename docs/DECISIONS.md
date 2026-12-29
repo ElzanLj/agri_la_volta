@@ -620,3 +620,23 @@ Via libera dell'utente alle opzioni consigliate (`WORDPRESS_FASE7_PROGETTO.md`, 
 - **Vincoli della specifica coinvolti:**
 - **Impatto:**
 - **Reversibile:** sì/no
+
+## Decisioni fase WP 8 — Sito finale del mockup (2026-12-29)
+
+Progetto in `WORDPRESS_FASE8_PROGETTO.md`, test in `WORDPRESS_FASE8_TEST.md`. Ramo `fase-wp-08-grafica`.
+
+| Data | Decisione | Alternative | Motivo | Impatto/file |
+|---|---|---|---|---|
+| 2026-12-29 | **Utente: il mockup `docs/mockup-sito-v2/` è il sito finale**; tutto modificabile da WordPress; domande 1–26 = opzione (a) | tema fisso | scelta dell'utente | tema, plugin |
+| 2026-12-29 | **Utente: modifiche a `SPEC.md` S1–S5 approvate tutte** («Sì, tutte»): §8, §9, §17, §22, §30, §32, applicate dal coordinatore | - | consenso richiesto prima del blocco C | `docs/SPEC.md` |
+| 2026-12-29 | La modifica di §30 sulle foto aperta dalla fase 7 resta separata e aperta | - | non rientra in S1–S5 | - |
+| 2026-12-29 | **Scostamento (tecnico):** foto, servizi e luoghi sono blocchi propri con attributi a elenco (`lavolta/photos`, `services`, `places`) invece di `InnerBlocks` | InnerBlocks dentro sezioni `contentOnly` | con lo schema bloccato l'editor non lascia aggiungere blocchi interni in modo affidabile | `Front/Blocks`, `SectionMarkup` |
+| 2026-12-29 | **Scostamento (tecnico):** mappa separata dei tipi di sezione per pagina (`SectionKinds::PAGES`), con un decimo tipo `places` | allargare `PageAdminService::SECTION_PAGES` | le regole delle vecchie tabelle restano invariate | `Front/SectionKinds` |
+| 2026-12-29 | **Scostamento (tecnico):** la galleria visibile può non avere ancora foto (non compare sul sito) | obbligo di almeno una foto | il contenuto iniziale deve potersi salvare prima di caricare le foto | `Front/BlockRules` |
+| 2026-12-29 | La scheda appartamento tiene il prezzo indicativo quando non c'è un listino futuro | nascondere il prezzo | nessuna perdita di un dato inserito dal titolare | `ViewData` |
+| 2026-12-29 | Video: solo MP4 H.264/AAC, con copia senza posizione; una traccia di altro tipo fa rifiutare il file; impronta del contenuto in `videos.content_hash` | accettare tracce dati | una traccia dati può contenere la posizione | `Media/Mp4*`, migrazione `0005` |
+| 2026-12-29 | Verifica disponibilità su una pagina sola; gli indirizzi dei vecchi passi rimandano (303) con i soli campi di ricerca | tenere i passi | mockup; nessun dato personale negli indirizzi | `RequestFlow` |
+| 2026-12-29 | «Scriveteci»: con date valide e un appartamento libero nasce una richiesta (prezzo ricalcolato sul server); in ogni altro caso un messaggio che non occupa date | un solo tipo | SPEC §9 e §30 modificati | `Enquiry`, `ContactMessageService`, migrazione `0006` |
+| 2026-12-29 | **Scostamento (tecnico):** home e contatti portano il token del modulo ma non sono `no-store`; con token scaduto il modulo si ripresenta con i dati | `no-store` anche lì | le pagine informative restano in cache | `Enquiry`, `Headers` invariato |
+| 2026-12-29 | **Scostamento (tecnico):** dopo un invio senza date e con errori si vede una pagina «Scriveteci» con il solo modulo, non l'intera pagina contatti | ridisegnare tutta la pagina | una risposta sola per home e contatti | `request/enquiry.php` |
+| 2026-12-29 | I messaggi si anonimizzano, mai cancellati; quelli ancora da gestire non si toccano | cancellazione | come richieste e prenotazioni (fase 7) | `PersonalDataService` |

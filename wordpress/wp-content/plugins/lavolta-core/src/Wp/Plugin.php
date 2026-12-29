@@ -17,6 +17,7 @@ use LaVolta\Wp\Auth\LoginGuard;
 use LaVolta\Wp\Auth\PasswordRules;
 use LaVolta\Wp\Auth\SessionGuard;
 use LaVolta\Wp\Front\BlockRules;
+use LaVolta\Wp\Front\Blocks;
 use LaVolta\Wp\Front\EditorSettings;
 use LaVolta\Wp\Front\PageMetaBox;
 use LaVolta\Wp\Front\Head;
@@ -68,6 +69,7 @@ final class Plugin
         Privacy::register();
         Rewrites::register();
         Pages::register();
+        Blocks::register();
         BlockRules::register();
         EditorSettings::register();
         PageMetaBox::register();
@@ -80,6 +82,10 @@ final class Plugin
             WP_CLI::add_command('lavolta mail:send', MailSendCommand::class);
             WP_CLI::add_command('lavolta pages', PagesCommand::class);
             WP_CLI::add_command('lavolta content', ContentCommand::class);
+            // Development only: the folder is not in the package installed on the hosting.
+            if (class_exists(Dev\MockupCommand::class)) {
+                Dev\MockupCommand::register();
+            }
             WP_CLI::add_command('lavolta import', ImportCommand::class);
             WP_CLI::add_command('lavolta privacy', PrivacyCommand::class);
         }
@@ -194,6 +200,7 @@ final class Plugin
             Pages::setPrivacyPage(); // sites installed before the plugin named it
             ContentConverter::runOnce(); // the texts of the tables go into the pages, once
             ContentConverter::markHiddenOnce();
+            ContentSeeder::runOnce(); // the initial content of the approved mock-up, only where nobody has written
         } catch (Throwable $e) {
             self::app()->logger->error('Database upgrade failed', ['exception' => $e]);
             add_action('admin_notices', static function (): void {

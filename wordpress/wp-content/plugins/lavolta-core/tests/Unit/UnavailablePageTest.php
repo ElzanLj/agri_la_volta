@@ -53,7 +53,9 @@ final class UnavailablePageTest extends TestCase
         self::assertStringContainsString('no-store', $headers['Cache-Control']);
         self::assertSame('noindex', $headers['X-Robots-Tag']);
         self::assertSame('text/html; charset=UTF-8', $headers['Content-Type']);
-        self::assertSame(SecurityHeaders::CSP, $headers['Content-Security-Policy']);
+        preg_match('#<style>(.*)</style>#s', UnavailablePage::html('it', Contacts::fromConfig(new Config([]))), $style);
+        $hash = "'sha256-" . base64_encode(hash('sha256', $style[1], true)) . "'";
+        self::assertSame(str_replace("style-src 'self'", "style-src 'self' $hash", SecurityHeaders::CSP), $headers['Content-Security-Policy'], 'only that style');
         self::assertSame('DENY', $headers['X-Frame-Options']);
         self::assertSame('nosniff', $headers['X-Content-Type-Options']);
     }
@@ -105,11 +107,11 @@ final class UnavailablePageTest extends TestCase
     public function testThePublicPolicyAllowsNoScriptAndNoOtherSite(): void
     {
         self::assertSame(
-            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; "
+            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; "
                 . "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'",
             SecurityHeaders::CSP,
         );
-        self::assertSame(1, substr_count(SecurityHeaders::CSP, "'unsafe-inline'"), 'only for styles');
+        self::assertStringNotContainsString("'unsafe-inline'", SecurityHeaders::CSP);
         self::assertStringNotContainsString("'unsafe-eval'", SecurityHeaders::CSP);
     }
 

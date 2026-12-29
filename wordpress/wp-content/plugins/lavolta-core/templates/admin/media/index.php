@@ -90,16 +90,20 @@ $settings = '<a href="' . esc_url(AdminUrl::page('impostazioni')) . '">' . e(__(
 </form>
 
 <h2><?= e(sprintf(__('Le foto (%d)', 'lavolta'), count($rows))) ?></h2>
+<?php if ($unverified > 0) : ?>
+<p class="alert alert-error" role="status"><?= e(sprintf(__('Foto con i diritti da verificare: %d. Vanno verificate (dalla loro scheda) prima di aprire il sito al pubblico.', 'lavolta'), $unverified)) ?>
+    <a href="<?= esc_url(AdminUrl::page('foto', $toVerify ? [] : ['diritti' => 'da-verificare'])) ?>"><?= e($toVerify ? __('Mostra tutte', 'lavolta') : __('Mostra solo quelle', 'lavolta')) ?></a></p>
+<?php endif; ?>
 <?php if ($rows === []) : ?>
 <p><?= e(__('Non c\'è ancora nessuna foto.', 'lavolta')) ?></p>
 <?php else : ?>
 <ul class="media-list">
-<?php foreach ($rows as $row) : ?>
+<?php foreach ($shown as $row) : ?>
     <li>
         <div class="media-thumb"><?= ImageSet::pictureFromMedia($row, 'it', false, 'media-photo', '12rem') ?></div>
         <div class="media-info">
             <p><strong><?= e(sprintf(__('Foto n. %d', 'lavolta'), (int) $row['id'])) ?></strong> · <?= (int) $row['width'] ?>×<?= (int) $row['height'] ?> px · <?= e(MediaLimits::formatBytes((int) $row['bytes_total'])) ?> · <?= e(Labels::dateTime((string) $row['created_at'])) ?></p>
-            <p><?= e((string) $row['alt_it']) ?><?= ($row['alt_en'] ?? '') === '' ? ' <span class="tag">' . e(__('manca EN', 'lavolta')) . '</span>' : '' ?></p>
+            <p><?= e((string) $row['alt_it']) ?><?= ($row['alt_en'] ?? '') === '' ? ' <span class="tag">' . e(__('manca EN', 'lavolta')) . '</span>' : '' ?><?php if ($row['rights_status'] === 'to_verify') : ?> <span class="tag"><?= e(__('diritti da verificare', 'lavolta')) ?></span><?php endif; ?></p>
 <?php if (($row['credit'] ?? '') !== '') : ?>
             <p class="muted"><?= e(sprintf(__('Credito: %s', 'lavolta'), (string) $row['credit'])) ?></p>
 <?php endif; ?>
@@ -118,3 +122,5 @@ $settings = '<a href="' . esc_url(AdminUrl::page('impostazioni')) . '">' . e(__(
 <?php endforeach; ?>
 </ul>
 <?php endif; ?>
+
+<?php require __DIR__ . '/_videos.php'; ?>

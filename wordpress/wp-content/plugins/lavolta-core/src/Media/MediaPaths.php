@@ -107,6 +107,12 @@ final class MediaPaths
         return (self::$webUrl ?? Url::to('/media')) . '/' . $path;
     }
 
+    /** Public address of a video, under the same folder as the photographs. */
+    public static function videoUrlPath(string $key): string
+    {
+        return (self::$webUrl ?? Url::to('/media')) . '/' . substr(self::checked($key), 0, 2) . '/' . $key . '.mp4';
+    }
+
     private static function checked(string $key): string
     {
         if (!self::isKey($key)) {

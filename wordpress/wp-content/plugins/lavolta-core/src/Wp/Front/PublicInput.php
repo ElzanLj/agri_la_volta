@@ -22,10 +22,10 @@ final class PublicInput
     /** Dates and guests: the only values that may appear in an address. */
     public const SEARCH = ['check_in', 'check_out', 'adults', 'children', 'pets'];
 
-    public const CUSTOMER = ['first_name', 'last_name', 'email', 'phone', 'notes'];
+    public const CUSTOMER = ['first_name', 'last_name', 'email', 'phone', 'city', 'country', 'children_ages', 'message'];
 
     /** The chosen apartment, the form token, the trap field for bots, the consent, the reference of a sent request. */
-    private const OTHER = ['apartment', '_form', 'contact_website', 'privacy_accepted', 'rif'];
+    private const OTHER = ['apartment', '_form', 'contact_website', 'privacy_accepted', 'rif', 'as_message'];
 
     /** A field of the address. */
     public static function query(string $field): string

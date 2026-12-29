@@ -4,3 +4,5 @@
 /storage export-ignore
 /phpunit.xml export-ignore
 /phpunit-http.xml export-ignore
+# The loader of the mock-up is for development sites only.
+/src/Wp/Dev export-ignore

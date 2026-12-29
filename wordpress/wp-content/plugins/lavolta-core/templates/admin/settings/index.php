@@ -2,6 +2,7 @@
 /**
  * @var array<string, string> $values
  * @var int $version
+ * @var list<array{id: int, label: string}> $photos
  * @var array<string, string> $errors messages by field
  * @var ?string $notice
  * @var bool $stale
@@ -90,6 +91,28 @@ $field = static function (string $name, string $label, string $type = 'text', st
             <?= $field('vat_number', __('Partita IVA', 'lavolta'), 'text', __('11 cifre. Se lo lasci vuoto, non compare.', 'lavolta'), 'maxlength="14" inputmode="numeric" autocomplete="off"') ?>
             <?= $field('rea_number', __('REA', 'lavolta'), 'text', __('Massimo 30 caratteri. Se lo lasci vuoto, non compare.', 'lavolta'), 'maxlength="30"') ?>
         </div>
+        <?= $field('cin_code', __('Codice identificativo nazionale (CIN)', 'lavolta'), 'text', __('Massimo 30 caratteri. Se lo lasci vuoto, non compare.', 'lavolta'), 'maxlength="30" autocomplete="off"') ?>
+    </fieldset>
+
+    <fieldset>
+        <legend><?= e(__('Immagini del piè di pagina e della mappa', 'lavolta')) ?></legend>
+        <p class="hint"><?= e(__('Le foto si caricano prima da Sito › Foto.', 'lavolta')) ?></p>
+<?php foreach ([
+    'footer_mark_media_id' => [__('Marchio nel piè di pagina (per esempio la targa agriturismo)', 'lavolta'), __('Se non ne scegli uno, non compare.', 'lavolta')],
+    'map_media_id' => [__('Immagine della mappa', 'lavolta'), __('Se non ne scegli una, il sito mostra la mappa disegnata.', 'lavolta')],
+] as $name => [$label, $hint]) : ?>
+        <div class="field">
+            <label for="f-<?= e($name) ?>"><?= e($label) ?></label>
+            <select id="f-<?= e($name) ?>" name="<?= e($name) ?>" aria-describedby="hint-<?= e($name) ?>">
+                <option value=""><?= e(__('Nessuna', 'lavolta')) ?></option>
+<?php foreach ($photos as $photo) : ?>
+                <option value="<?= e((string) $photo['id']) ?>"<?= old($values, $name) === (string) $photo['id'] ? ' selected' : '' ?>><?= e($photo['label']) ?></option>
+<?php endforeach; ?>
+            </select>
+            <p class="hint" id="hint-<?= e($name) ?>"><?= e($hint) ?></p>
+            <?= field_error($errors, $name, 'err-' . $name) ?>
+        </div>
+<?php endforeach; ?>
     </fieldset>
 
     <fieldset>

@@ -16,7 +16,7 @@ defined('ABSPATH') || exit;
 final class Rewrites
 {
     /** Change it when the rules change. */
-    public const VERSION = '1';
+    public const VERSION = '2';
 
     public const OPTION = 'lavolta_rewrite_version';
 
@@ -30,7 +30,7 @@ final class Rewrites
     public static function rules(): void
     {
         foreach (Routes::PATHS as $key => $paths) {
-            if ($key !== 'apartment' && $key !== 'request' && !str_starts_with($key, 'request.')) {
+            if ($key !== 'apartment' && $key !== 'request' && !str_starts_with($key, 'request.') && !str_starts_with($key, 'contact.')) {
                 continue;
             }
             foreach ($paths as $locale => $path) {

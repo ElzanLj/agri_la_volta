@@ -45,16 +45,16 @@ final class ArchitectureGuardTest extends TestCase
         '/^e\(/', '/^nl2br\(e\(/',
         // error message and ARIA attributes of a form field (src/Wp/Front/helpers.php): both escape what they print
         '/^field_error\(/', '/^invalid_attrs\(/',
+        // href (and, for another site, target and rel) of a link written by the owner: escapes what it prints
+        '/^link_attrs\(/',
         // a closure of _compare.php that escapes what it prints
         '/^\$cell\(/',
         // integers: heading level, counters
         '/^\(int\) \$[a-zA-Z_]+$/',
     ];
 
-    /** The icons of the home page: fixed SVG written in the same file. */
-    private const SAFE_ECHO_BY_FILE = [
-        'template-parts/home.php' => ['/^\$icon$/'],
-    ];
+    /** Exceptions for one file only: none today. */
+    private const SAFE_ECHO_BY_FILE = [];
 
     /**
      * Every `<?= expression ?>` that is not on the allowlist.

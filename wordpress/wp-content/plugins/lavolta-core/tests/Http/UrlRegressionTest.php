@@ -27,24 +27,23 @@ final class UrlRegressionTest extends HttpTestCase
     public function testEveryAddressOfTheTableAnswersInItsLanguageWithoutARedirect(): void
     {
         foreach (self::addresses() as $path => $address) {
-            // The summary and the sending of a request only take a POST; without a search, steps 2 and 3 send back.
+            // The sendings only take a POST; the addresses of the old steps of the request send to the one page.
             $expected = match ($address['key']) {
-                'request.summary', 'request.submit' => 405,
-                'request.apartments', 'request.details' => 303,
+                'request.submit', 'contact.submit' => 405,
+                'request.apartments', 'request.details', 'request.summary' => 303,
                 default => 200,
             };
             $response = $this->client()->get($path);
 
             self::assertSame($expected, $response->status, $path);
             if ($expected === 303) {
-                $back = $address['key'] === 'request.apartments' ? 'request' : 'request.apartments';
-                self::assertSame(Routes::path($back, $address['locale']), $response->location(), $path);
+                self::assertSame(Routes::path('request', $address['locale']), $response->location(), $path);
                 continue;
             }
             self::assertNull($response->location(), $path);
             self::assertStringContainsString('<html lang="' . $address['locale'] . '">', $response->body, $path);
             self::assertSame($expected, $this->client()->head($path)->status, "HEAD $path");
-            if (!str_starts_with($address['key'], 'request')) {
+            if (!str_starts_with($address['key'], 'request') && !str_starts_with($address['key'], 'contact.')) {
                 self::assertStringContainsString('<link rel="canonical" href="' . self::BASE_URL . $path . '">', $response->body, $path);
             } else {
                 self::assertStringNotContainsString('rel="canonical"', $response->body, $path);

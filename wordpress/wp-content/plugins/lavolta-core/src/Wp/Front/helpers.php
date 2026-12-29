@@ -52,6 +52,17 @@ function asset(string $path): string
     return wp_make_link_relative(get_theme_file_uri($path)) . (is_file($file) ? '?v=' . filemtime($file) : '');
 }
 
+/**
+ * The attributes of a link written by the owner: a page of the site keeps the base path of the installation, any
+ * other address (https only, see SectionKinds::isLink) opens apart.
+ */
+function link_attrs(string $url): string
+{
+    return SectionKinds::isSitePath($url)
+        ? ' href="' . e(\LaVolta\Support\Url::to($url)) . '"'
+        : ' href="' . e($url) . '" target="_blank" rel="noopener noreferrer"';
+}
+
 /** A piece of the theme (template-parts/), with its own variables. @param array<string, mixed> $vars */
 function part(string $name, array $vars = []): void
 {

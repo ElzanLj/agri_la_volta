@@ -98,7 +98,7 @@ Costo: due connessioni al database nelle richieste del plugin; `pdo_mysql` da ve
 - **Modulo:** restano FormToken HMAC (`LAVOLTA_SECRET` in `wp-config`), honeypot, tempo minimo, controllo dell'origine, limite 6/ora, deduplica `submission_key`, ricevuta di 15 minuti. I nonce WP non vanno bene per i visitatori anonimi. **Obbligatori** `nocache_headers()`, `DONOTCACHEPAGE` e `no-store` su tutte le pagine del flusso (non su `/appartamenti`: come nel vecchio sito, deciso in fase 4).
 - **Email:** `SmtpTransport` sopra il PHPMailer **incluso in WordPress** (la dipendenza Composer sparisce); credenziali in `wp-config`; coda invariata; **cron di sistema** ogni 5 minuti; `DISABLE_WP_CRON`. Scartato `wp_mail`: risponde solo vero/falso e i filtri di terzi possono modificare i messaggi.
 - **Foto:** si caricano solo da «Sito › Foto» (gli altri ingressi di WordPress sono chiusi); controlli di `MediaService`, master ricodificato senza EXIF/GPS in `wp-content/lavolta-storage/media` (mai pubblico), varianti 480/800/1200/1600 WebP e JPEG in `uploads/lavolta/` (fase WP 6).
-- **Intestazioni:** CSP pubblica senza nonce, perché il pubblico non ha script (`style-src 'unsafe-inline'` per `theme.json`; deciso in fase 4); nell'admin solo `frame-ancestors`, `no-store`, `noindex`.
+- **Intestazioni:** CSP pubblica senza nonce e senza `unsafe-inline`: un solo script del tema (`assets/site.js`) e nessuno stile in linea (`style-src 'self'; script-src 'self'; font-src 'self'`; fase 8, supera la scelta della fase 4); nell'admin solo `frame-ancestors`, `no-store`, `noindex`.
 
 ## 7. Test e sviluppo
 
@@ -148,3 +148,10 @@ Costo: due connessioni al database nelle richieste del plugin; `pdo_mysql` da ve
 10. Da verificare: PHPUnit 10 con la suite WP, `pdo_mysql` e `GET_LOCK` sull'hosting, `redirect_canonical` senza barra finale su LiteSpeed.
 11. Da approvare nella SPEC: P1, `/admin` → `/wp-admin`, account unico, Composer/PHPMailer, sessioni.
 12. I dati mancanti del titolare restano aperti e non vanno inventati.
+
+## 13. Fase 8 — sito finale del mockup (2026-12-29)
+
+- **Contenuti:** ogni pagina è fatta di sezioni bloccate dell'editor (`Front/SectionKinds`); foto, servizi e luoghi sono blocchi a campi. Marchio, mappa, CIN e recapiti stanno nelle Impostazioni.
+- **Foto e video:** video MP4 H.264/AAC in «Sito › Foto», ripuliti dalla posizione; ogni file ha uno stato dei diritti.
+- **Modulo:** verifica disponibilità su una pagina (GET) e «Scriveteci» (POST) che crea una richiesta oppure un messaggio (`contact_messages`, pagina «Messaggi»). Sostituisce i quattro passi descritti nella fase 5.
+- **Intestazioni:** CSP senza `unsafe-inline`; il tema ha un solo script e funziona anche senza.

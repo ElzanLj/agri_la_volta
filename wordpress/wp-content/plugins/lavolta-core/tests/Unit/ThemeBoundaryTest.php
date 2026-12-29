@@ -49,6 +49,10 @@ final class ThemeBoundaryTest extends TestCase
                 // The one exception: the fallback shown when the plugin, and with it e(), is missing.
                 $source = str_replace("esc_html__('Torniamo presto', 'lavolta')", '', $source);
             }
+            if ($file->getFilename() === 'functions.php') {
+                // The one script of the site, enqueued with WordPress: a file of the theme, deferred, without dependencies.
+                $source = str_replace("wp_enqueue_script('lavolta', get_theme_file_uri('assets/site.js'), [], ", '', $source);
+            }
             foreach ($this->violations($source) as $rule) {
                 $found[] = $file->getFilename() . ': ' . $rule;
             }

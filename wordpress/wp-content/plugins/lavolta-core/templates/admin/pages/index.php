@@ -62,6 +62,9 @@ defined('ABSPATH') || exit;
 <?php if ($r['draft']) : ?>
                 <span class="tag"><?= e(__('bozza', 'lavolta')) ?></span>
 <?php endif; ?>
+<?php if ($r['unknown'] > 0) : ?>
+                <span class="tag"><?= e(sprintf(__('sezioni non ammesse qui: %d (non compaiono)', 'lavolta'), $r['unknown'])) ?></span>
+<?php endif; ?>
 <?php if ($r['missing_english']) : ?>
                 <span class="tag"><?= e(__('manca EN', 'lavolta')) ?></span>
 <?php endif; ?>

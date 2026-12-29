@@ -50,6 +50,9 @@ defined('ABSPATH') || exit;
 <?php if ($m['booking_request_id'] !== null) : ?>
                 <a href="<?= admin_link('richieste', ['id' => (int) $m['booking_request_id']]) ?>"><?= e(sprintf(__('richiesta %d', 'lavolta'), $m['booking_request_id'])) ?></a>
 <?php endif; ?>
+<?php if ($m['contact_message_id'] !== null) : ?>
+                <a href="<?= admin_link('messaggi', ['id' => (int) $m['contact_message_id']]) ?>"><?= e(sprintf(__('messaggio %d', 'lavolta'), $m['contact_message_id'])) ?></a>
+<?php endif; ?>
 <?php if ($m['booking_id'] !== null) : ?>
                 <a href="<?= admin_link('prenotazioni', ['id' => (int) $m['booking_id']]) ?>"><?= e(sprintf(__('prenotazione %d', 'lavolta'), $m['booking_id'])) ?></a>
 <?php endif; ?>

@@ -29,6 +29,8 @@ final class SiteSettings
         'media_quota_mb',
         // Booking (prompt 23): notice before the arrival, conditions and a tourist-tax note shown to the guest.
         'min_notice_days', 'conditions_it', 'conditions_en', 'tourist_tax_note_it', 'tourist_tax_note_en',
+        // Fase WP 8: national identification code of the accommodation; footer mark and map picture (ids of the photo library).
+        'cin_code', 'footer_mark_media_id', 'map_media_id',
     ];
 
     /** Days of notice between today and the arrival when the owner has not chosen (prompt 23, D7 = B). */

@@ -34,7 +34,8 @@ final class EditorSettingsTest extends PageEditingHttpTestCase
     public function testTheEditorOfASectionPageAllowsOnlyTheBlocksOfASection(): void
     {
         $screen = $this->editScreen('around');
-        self::assertStringContainsString('"allowedBlockTypes":["core/group","core/heading","core/paragraph","core/list","core/list-item","core/image","core/buttons","core/button"]', $screen);
+        // The blocks of a section, and the one of the plugin for the kind this page has (the places of "Dintorni").
+        self::assertStringContainsString('"allowedBlockTypes":["core/group","core/heading","core/paragraph","core/list","core/list-item","core/image","core/buttons","core/button","lavolta/places"]', $screen);
         self::assertStringContainsString('"codeEditingEnabled":false', $screen);
         self::assertStringContainsString('"canLockBlocks":false', $screen);
         self::assertStringContainsString('unregisterFormatType', $screen);
@@ -49,9 +50,8 @@ final class EditorSettingsTest extends PageEditingHttpTestCase
 
     public function testContactAndApartmentsHaveNoBlocksAndTheHomeHasTheMainPhoto(): void
     {
-        foreach (['contact', 'apartments'] as $key) {
-            self::assertStringContainsString('"allowedBlockTypes":[]', $this->editScreen($key), $key);
-        }
+        self::assertStringContainsString('"allowedBlockTypes":[]', $this->editScreen('apartments'));
+        self::assertStringContainsString('"allowedBlockTypes":["core/group","core/heading","core/paragraph","core/list","core/list-item","core/image","core/buttons","core/button"]', $this->editScreen('contact'), 'only the "Dove siamo" part');
         $home = $this->editScreen('home');
         self::assertStringNotContainsString('removeEditorPanel("featured-image")', $home);
         self::assertStringContainsString('name="_lavolta_heading"', $home);

@@ -1,7 +1,7 @@
 <?php
 /**
  * La Volta theme. Presentation only: addresses, language, status, headers and data come from the plugin
- * La Volta Core. No script on the public site.
+ * La Volta Core. One stylesheet and one deferred script (assets/site.js), both of the theme.
  */
 
 defined('ABSPATH') || exit;
@@ -35,4 +35,5 @@ add_filter('wp_img_tag_add_auto_sizes', '__return_false');
 add_action('wp_enqueue_scripts', static function (): void {
     wp_dequeue_style('wp-block-library');
     wp_enqueue_style('lavolta', get_theme_file_uri('assets/site.css'), [], (string) filemtime(get_theme_file_path('assets/site.css')));
+    wp_enqueue_script('lavolta', get_theme_file_uri('assets/site.js'), [], (string) filemtime(get_theme_file_path('assets/site.js')), ['strategy' => 'defer', 'in_footer' => true]);
 }, 100);
