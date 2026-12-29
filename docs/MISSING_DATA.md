@@ -29,7 +29,7 @@ Non compilare con valori inventati. Aggiorna questo file quando emergono informa
 | Orari check-in/check-out | DA VERIFICARE | — | Appartamenti/email | Legacy: consegna 11:00–18:00, rilascio entro 9:00 |
 | Servizio "affitto sala per eventi" | DA VERIFICARE | — | Contenuti | Presente tra i motivi di contatto legacy |
 | Valutazioni a stelle per appartamento | DA VERIFICARE | — | Contenuti | Fonte ignota; non pubblicare senza fonte |
-| Hosting di produzione (versione PHP, mod_rewrite, cron) | DA DEFINIRE | — | Architettura/release | Requisiti minimi del sito WordPress (decisione del 2026-12-26): PHP 8.2+ con pdo_mysql, MariaDB 10.6+/MySQL 8, Apache o LiteSpeed con mod_rewrite e .htaccess (vedi `docs/COMMANDS.md`) |
+| Hosting di produzione (versione PHP, mod_rewrite, cron) | SCELTO, DA VERIFICARE | Serverplan Startup WordPress (2026-12-29) | Architettura/release | Requisiti minimi del sito WordPress (decisione del 2026-12-26): PHP 8.2+ con pdo_mysql, MariaDB 10.6+/MySQL 8, Apache o LiteSpeed con mod_rewrite e .htaccess (vedi `docs/COMMANDS.md`) |
 
 ## Regola
 
