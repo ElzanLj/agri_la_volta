@@ -12,6 +12,7 @@ use LaVolta\Media\MediaPaths;
 use LaVolta\Support\Paths;
 use LaVolta\Support\Url;
 use LaVolta\Wp\Admin\Menu;
+use LaVolta\Wp\Admin\Simplify;
 use LaVolta\Wp\Auth\Hardening;
 use LaVolta\Wp\Auth\LoginGuard;
 use LaVolta\Wp\Auth\PasswordRules;
@@ -58,6 +59,7 @@ final class Plugin
         PasswordRules::register();
         Delivery::register();
         Menu::register($pluginFile);
+        Simplify::register();
         UploadGate::register();
         Library::register();
         require_once __DIR__ . '/Front/helpers.php';

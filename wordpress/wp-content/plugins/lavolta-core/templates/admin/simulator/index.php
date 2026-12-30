@@ -64,7 +64,7 @@ $problemText = static function (array $problem, array $conflicts): string {
         <input type="number" id="pets" name="pets" min="0" max="10" value="<?= e(old($values, 'pets') === '' ? '0' : old($values, 'pets')) ?>"<?= invalid_attrs($errors, 'pets', 'err-pets') ?>>
         <?= field_error($errors, 'pets', 'err-pets') ?>
     </div>
-    <div class="field"><button type="submit" class="button"><?= e(__('Simula', 'lavolta')) ?></button></div>
+    <div class="field"><button type="submit" class="button"><?= e(__('Calcola il prezzo', 'lavolta')) ?></button></div>
 </form>
 
 <?php if ($result !== null && $stay !== null) : ?>

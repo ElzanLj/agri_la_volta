@@ -20,6 +20,8 @@ $wpdb->query($wpdb->prepare(
     "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s",
     $wpdb->esc_like(LaVolta\Wp\Auth\SessionData::META_PREFIX) . '%',
 ));
+// The choice "full menu of WordPress" only means something while the plugin is there.
+delete_metadata('user', 0, LaVolta\Wp\Admin\Simplify::FULL_META, '', true);
 
 if (!defined('LAVOLTA_UNINSTALL_DELETE_DATA') || LAVOLTA_UNINSTALL_DELETE_DATA !== true) {
     return;

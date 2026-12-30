@@ -30,6 +30,7 @@ defined('ABSPATH') || exit;
     <dd><?= e((string) $failedRecent) ?></dd>
 </dl>
 <p class="hint"><?= e(__('Se l\'ultimo accesso non è tuo, o i tentativi falliti sono molti, cambia la password e premi «Esci da tutti i dispositivi».', 'lavolta')) ?></p>
+<p><?= e(__('Il tuo nome e l\'email con cui recuperi la password si cambiano dal', 'lavolta')) ?> <a href="<?= esc_url(admin_url('profile.php')) ?>"><?= e(__('Profilo', 'lavolta')) ?></a><?= e(__(' (anche dal tuo nome in alto a destra). La password invece si cambia qui sotto.', 'lavolta')) ?></p>
 
 <h2><?= e(__('Cambia la password', 'lavolta')) ?></h2>
 <form method="post" action="<?= esc_url(AdminUrl::page('accesso')) ?>" class="form-narrow" autocomplete="off">

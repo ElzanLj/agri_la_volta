@@ -194,7 +194,8 @@ final class AdminMailTest extends BookingHttpTestCase
         $list = $this->page(self::EMAIL, '&stato=failed')->body;
         self::assertStringContainsString('Conferma al cliente', $list);
         self::assertStringContainsString('Prossimo tentativo automatico', $list);
-        self::assertMatchesRegularExpression('#Email non inviate o in coda</dt>\s*<dd><a[^>]*>1</a>#', $this->page('lavolta')->body);
+        // «Oggi» warns about it with a link to the failed ones (fase WP 9, block B).
+        self::assertMatchesRegularExpression('#<a href="[^"]*page=lavolta-email&\#038;stato=failed">1 email non inviata</a>#', $this->page('lavolta')->body);
 
         // Still off: the retry fails again and says why, nothing else changes.
         self::assertStringContainsString('Email NON inviata', $this->follow($this->send($form))->body);
@@ -236,13 +237,14 @@ final class AdminMailTest extends BookingHttpTestCase
         self::assertSame(200, $all->status);
         self::assertStringContainsString('Conferma al cliente', $all->body);
         self::assertStringContainsString('Rifiuto al cliente', $all->body);
-        self::assertStringContainsString('Non inviata: 1', $all->body);
-        self::assertStringContainsString('Inviata: 1', $all->body);
+        self::assertStringContainsString('Non inviata <span class="a-count">(1)</span>', $all->body, 'the view and its counter');
+        self::assertStringContainsString('Inviata <span class="a-count">(1)</span>', $all->body);
+        self::assertMatchesRegularExpression('#page=lavolta-email&\#038;stato=tutte" aria-current="page">Tutte#', $all->body, 'without a status: the view «Tutte»');
         self::assertStringNotContainsString('MAIL_TRANSPORT=log', $all->body);
 
         $failed = $this->page(self::EMAIL, '&stato=failed')->body;
         self::assertStringContainsString('Conferma al cliente', $failed);
-        self::assertStringNotContainsString('<td>Rifiuto al cliente</td>', $failed);
+        self::assertStringNotContainsString('Rifiuto al cliente', $failed);
     }
 
     public function testRetryOfAMessageThatIsGoneIs404(): void

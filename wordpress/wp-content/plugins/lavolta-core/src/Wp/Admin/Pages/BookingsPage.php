@@ -12,6 +12,7 @@ use LaVolta\Domain\ConflictException;
 use LaVolta\Domain\Money;
 use LaVolta\Domain\StaleVersionException;
 use LaVolta\Domain\StateException;
+use LaVolta\Domain\StayDates;
 use LaVolta\Domain\ValidationException;
 use LaVolta\Domain\WarningsException;
 use LaVolta\Mail\CancellationDraft;
@@ -20,6 +21,7 @@ use LaVolta\Repository\OutboxRepository;
 use LaVolta\Site\Contacts;
 use LaVolta\Site\SiteSettings;
 use LaVolta\Support\AuditLog;
+use LaVolta\Support\BusinessDay;
 use LaVolta\Support\WhatsApp;
 use LaVolta\Wp\Admin\AdminUrl;
 use LaVolta\Wp\Admin\Flash;
@@ -56,7 +58,7 @@ final class BookingsPage extends RecordPage
         if (!$this->hasId()) {
             match ($view) {
                 '' => $this->index(),
-                'nuova' => $this->newForm([]),
+                'nuova' => $this->newForm($this->prefill()),
                 default => $this->notFound(),
             };
             return;
@@ -136,15 +138,20 @@ final class BookingsPage extends RecordPage
 
     private function index(): void
     {
-        $filters = ListFilters::fromQuery(Input::queryAll(), Labels::BOOKING_STATUSES, withOrigin: true);
+        // Default view «In arrivo e in corso»: confirmed, departure today or later, the nearest arrival first.
+        $filters = ListFilters::fromQuery(Input::queryAll(), Labels::BOOKING_STATUSES, withOrigin: true,
+            defaultView: ['stato' => 'confirmed', 'periodo' => 'future'], withPeriod: true);
         $valid = $filters->isValid();
         $queries = $this->queries();
+        $today = BusinessDay::today();
 
         $this->show('bookings/index', $this->title(), [
             'filters' => $filters,
-            'rows' => $valid ? $queries->bookings($filters) : [],
-            'pagination' => $this->pagination($filters->page, $valid ? $queries->countBookings($filters) : 0, ListFilters::PER_PAGE),
+            'rows' => $valid ? $queries->bookings($filters, true, $today) : [],
+            'pagination' => $this->pagination($filters->page, $valid ? $queries->countBookings($filters, $today) : 0, ListFilters::PER_PAGE),
+            'counts' => $valid ? $queries->bookingViewCounts($filters, $today) : null,
             'apartments' => $queries->apartments(),
+            'today' => $today,
         ], $valid ? 200 : 400);
     }
 
@@ -223,6 +230,27 @@ final class BookingsPage extends RecordPage
             $warnings[$field] = ErrorMessages::warning($code, $e->context());
         }
         return $warnings;
+    }
+
+    /**
+     * Values of the new form from the address (the calendar sends apartment and dates): each one only when valid,
+     * otherwise left empty. Nothing is checked against the occupancy here: the service does it, under lock, on saving.
+     *
+     * @return array<string, string>
+     */
+    private function prefill(): array
+    {
+        $values = [];
+        $apartment = Input::query('apartment_id');
+        if (preg_match('/^[1-9]\d{0,9}\z/', $apartment) === 1 && $this->queries()->apartment((int) $apartment) !== null) {
+            $values['apartment_id'] = $apartment;
+        }
+        foreach (['check_in', 'check_out'] as $field) {
+            if (StayDates::isValidDate(Input::query($field))) {
+                $values[$field] = Input::query($field);
+            }
+        }
+        return $values;
     }
 
     /**

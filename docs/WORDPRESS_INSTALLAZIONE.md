@@ -30,7 +30,7 @@ Il pacchetto del plugin lascia fuori da sé `tests/`, `storage/` e i file di PHP
 
 ## 3. Installazione
 
-1. **WordPress** dal pannello dell'hosting. Scegliere un prefisso delle tabelle e **annotarlo**: un ripristino deve usare lo stesso. Lingua del sito: italiano. Fuso orario: Europe/Rome (*Impostazioni > Generali*).
+1. **WordPress** dal pannello dell'hosting. Scegliere un prefisso delle tabelle e **annotarlo**: un ripristino deve usare lo stesso. Lingua del sito: lasciare quella predefinita (inglese); il pannello diventa italiano per il solo utente, vedi il punto 10. Fuso orario: Europe/Rome (*Impostazioni > Generali*).
 2. **Costanti.** Copiare le righe di `wordpress/wp-config-lavolta.example.php` in `wp-config.php`, sopra la riga «That's all, stop editing!», e compilare i segnaposto. Il file compilato contiene password: non va nel repository né per email. Permessi 600 o 640.
 3. **Plugin:** *Plugin > Aggiungi nuovo > Carica plugin*, scegliere `lavolta-core.zip`, *Installa*, *Attiva*. L'attivazione crea le tabelle, le cartelle private, i file `.htaccess` e le 14 pagine con i loro testi.
 4. **Tema:** *Aspetto > Temi > Aggiungi > Carica tema*, scegliere `lavolta.zip`, attivarlo.
@@ -46,6 +46,17 @@ Il pacchetto del plugin lascia fuori da sé `tests/`, `storage/` e i file di PHP
    ```
 
    La prima riga serve perché `DISABLE_WP_CRON` è attivo: senza, non partono gli aggiornamenti automatici, la conservazione dei dati e la cancellazione dei file di esportazione dei dati personali (che contengono dati personali).
+10. **Lingua del pannello** (decisione D2 della fase WP 9): la traduzione italiana di WordPress, impostata **solo per l'utente del titolare**, così editor, Profilo e Media sono in italiano. Da SSH, nella cartella del sito:
+
+   ```sh
+   wp language core install it_IT          # scarica il pacchetto da wordpress.org (2-3 MB)
+   wp user list --fields=ID,user_login     # trova l'ID del titolare
+   wp user update ID --locale=it_IT        # solo per quell'utente
+   ```
+
+   Senza SSH: *Impostazioni > Generali > Lingua del sito* scarica il pacchetto, ma cambia anche la lingua del sito; meglio rimetterla com'era e scegliere «Italiano» in *Profilo > Lingua*. Non usare `wp site switch-language`. Le pagine dell'agriturismo sono comunque in italiano; *Sistema > WordPress* dice se la traduzione è installata.
+
+   In sviluppo (Docker) gli stessi comandi sono `MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm -T wpcli wp language core install it_IT` e `… wpcli wp user update ID --locale=it_IT`. Il pacchetto finisce nel volume `wp_core`, condiviso con il sito di prova (`wordpress-test`), che però resta in inglese: lì nessun utente ha la lingua impostata.
 
 ### Permessi
 

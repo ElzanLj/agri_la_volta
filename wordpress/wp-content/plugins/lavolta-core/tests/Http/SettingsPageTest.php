@@ -13,7 +13,7 @@ final class SettingsPageTest extends SettingsHttpTestCase
 {
     public function testTheMenuAndTheApartmentFormLinkToTheSettings(): void
     {
-        self::assertStringContainsString('page=lavolta-impostazioni', $this->admin->get('/wp-admin/index.php')->body);
+        self::assertStringContainsString('page=lavolta-impostazioni', $this->admin->get(self::adminPath('lavolta'))->body);
 
         $apartment = $this->page(self::APARTMENTS, '&id=' . $this->apartmentId());
         self::assertMatchesRegularExpression('#<a href="[^"]*page=lavolta-impostazioni">Impostazioni</a>#', $apartment->body);

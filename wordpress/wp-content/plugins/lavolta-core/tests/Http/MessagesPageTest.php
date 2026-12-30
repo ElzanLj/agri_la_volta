@@ -43,6 +43,30 @@ final class MessagesPageTest extends RequestFlowHttpTestCase
         self::assertSame('handled', $this->scalar('SELECT status FROM {{contact_messages}}'));
     }
 
+    public function testTheListOpensOnTheNewOnesAndKeepsTheOldAddress(): void
+    {
+        foreach ([['MS-NUOVO001', 'Nuova', 'new'], ['MS-GESTITO1', 'Gestita', 'handled']] as [$reference, $name, $status]) {
+            $this->db->prepare("INSERT INTO {{contact_messages}} (reference, first_name, last_name, email, phone, adults, privacy_accepted_at, status) VALUES (?, ?, 'Prova', 'p@example.test', '1', 2, UTC_TIMESTAMP(), ?)")
+                ->execute([$reference, $name, $status]);
+        }
+        $admin = $this->loggedInClient();
+
+        $default = $admin->get(self::adminPath(self::PAGE))->body;
+        self::assertStringContainsString('Nuova Prova', $default);
+        self::assertStringNotContainsString('Gestita Prova', $default);
+        self::assertMatchesRegularExpression('#stato=new" aria-current="page">Nuovi <span class="a-count">\(1\)</span>#', $default);
+        self::assertStringContainsString('<span class="badge badge-new">Nuovo</span>', $default);
+
+        self::assertStringContainsString('Gestita Prova', $admin->get(self::adminPath(self::PAGE, '&status=handled'))->body, '"status" is still understood');
+        $all = $admin->get(self::adminPath(self::PAGE, '&stato=tutte'))->body;
+        self::assertStringContainsString('Nuova Prova', $all);
+        self::assertStringContainsString('Gestita Prova', $all);
+
+        $bad = $admin->get(self::adminPath(self::PAGE, '&stato=' . rawurlencode("new' OR 1=1")));
+        self::assertSame(400, $bad->status);
+        self::assertStringNotContainsString('Nuova Prova', $bad->body);
+    }
+
     public function testWithoutItsNonceNothingChanges(): void
     {
         $this->write();

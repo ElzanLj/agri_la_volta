@@ -29,7 +29,7 @@ abstract class HttpTestCase extends TestCase
 
     protected const PLUGIN_PAGES = [
         'lavolta', 'lavolta-richieste', 'lavolta-messaggi', 'lavolta-prenotazioni', 'lavolta-calendario', 'lavolta-blocchi', 'lavolta-listino',
-        'lavolta-simulatore', 'lavolta-appartamenti', 'lavolta-servizi', 'lavolta-foto', 'lavolta-pagine', 'lavolta-impostazioni', 'lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-conferma-password',
+        'lavolta-simulatore', 'lavolta-appartamenti', 'lavolta-servizi', 'lavolta-foto', 'lavolta-pagine', 'lavolta-impostazioni', 'lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-conferma-password', 'lavolta-wordpress',
     ];
 
     protected PDO $db;
@@ -84,7 +84,7 @@ abstract class HttpTestCase extends TestCase
         foreach (['rate_limit_hits', 'audit_log', 'email_outbox', 'contact_messages', 'bookings', 'booking_requests', 'availability_blocks'] as $table) {
             $this->db->exec("DELETE FROM {{{$table}}}");
         }
-        $this->db->exec("DELETE FROM {{_}}usermeta WHERE meta_key IN ('session_tokens', 'lavolta_last_login', '_new_email')");
+        $this->db->exec("DELETE FROM {{_}}usermeta WHERE meta_key IN ('session_tokens', 'lavolta_last_login', '_new_email', 'lavolta_wp_full')");
         $this->db->exec("DELETE FROM {{_}}usermeta WHERE meta_key LIKE 'lavolta\\_sess\\_%'");
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_test_refuse_db'");
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_test_read_tables'");

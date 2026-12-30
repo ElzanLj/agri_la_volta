@@ -42,29 +42,34 @@ final class PageMetaBox
             return;
         }
         echo '<input type="hidden" name="' . esc_attr(self::NONCE_FIELD) . '" value="' . esc_attr(wp_create_nonce(self::action($post->ID))) . '">';
+        echo '<p>' . e(__('Tutti i campi qui sotto sono facoltativi e si salvano con il pulsante «Salva» della pagina.', 'lavolta')) . '</p>';
         if ($page['key'] === 'home') {
-            self::field($post->ID, BlockContent::META_KICKER, __('Occhiello sopra il titolo (facoltativo)', 'lavolta'), SectionKinds::KICKER_MAX, __('La parola piccola sopra il titolo, per esempio «Agriturismo».', 'lavolta'));
-            self::field($post->ID, BlockContent::META_HEADING, __('Titolo in alto nella home (facoltativo)', 'lavolta'), PageAdminService::TITLE_MAX, __('Il titolo «Home» qui sopra non compare sul sito. Se lasci vuoto questo campo, il sito usa il titolo di prima.', 'lavolta'));
+            self::field($post->ID, BlockContent::META_KICKER, __('Occhiello sopra il titolo', 'lavolta'), SectionKinds::KICKER_MAX, __('La parola piccola sopra il titolo in apertura della home. Se lo lasci vuoto, non compare.', 'lavolta'), __('Agriturismo', 'lavolta'));
+            self::field($post->ID, BlockContent::META_HEADING, __('Titolo in alto nella home', 'lavolta'), PageAdminService::TITLE_MAX, __('Il titolo «Home» qui sopra non compare sul sito: in apertura compare questo. Se lo lasci vuoto, il sito usa il titolo di prima.', 'lavolta'));
         } else {
             echo '<p>' . e(__('Il titolo in alto è il titolo della pagina: se lo lasci vuoto, il sito usa il titolo di prima.', 'lavolta')) . '</p>';
         }
         if ($page['key'] === 'home') {
             self::videoFields($post->ID);
         }
-        self::field($post->ID, BlockContent::META_TITLE, __('Titolo per Google', 'lavolta'), PageAdminService::META_TITLE_MAX, sprintf(__('Facoltativo. Consigliati al massimo %d caratteri.', 'lavolta'), PageAdminService::META_TITLE_ADVISED));
-        self::field($post->ID, BlockContent::META_DESCRIPTION, __('Descrizione per Google', 'lavolta'), PageAdminService::META_DESCRIPTION_MAX, sprintf(__('Facoltativa. Consigliati al massimo %d caratteri.', 'lavolta'), PageAdminService::META_DESCRIPTION_ADVISED));
+        self::field($post->ID, BlockContent::META_TITLE, __('Titolo per Google', 'lavolta'), PageAdminService::META_TITLE_MAX, sprintf(__('Il titolo che Google mostra nei risultati. Consigliati al massimo %d caratteri. Se lo lasci vuoto, si usa il titolo della pagina.', 'lavolta'), PageAdminService::META_TITLE_ADVISED));
+        self::field($post->ID, BlockContent::META_DESCRIPTION, __('Descrizione per Google', 'lavolta'), PageAdminService::META_DESCRIPTION_MAX, sprintf(__('Le righe sotto il titolo nei risultati di Google. Consigliati al massimo %d caratteri. Se la lasci vuota, si usa l\'inizio del «Riassunto».', 'lavolta'), PageAdminService::META_DESCRIPTION_ADVISED));
         if (in_array($page['key'], PageAdminService::DRAFT_PAGES, true)) {
-            echo '<p><label><input type="checkbox" name="' . esc_attr(BlockContent::META_DRAFT) . '" value="1"' . (BlockContent::isDraft($post->ID, $page['key']) ? ' checked' : '') . '> '
-                . e(__('Bozza: mostra sul sito l\'avviso che il testo va ancora verificato', 'lavolta')) . '</label></p>';
+            $draft = BlockContent::META_DRAFT;
+            echo '<p><label><input type="checkbox" name="' . esc_attr($draft) . '" value="1"' . (BlockContent::isDraft($post->ID, $page['key']) ? ' checked' : '') . ' aria-describedby="' . esc_attr($draft) . '-hint"> '
+                . e(__('Bozza: mostra sul sito l\'avviso che il testo va ancora verificato', 'lavolta')) . '</label><br>'
+                . '<span class="description" id="' . esc_attr($draft) . '-hint">' . e(__('Togli la spunta solo quando il testo è stato verificato dal titolare o da un consulente.', 'lavolta')) . '</span></p>';
         }
     }
 
-    private static function field(int $id, string $name, string $label, int $max, string $hint): void
+    /** Label (with «(facoltativo)»), explanation and example, then the field: the same order as in the pages of the plugin. */
+    private static function field(int $id, string $name, string $label, int $max, string $hint, string $example = ''): void
     {
-        echo '<p><label for="' . esc_attr($name) . '"><strong>' . e($label) . '</strong></label><br>'
+        echo '<p><label for="' . esc_attr($name) . '"><strong>' . e($label) . '</strong> ' . e(__('(facoltativo)', 'lavolta')) . '</label><br>'
+            . '<span class="description" id="' . esc_attr($name) . '-hint">' . e($hint)
+            . ($example !== '' ? ' ' . e(sprintf(__('Esempio: %s', 'lavolta'), $example)) : '') . '</span><br>'
             . '<input type="text" class="large-text" id="' . esc_attr($name) . '" name="' . esc_attr($name) . '" maxlength="' . (int) $max . '"'
-            . ' value="' . e((string) get_post_meta($id, $name, true)) . '" aria-describedby="' . esc_attr($name) . '-hint">'
-            . '<span class="description" id="' . esc_attr($name) . '-hint">' . e($hint) . '</span></p>';
+            . ' value="' . e((string) get_post_meta($id, $name, true)) . '" aria-describedby="' . esc_attr($name) . '-hint"></p>';
     }
 
     private static function videoFields(int $id): void
@@ -76,12 +81,14 @@ final class PageMetaBox
             return;
         }
         $fields = [
-            HomeVideos::META_BACKGROUND => __('Video di sfondo in apertura (facoltativo, muto, solo sui computer)', 'lavolta'),
-            HomeVideos::META_FULL => __('Video completo del pulsante «Guarda il video» (facoltativo)', 'lavolta'),
+            HomeVideos::META_BACKGROUND => [__('Video di sfondo in apertura', 'lavolta'), __('Gira muto dietro il titolo, solo sui computer.', 'lavolta')],
+            HomeVideos::META_FULL => [__('Video completo del pulsante «Guarda il video»', 'lavolta'), __('Se non ne scegli uno, il pulsante non compare.', 'lavolta')],
         ];
-        foreach ($fields as $name => $label) {
+        foreach ($fields as $name => [$label, $hint]) {
             $current = (int) get_post_meta($id, $name, true);
-            echo '<p><label for="' . esc_attr($name) . '"><strong>' . e($label) . '</strong></label><br><select id="' . esc_attr($name) . '" name="' . esc_attr($name) . '">'
+            echo '<p><label for="' . esc_attr($name) . '"><strong>' . e($label) . '</strong> ' . e(__('(facoltativo)', 'lavolta')) . '</label><br>'
+                . '<span class="description" id="' . esc_attr($name) . '-hint">' . e($hint) . ' ' . e(__('I video si caricano da Sito › Foto.', 'lavolta')) . '</span><br>'
+                . '<select id="' . esc_attr($name) . '" name="' . esc_attr($name) . '" aria-describedby="' . esc_attr($name) . '-hint">'
                 . '<option value="">' . e(__('Nessun video', 'lavolta')) . '</option>';
             foreach ($videos as $video) {
                 echo '<option value="' . (int) $video['id'] . '"' . ($current === (int) $video['id'] ? ' selected' : '') . '>'

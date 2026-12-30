@@ -139,13 +139,18 @@ final class EditorSettings
             ...(isset($order[$page['key']]) ? [$order[$page['key']]] : []),
             __('La descrizione letta da chi non vede la foto è quella scritta in Sito › Foto: il testo alternativo scritto qui non viene usato.', 'lavolta'),
         ];
+        // The welcome guide of WordPress (about blocks and tools the owner cannot use here) is off unless the owner opens it
+        // again from the menu of the editor: only the default changes, a choice the owner made is kept. It runs after
+        // the editor has set its own defaults (window._wpLoadBlockEditor, defined by WordPress before the page is ready).
         $script = 'wp.domReady(function(){'
+            . '(window._wpLoadBlockEditor||Promise.resolve()).then(function(){'
+            . 'wp.data.dispatch("core/preferences").setDefaults("core/edit-post",{welcomeGuide:false});});'
             . 'wp.data.select("core/rich-text").getFormatTypes().forEach(function(t){wp.richText.unregisterFormatType(t.name);});'
             . (in_array($page['key'], BlockContent::HERO_PAGES, true) ? '' : 'wp.data.dispatch("core/editor").removeEditorPanel("featured-image");')
             . wp_json_encode($notes) . '.forEach(function(text,i){wp.data.dispatch("core/notices").createNotice("info",text,{id:"lavolta-"+i,isDismissible:true});});'
             . self::sectionScript()
             . '});';
-        wp_register_script('lavolta-page-editor', false, ['wp-dom-ready', 'wp-data', 'wp-rich-text', 'wp-format-library', 'wp-editor', 'wp-notices', 'wp-hooks', 'wp-compose', 'wp-element', 'wp-block-editor', 'wp-components'], false, true);
+        wp_register_script('lavolta-page-editor', false, ['wp-dom-ready', 'wp-data', 'wp-preferences', 'wp-rich-text', 'wp-format-library', 'wp-editor', 'wp-notices', 'wp-hooks', 'wp-compose', 'wp-element', 'wp-block-editor', 'wp-components'], false, true);
         wp_enqueue_script('lavolta-page-editor');
         wp_add_inline_script('lavolta-page-editor', $script);
     }

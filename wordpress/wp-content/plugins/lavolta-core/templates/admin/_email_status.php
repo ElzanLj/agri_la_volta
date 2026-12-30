@@ -37,7 +37,7 @@ defined('ABSPATH') || exit;
                 <form method="post" action="<?= esc_url(AdminUrl::page('email', ['id' => (int) $m['id']])) ?>">
                     <?= nonce_field('email_retry', (int) $m['id']) ?>
                     <input type="hidden" name="lavolta_form" value="retry">
-                    <button type="submit" class="button button-secondary"><?= e(__('Riprova invio', 'lavolta')) ?></button>
+                    <button type="submit" class="button button-secondary"><?= e(__('Riprova l\'invio', 'lavolta')) ?></button>
                 </form>
 <?php endif; ?>
             </td>

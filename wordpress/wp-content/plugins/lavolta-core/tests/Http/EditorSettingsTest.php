@@ -58,4 +58,17 @@ final class EditorSettingsTest extends PageEditingHttpTestCase
         self::assertStringContainsString('name="_lavolta_draft"', $this->editScreen('privacy'));
         self::assertStringNotContainsString('name="_lavolta_draft"', $home);
     }
+
+    public function testTheWelcomeGuideIsOffByDefaultAndTheTextsForGoogleAreExplained(): void
+    {
+        $home = $this->editScreen('home');
+        // Only the starting value: if the owner opens the guide again from the menu, her choice is kept.
+        self::assertStringContainsString('setDefaults("core/edit-post",{welcomeGuide:false})', $home);
+        // Every field of the box under the editor says what it is for, and the explanation is linked to it.
+        foreach (['_lavolta_meta_title', '_lavolta_meta_description', '_lavolta_heading'] as $name) {
+            self::assertStringContainsString('id="' . $name . '-hint"', $home, $name);
+            self::assertMatchesRegularExpression('/name="' . $name . '"[^>]*aria-describedby="' . $name . '-hint"/', $home, $name);
+        }
+        self::assertStringContainsString('(facoltativo)', $home);
+    }
 }

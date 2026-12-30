@@ -59,7 +59,7 @@ $nights = (int) (new DateTimeImmutable((string) $row['check_in']))->diff(new Dat
 
 <?php if ($row['status'] === 'confirmed') : ?>
 <p><a class="button" href="<?= admin_link('prenotazioni', ['id' => $id, 'view' => 'modifica']) ?>"><?= e(__('Modifica la prenotazione', 'lavolta')) ?></a> <span class="hint"><?= e(__('date, ospiti, totale, note: la disponibilità viene ricontrollata.', 'lavolta')) ?></span></p>
-<p><a class="button button-secondary" href="<?= admin_link('prenotazioni', ['id' => $id, 'view' => 'cancella']) ?>"><?= e(__('Cancella prenotazione…', 'lavolta')) ?></a></p>
+<p><a class="button button-secondary" href="<?= admin_link('prenotazioni', ['id' => $id, 'view' => 'cancella']) ?>"><?= e(__('Cancella la prenotazione…', 'lavolta')) ?></a></p>
 <?php endif; ?>
 <?php if ($row['status'] === 'cancelled') : ?>
 <h2><?= e(__('Cancellata per errore?', 'lavolta')) ?></h2>

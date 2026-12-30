@@ -84,7 +84,7 @@ final class ContentParityTest extends PageEditingHttpTestCase
         $public = $this->visit('/dintorni');
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_sections_hidden_mark'");
 
-        self::assertSame(200, $this->admin->get('/wp-admin/index.php')->status);
+        self::assertSame(200, $this->admin->get(self::adminPath('lavolta'))->status);
         $expected = str_replace(
             ['"className":"lv-section","metadata":{"blockVisibility":false}} --><div class="wp-block-group lv-section">'],
             ['"className":"lv-section lv-hidden"} --><div class="wp-block-group lv-section lv-hidden">'],
@@ -96,7 +96,7 @@ final class ContentParityTest extends PageEditingHttpTestCase
         self::assertSame(1, $this->countRows('audit_log', "entity_type = 'page' AND summary LIKE 'Sezioni nascoste delle pagine%'"));
 
         $snapshot = $this->snapshot();
-        $this->admin->get('/wp-admin/index.php');
+        $this->admin->get(self::adminPath('lavolta'));
         $this->assertDatabaseUnchanged($snapshot, 'once');
     }
 
@@ -123,7 +123,7 @@ final class ContentParityTest extends PageEditingHttpTestCase
         $this->db->exec("DELETE FROM {{_}}options WHERE option_name = 'lavolta_test_read_tables'");
 
         // The conversion runs as on the real site: at the manager's next visit to the control panel.
-        self::assertSame(200, $this->admin->get('/wp-admin/index.php')->status);
+        self::assertSame(200, $this->admin->get(self::adminPath('lavolta'))->status);
         self::assertSame('1', $this->scalar("SELECT option_value FROM {{_}}options WHERE option_name = 'lavolta_content_converted'"));
         foreach ($this->allPages() as $path => $html) {
             self::assertSame($before[$path], $html, $path);
@@ -131,7 +131,7 @@ final class ContentParityTest extends PageEditingHttpTestCase
 
         // Once only: a second visit writes nothing more.
         $snapshot = $this->snapshot();
-        $this->admin->get('/wp-admin/index.php');
+        $this->admin->get(self::adminPath('lavolta'));
         $this->assertDatabaseUnchanged($snapshot, 'the conversion runs once');
     }
 

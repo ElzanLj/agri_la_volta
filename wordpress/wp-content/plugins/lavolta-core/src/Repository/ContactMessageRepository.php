@@ -60,6 +60,28 @@ final class ContactMessageRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * The newest messages still to handle («Oggi»).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function recent(int $limit): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT id, reference, first_name, last_name, message, created_at FROM {{contact_messages}} WHERE status = 'new'"
+            . ' ORDER BY created_at DESC, id DESC LIMIT ' . max(1, $limit)
+        );
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /** @return array<string, int> status => rows (the counters of the views) */
+    public function countsByStatus(): array
+    {
+        $rows = $this->db->query('SELECT status, COUNT(*) AS n FROM {{contact_messages}} GROUP BY status')->fetchAll();
+        return array_map('intval', array_column($rows, 'n', 'status'));
+    }
+
     /** @return bool false when it was not waiting any more */
     public function markHandled(int $id): bool
     {

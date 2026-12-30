@@ -66,6 +66,14 @@ $forms = [
         <label for="<?= e($kind) ?>-al"><?= e(__('al (escluso)', 'lavolta')) ?></label>
         <input type="date" id="<?= e($kind) ?>-al" name="al">
     </div>
-    <div class="field"><button type="submit" class="button"><?= e(__('Scarica CSV', 'lavolta')) ?></button></div>
+    <div class="field"><button type="submit" class="button"><?= e(__('Scarica il file CSV', 'lavolta')) ?></button></div>
 </form>
 <?php endforeach; ?>
+
+<h2><?= e(__('Un ospite chiede i suoi dati', 'lavolta')) ?></h2>
+<p><?= e(__('Se un ospite vuole sapere quali dati suoi conservate, o vuole che vengano cancellati, si usano due strumenti di WordPress che cercano per indirizzo email in richieste, prenotazioni e messaggi dell\'agriturismo.', 'lavolta')) ?></p>
+<ul>
+    <li><a href="<?= esc_url(admin_url('export-personal-data.php')) ?>"><?= e(__('Esporta i dati di un ospite', 'lavolta')) ?></a> — <?= e(__('prepara un file con tutti i suoi dati da mandargli.', 'lavolta')) ?></li>
+    <li><a href="<?= esc_url(admin_url('erase-personal-data.php')) ?>"><?= e(__('Cancella i dati di un ospite', 'lavolta')) ?></a> — <?= e(__('sostituisce nome, email e telefono con dati anonimi. Le date dei soggiorni restano occupate; richieste ancora da gestire e soggiorni non finiti non vengono toccati.', 'lavolta')) ?></li>
+</ul>
+<p class="hint"><?= e(__('In entrambi gli strumenti WordPress propone di mandare prima all\'ospite un\'email per confermare che la richiesta è davvero sua (è una casella da spuntare).', 'lavolta')) ?></p>

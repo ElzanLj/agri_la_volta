@@ -351,6 +351,28 @@ Foglio di stile: `public/assets/css/admin.css`, caricato **solo** da `templates/
 | Testo nascosto per gli screen reader | `visually-hidden` |
 
 **Variabili:** colori `--a-bg`, `--a-surface`, `--a-text`, `--a-muted`, `--a-ochre`, `--a-forest`, `--a-danger`, `--a-*-bg`/`--a-*-fg` (stati); scala `--a-fs-*`, spazi `--a-space-1…4`, raggi `--a-radius`, `--a-radius-lg`, bersaglio `--a-target` (2,75 rem = 44 px). Una nuova coppia di colori entra in `:root` **e** in `tests/Unit/AdminStyleTest::pairs()`.
+
+### Componenti dell'admin nel plugin WordPress: moduli chiari (fase WP 9, blocco D)
+
+Foglio `wordpress/wp-content/plugins/lavolta-core/assets/admin.css`, funzioni in `src/Wp/Admin/helpers.php`. Valgono le regole sopra (niente colori fuori dalle variabili, niente `style=""`, niente `<script>`).
+
+| Pezzo | Come si scrive |
+|---|---|
+| Campo | sempre in quest'ordine: etichetta, spiegazione (con l'esempio), campo, errore. `text_field($values, $errors, 'nome', 'Etichetta', ['hint' => …, 'example' => …, 'optional' => true])` lo fa da solo (id `f-nome`, spiegazione `hint-nome`, errore `err-nome`) |
+| Campo scritto a mano | `<label for="x">Etichetta<?= optional_mark() ?></label>`, `field_hint('hint-x', 'A cosa serve', 'esempio')`, il controllo con `field_attrs($errors, 'x', 'err-x', 'hint-x')`, poi `field_error($errors, 'x', 'err-x')`. `field_attrs` mette `aria-describedby="hint-x err-x"`: la spiegazione resta letta anche quando compare l'errore (`invalid_attrs` è solo per i campi senza spiegazione) |
+| Casella da spuntare | `<div class="field field-check">` con casella, etichetta e spiegazione sotto l'etichetta (la casella punta alla spiegazione) |
+| Errori | `error_summary($errors, 'f-')` in cima: «Non salvato: N campi da correggere» con un link a ogni campo; più l'errore sotto il campo |
+| Modulo lungo | **un solo `<form>`** (Appartamento e Impostazioni salvano tutti i campi insieme: un modulo diviso spegnerebbe caselle e servizi), diviso in `<section class="a-section" id="sez-…">` con `<h2>` o in `<fieldset id="sez-…">`, con l'indice `<nav class="a-toc"><ol><li><a href="#sez-…">…` in cima |
+| Barra di salvataggio | `<div class="a-savebar">` **dentro** il modulo, in fondo: resta visibile mentre si scorre; **un solo** pulsante principale (`button`), niente pulsanti secondari o distruttivi. Le azioni distruttive stanno fuori, in fondo alla pagina o in una pagina di conferma |
+
+**Regole di scrittura (per ogni testo nuovo del pannello):**
+
+- Etichetta breve, il nome della cosa («Partenza», «Email pubblica»). I campi che si possono lasciare vuoti hanno «(facoltativo)»; **niente asterischi**.
+- Sotto l'etichetta una frase che dice a cosa serve il campo e cosa succede sul sito (anche se resta vuoto), poi «Esempio: …». Si scrive solo ciò che il codice fa davvero (limiti, cosa compare, valore di riserva): se non è sicuro, si descrive solo cos'è il campo.
+- Pulsanti = verbo + oggetto: «Salva l'appartamento», «Registra la prenotazione», «Conferma la richiesta», «Chiudi le date». Mai solo «Salva», «Invia», «OK».
+- Date sempre gg/mm/aaaa. La partenza è esclusa e si dice una volta sola: «il giorno di partenza: quella notte resta libera».
+- I blocchi di disponibilità nell'interfaccia sono «date chiuse» (decisione D3). Niente sigle (P/B), niente parole tecniche (`.env`, «record», «slug»).
+- In cima alle pagine il cui scopo non è ovvio, una riga `a-why` («A cosa serve»).
 ## Importazione dei contenuti e vecchio indirizzo (prompt 22)
 
 - **Migrazione `0013_content_import`:** inserisce i testi di `content/*.php` (titoli, descrizioni, introduzione della home, privacy e cookie come sezioni visibili) e le sezioni nascoste «[DA VERIFICARE]» (vecchio sito) e «[DA SCRIVERE]» (da compilare). Solo `INSERT`: non cambia né cancella nulla di ciò che esiste già; una pagina che ha già sezioni non ne riceve. **È l'ultima migrazione che scrive contenuti.**

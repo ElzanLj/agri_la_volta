@@ -397,4 +397,14 @@ Fonte: `docs/REVIEW_PRE_ROADMAP.md` (tabella "Dove si chiude ciascun finding"; i
 - [x] C — verifica disponibilità a pagina unica e «Scriveteci»
 - [ ] Prove manuali: tastiera, lettore di schermo, telefono, zoom, editor a mano, invio email reale
 - [ ] Revisione inglese dei testi nuovi
-- [ ] Commit, su richiesta dell'utente
+- [x] Commit (547b0ba, 044b8e5), unito in main e pushato il 2026-12-29
+
+## ▶ Fase WP 9 — pannello semplice (2026-12-30)
+
+- [x] A — cornice WordPress: menu, barra, avvisi, Sistema › WordPress, pannello in italiano per il solo utente
+- [x] C — calendario rifatto e «Date chiuse» (selezione a due clic, agenda sul telefono)
+- [x] B — Gestione › Oggi ed elenchi a schede
+- [x] D — moduli chiari (spiegazione ed esempio sotto ogni campo, indice, barra di salvataggio)
+- [ ] [utente] Prova a mano del pannello: tastiera, lettore di schermo, telefono vero, zoom 200%
+- [ ] Capire perché la pagina italiana «Richiedi disponibilità» pesa circa 300 byte più che nella fase 8 (limite portato a 22 KB, `WORDPRESS_FASE9_TEST.md`)
+- [ ] Produzione: installare il pacchetto `it_IT` e impostarlo per l'utente (`WORDPRESS_INSTALLAZIONE.md` §3 punto 10)

@@ -6,6 +6,7 @@ namespace LaVolta\Wp\Admin\Pages;
 
 use LaVolta\Admin\Labels;
 use LaVolta\Repository\ContactMessageRepository;
+use LaVolta\Repository\ListFilters;
 use LaVolta\Repository\OutboxRepository;
 use LaVolta\Wp\Admin\AdminUrl;
 use LaVolta\Wp\Admin\Flash;
@@ -19,8 +20,8 @@ use LaVolta\Wp\Plugin;
  */
 final class MessagesPage extends RecordPage
 {
-    private const PER_PAGE = 25;
-    private const STATUSES = ['new', 'handled'];
+    /** value => label of the badge */
+    private const STATUSES = ['new' => 'Nuovo', 'handled' => 'Gestito'];
 
     public function slug(): string
     {
@@ -65,16 +66,22 @@ final class MessagesPage extends RecordPage
 
     private function index(): void
     {
-        $status = Input::query('status');
-        $status = in_array($status, self::STATUSES, true) ? $status : null;
-        $page = max(1, (int) Input::query('pagina'));
-        $total = $this->messages()->count($status);
+        // "stato" like every other list; "status" (the address of fase WP 8) is still understood.
+        $query = Input::queryAll();
+        if (($query['stato'] ?? '') === '' && isset($query['status'])) {
+            $query['stato'] = $query['status'];
+        }
+        // Default view «Nuovi».
+        $filters = ListFilters::fromQuery($query, self::STATUSES, defaultView: ['stato' => 'new']);
+        $valid = $filters->isValid();
+        $messages = $this->messages();
 
         $this->show('messages/index', $this->title(), [
-            'status' => $status,
-            'rows' => $this->messages()->page($status, self::PER_PAGE, ($page - 1) * self::PER_PAGE),
-            'pagination' => $this->pagination($page, $total, self::PER_PAGE),
-        ]);
+            'filters' => $filters,
+            'rows' => $valid ? $messages->page($filters->status, ListFilters::PER_PAGE, $filters->offset()) : [],
+            'pagination' => $this->pagination($filters->page, $valid ? $messages->count($filters->status) : 0, ListFilters::PER_PAGE),
+            'counts' => $messages->countsByStatus(),
+        ], $valid ? 200 : 400);
     }
 
     private function messages(): ContactMessageRepository

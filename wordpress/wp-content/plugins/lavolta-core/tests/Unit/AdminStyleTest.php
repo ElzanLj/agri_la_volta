@@ -15,8 +15,8 @@ use PHPUnit\Framework\TestCase;
 final class AdminStyleTest extends TestCase
 {
     private const CSS = __DIR__ . '/../../assets/admin.css';
-    /** Budget: weight and number of rules. */
-    private const MAX_BYTES = 24_000;
+    /** Budget: weight and number of rules (bytes raised from 24 000 for the calendar of fase WP 9, see DECISIONS). */
+    private const MAX_BYTES = 32_000;
     private const MAX_RULES = 260;
 
     /** @var array<string, string> */
@@ -64,7 +64,29 @@ final class AdminStyleTest extends TestCase
             'explanation line' => ['a-off-fg', 'a-surface', 4.5],
             'field error on cards' => ['a-no-fg', 'a-surface', 4.5],
             'field error on page' => ['a-no-fg', 'a-bg', 4.5],
+            // Calendar (fase WP 9): bars, weekends, today.
+            'calendar: booking bar' => ['a-booking-fg', 'a-booking-bg', 4.5],
+            'calendar: closed dates on the dark stripe' => ['a-off-fg', 'a-hatch-1', 4.5],
+            'calendar: closed dates on the light stripe' => ['a-off-fg', 'a-hatch-2', 4.5],
+            'calendar: day initials on a weekend' => ['a-muted', 'a-weekend-bg', 4.5],
+            'calendar: day numbers on a weekend' => ['a-text', 'a-weekend-bg', 4.5],
+            'calendar: today on a weekday' => ['a-today', 'a-surface', 4.5],
+            'calendar: today on a weekend' => ['a-today', 'a-weekend-bg', 4.5],
+            'calendar: arrival chosen' => ['a-surface', 'a-ochre', 4.5],
+            'calendar: links on the chosen nights' => ['a-link', 'a-new-bg', 4.5],
+            // Lists and «Oggi» (block B): a row under the pointer.
+            'text on a hovered row' => ['a-text', 'a-head-bg', 4.5],
+            'muted text on a hovered row' => ['a-muted', 'a-head-bg', 4.5],
+            'links on a hovered row' => ['a-link', 'a-head-bg', 4.5],
+            'status: expired' => ['a-no-fg', 'a-no-bg', 4.5],
+            'border of the expired label' => ['a-danger', 'a-no-bg', 3.0],
             // Non-text elements (WCAG 1.4.11): 3:1.
+            'calendar: request border on cards' => ['a-request-border', 'a-surface', 3.0],
+            'calendar: request border on its fill' => ['a-request-border', 'a-wait-bg', 3.0],
+            'calendar: booking bar on cards' => ['a-booking-bg', 'a-surface', 3.0],
+            'calendar: chosen nights on cards' => ['a-ochre', 'a-surface', 3.0],
+            'calendar: mark of today on a weekend' => ['a-today', 'a-weekend-bg', 3.0],
+            'calendar: border of the closed dates' => ['a-control', 'a-surface', 3.0],
             'field border on cards' => ['a-control', 'a-surface', 3.0],
             'invalid field border on cards' => ['a-danger', 'a-surface', 3.0],
             'focus outline on page' => ['a-focus', 'a-bg', 3.0],
@@ -139,7 +161,14 @@ final class AdminStyleTest extends TestCase
             '.button', '.button-secondary', '.button-danger', '.button-small', '.decision-reject', '.alert', '.alert-error', '.alert-ok', '.lv-notice', '.field', '.field-error', '.field-check',
             '.button', '.button-secondary', '.button-danger', '.button-small', '.decision-reject', '.alert', '.alert-error', '.alert-ok', '.notice', '.field', '.field-error', '.field-check',
             '.field-row', '.hint', '.filters', '.pagination', '.table-wrap', 'table.a-cards', '.badge', '.badge-new', '.badge-waiting', '.badge-confirmed', '.badge-rejected', '.badge-skipped',
-            '.details', '.lv-row-actions', '.stats', '.calendar', '.cell-booking', '.cell-block', '.section-list', '.media-list', '.visually-hidden'];
+            '.details', '.lv-row-actions', '.calendar', '.section-list', '.media-list', '.visually-hidden',
+            '.cal-legend', '.cal-swatch', '.cal-bar', '.cal-booking', '.cal-closed', '.cal-request', '.cal-cont-start', '.cal-cont-end', '.cal-lane',
+            '.cal-we', '.cal-today', '.cal-past', '.cal-sel-start', '.cal-sel-end', '.cal-selected', '.cal-choice-box', '.cal-departures',
+            '.cal-agenda', '.cal-agenda-list', '.cal-wide', '.cal-narrow-only',
+            // Oggi and the lists (fase WP 9, block B).
+            '.a-row-link', '.a-rows', '.a-sub', '.a-count', '.a-more', '.a-active', '.badge-expired', '.a-today', '.a-today-list', '.a-contact', '.a-figures', '.cal-tools',
+            // Clear forms (fase WP 9, block D).
+            '.a-opt', '.a-toc', '.a-section', '.a-savebar'];
         return array_combine($names, array_map(static fn (string $n): array => [$n], $names));
     }
 

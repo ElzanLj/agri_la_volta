@@ -39,6 +39,11 @@
     --a-hatch-1: #e8e3d6;
     --a-hatch-2: #efeade;
     --a-head-bg: #faf8f3;
+    --a-weekend-bg: #ebe5d6;
+    --a-today: #a3400b;
+    --a-booking-bg: #2a6a47;
+    --a-booking-fg: #fff;
+    --a-request-border: #2f5a9a;
 
     --a-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --a-font-title: Georgia, "Times New Roman", serif;
@@ -268,6 +273,7 @@
 .lavolta-admin .a-tabs a {
     display: inline-flex;
     align-items: center;
+    gap: 0.25rem;
     min-height: var(--a-target);
     padding: 0 1.125rem;
     color: var(--a-text);
@@ -366,12 +372,70 @@
     margin: 0;
 }
 
-/* "Esempio:" line under a field; never saved. */
+/* "Esempio:" line inside the explanation of a field; never saved. */
 
 .lavolta-admin .a-example {
+    display: block;
     margin: 0;
     font-size: 0.8125rem;
     color: var(--a-off-fg);
+}
+
+/* «(facoltativo)» after a label: no asterisks anywhere. */
+.lavolta-admin .a-opt {
+    font-weight: 400;
+    color: var(--a-muted);
+}
+
+/* Long forms: index of the sections at the top, sections, save bar always visible at the bottom of the form. */
+.lavolta-admin .a-toc {
+    max-width: 44rem;
+    margin: 0 0 var(--a-space-3);
+    padding: 0.5rem var(--a-space-2);
+    background: var(--a-surface);
+    border: 1px solid var(--a-border);
+    border-radius: var(--a-radius);
+}
+
+.lavolta-admin .a-toc ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--a-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lavolta-admin .a-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--a-target);
+}
+
+.lavolta-admin .a-section,
+.lavolta-admin fieldset {
+    scroll-margin-top: 3rem;
+}
+
+.lavolta-admin .a-section > h2 {
+    margin: var(--a-space-3) 0 var(--a-space-2);
+    padding-top: var(--a-space-2);
+    border-top: 1px solid var(--a-border);
+}
+
+.lavolta-admin .a-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--a-space-1) var(--a-space-2);
+    margin-top: var(--a-space-3);
+    padding: 0.75rem var(--a-space-2);
+    background: var(--a-head-bg);
+    border: 1px solid var(--a-control);
+    border-radius: var(--a-radius) var(--a-radius) 0 0;
 }
 
 .lavolta-admin .field-error {
@@ -637,79 +701,441 @@
     background: var(--a-off-bg);
 }
 
-/* === Dashboard =========================================================== */
-
-.lavolta-admin .stats {
-    display: grid;
-    gap: var(--a-space-2);
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    margin: 0;
-    padding: 0;
+.lavolta-admin .badge-expired {
+    color: var(--a-no-fg);
+    background: var(--a-no-bg);
+    border: 1px solid var(--a-danger);
 }
 
-.lavolta-admin .stats div {
+/* === Lists: views, other filters, rows =================================== */
+
+.lavolta-admin .a-count {
+    color: var(--a-muted);
+}
+
+.lavolta-admin .a-more {
+    margin-top: var(--a-space-2);
+}
+
+.lavolta-admin .a-active {
+    margin-bottom: 0.75rem;
+}
+
+.lavolta-admin .a-sub {
+    display: block;
+    font-size: var(--a-fs-small);
+    color: var(--a-muted);
+}
+
+/* The whole row opens the record: the name is the only link and its ::after covers the row (no script). */
+.lavolta-admin .a-rows tbody tr,
+.lavolta-admin .a-today-list li {
+    position: relative;
+}
+
+/* Narrower cells and no break inside words: the lists fit 1024 px with the menu of WordPress open. */
+.lavolta-admin .a-rows th,
+.lavolta-admin .a-rows td {
+    padding: 0.625rem 0.5rem;
+    overflow-wrap: normal;
+}
+
+.lavolta-admin .a-row-link {
+    font-weight: 600;
+}
+
+.lavolta-admin .a-row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.lavolta-admin .a-rows tbody tr:hover,
+.lavolta-admin .a-today-list li:hover {
+    background: var(--a-head-bg);
+}
+
+/* === Oggi ================================================================ */
+
+.lavolta-admin .a-today {
+    display: grid;
+    gap: var(--a-space-2);
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    margin-bottom: var(--a-space-2);
+}
+
+.lavolta-admin .a-today h2 {
+    margin: 0 0 0.5rem;
+}
+
+.lavolta-admin .a-today h3 {
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+}
+
+.lavolta-admin .a-today-list {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.lavolta-admin .a-today-list li {
+    padding: 0.5rem 0.25rem;
+    border-bottom: 1px solid var(--a-line);
+}
+
+.lavolta-admin .a-contact {
     display: flex;
-    flex-direction: column;
+    gap: var(--a-space-2);
+}
+
+/* Call and e-mail sit above the link of the row. */
+.lavolta-admin .a-contact a {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--a-target);
+}
+
+.lavolta-admin .a-figures {
+    margin-top: var(--a-space-3);
+}
+
+/* === Calendar ============================================================ */
+/* A column per night, a row per apartment; bookings and closed dates are ONE cell (colspan). Fits 1024 px with the
+   WordPress menu open; below 783 px the agenda replaces the table (one version only for screen readers). */
+
+.lavolta-admin .cal-skip {
+    display: flex;
+    gap: var(--a-space-2);
+    font-size: 0.875rem;
+}
+
+.lavolta-admin .cal-narrow-only,
+.lavolta-admin .cal-agenda {
+    display: none;
+}
+
+.lavolta-admin .cal-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: center;
+}
+
+.lavolta-admin .cal-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--a-target);
+}
+
+.lavolta-admin .cal-nav strong {
+    font-family: var(--a-font-title);
+    font-size: var(--a-fs-h2);
+}
+
+/* Month, year, apartment and «Vai» on one line at 1024 px: label beside its select, selects as wide as their text. */
+.lavolta-admin .cal-tools {
+    gap: 0.5rem 1.25rem;
+    align-items: center;
+    margin: var(--a-space-2) 0;
+}
+
+.lavolta-admin .cal-tools .field {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lavolta-admin .form-inline.cal-tools select {
+    width: auto;
+    min-width: 0;
+}
+
+.lavolta-admin .cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: var(--a-space-1) 0 var(--a-space-2);
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.lavolta-admin .cal-legend li {
+    display: flex;
+    align-items: center;
     gap: 0.375rem;
-    padding: 1.25rem;
+}
+
+.lavolta-admin .cal-swatch {
+    display: inline-block;
+    width: 1.75rem;
+    height: 1rem;
+    border: 1px solid var(--a-control);
+    border-radius: 0.25rem;
+}
+
+.lavolta-admin .cal-swatch.cal-free {
+    background: var(--a-surface);
+}
+
+.lavolta-admin .cal-swatch.cal-today {
+    border: 2px solid var(--a-today);
+}
+
+.lavolta-admin .calendar {
+    min-width: 46rem;
+    table-layout: fixed;
+    font-size: 0.75rem;
+}
+
+.lavolta-admin .calendar caption {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    font-family: var(--a-font-title);
+    font-size: var(--a-fs-h2);
+}
+
+.lavolta-admin .cal-col-apt {
+    width: 8rem;
+}
+
+.lavolta-admin .calendar th,
+.lavolta-admin .calendar td {
+    height: 2rem;
+    padding: 0;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    letter-spacing: 0;
+    text-transform: none;
+    border: 1px solid var(--a-line);
+}
+
+.lavolta-admin .calendar .cal-apt {
+    padding: 0 0.5rem;
+    text-align: left;
+    text-overflow: ellipsis;
+    font-size: 0.8125rem;
+}
+
+.lavolta-admin .cal-day abbr {
+    display: block;
+    text-decoration: none;
+}
+
+.lavolta-admin .cal-num {
+    display: block;
+    font-weight: 700;
+    color: var(--a-text);
+}
+
+.lavolta-admin .calendar .cal-we {
+    background: var(--a-weekend-bg);
+}
+
+.lavolta-admin .calendar th.cal-today,
+.lavolta-admin .calendar th.cal-today .cal-num {
+    color: var(--a-today);
+    box-shadow: inset 0 -3px 0 var(--a-today);
+}
+
+.lavolta-admin .calendar td.cal-today {
+    box-shadow: inset 2px 0 0 var(--a-today), inset -2px 0 0 var(--a-today);
+}
+
+.lavolta-admin .calendar .cal-past {
+    background: var(--a-head-bg);
+}
+
+.lavolta-admin .cal-bar a,
+.lavolta-admin .cal-free a {
+    display: block;
+    height: 100%;
+    min-height: 2rem;
+    line-height: 2rem;
+    text-decoration: none;
+}
+
+.lavolta-admin .calendar a:focus-visible {
+    outline-offset: -3px;
+}
+
+.lavolta-admin .cal-bar a {
+    padding: 0 0.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+
+.lavolta-admin .cal-free a:hover,
+.lavolta-admin .cal-free a:focus-visible,
+.lavolta-admin .calendar .cal-sel-end {
+    background: var(--a-new-bg);
+}
+
+.lavolta-admin .calendar .cal-sel-start,
+.lavolta-admin .calendar .cal-selected {
+    background: var(--a-ochre);
+}
+
+.lavolta-admin .cal-sel-start a {
+    color: var(--a-surface);
+    font-weight: 700;
+}
+
+.lavolta-admin .cal-booking {
+    background: var(--a-booking-bg);
+}
+
+.lavolta-admin .calendar .cal-booking a,
+.lavolta-admin .calendar .cal-booking a:hover {
+    color: var(--a-booking-fg);
+}
+
+.lavolta-admin .cal-closed {
+    background: repeating-linear-gradient(135deg, var(--a-hatch-1) 0 6px, var(--a-hatch-2) 6px 12px);
+}
+
+.lavolta-admin .calendar .cal-closed {
+    border: 1px solid var(--a-control);
+}
+
+.lavolta-admin .calendar .cal-closed a {
+    color: var(--a-off-fg);
+}
+
+.lavolta-admin .cal-request,
+.lavolta-admin .calendar .cal-request {
+    background: var(--a-wait-bg);
+    border: 2px dashed var(--a-request-border);
+}
+
+.lavolta-admin .calendar .cal-request a {
+    line-height: 1.25rem;
+    min-height: 1.25rem;
+    color: var(--a-wait-fg);
+}
+
+.lavolta-admin .calendar .cal-cont-start {
+    border-left: 3px dotted var(--a-surface);
+}
+
+.lavolta-admin .calendar .cal-cont-end {
+    border-right: 3px dotted var(--a-surface);
+}
+
+.lavolta-admin .calendar .cal-lane th,
+.lavolta-admin .calendar .cal-lane td {
+    height: 1.5rem;
+}
+
+.lavolta-admin .calendar .cal-lane-head {
+    padding-left: 1rem;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    text-align: left;
+    color: var(--a-muted);
+}
+
+/* The chosen nights: what to do with them. */
+.lavolta-admin .cal-choice-box {
+    margin-bottom: var(--a-space-2);
+    padding: var(--a-space-2);
+    background: var(--a-surface);
+    border: 2px solid var(--a-ochre);
+    border-radius: var(--a-radius-lg);
+}
+
+.lavolta-admin .cal-choice-box > p + p,
+.lavolta-admin .cal-choice-actions {
+    margin-top: 0.75rem;
+}
+
+.lavolta-admin .cal-choice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--a-space-2);
+    align-items: flex-end;
+}
+
+.lavolta-admin .cal-departures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lavolta-admin .cal-departures a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: var(--a-target);
+    padding: 0 0.75rem;
+    text-decoration: none;
+    border: 1px solid var(--a-control);
+    border-radius: var(--a-radius);
+}
+
+/* Agenda (phones). */
+.lavolta-admin .cal-agenda-apt {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem var(--a-space-2);
     background: var(--a-surface);
     border: 1px solid var(--a-border);
     border-radius: var(--a-radius-lg);
 }
 
-.lavolta-admin .stats dt {
-    font-size: 0.875rem;
-    color: var(--a-muted);
-}
-
-.lavolta-admin .stats dd {
-    margin: 0;
-    font-family: var(--a-font-title);
-    font-size: 2.5rem;
-    line-height: 1.1;
-}
-
-/* === Calendar ============================================================ */
-
-.lavolta-admin .calendar {
-    min-width: 56rem;
-}
-
-.lavolta-admin .calendar td,
-.lavolta-admin .calendar th {
-    min-width: 2.25rem;
+.lavolta-admin .cal-agenda-list {
+    margin: 0.5rem 0 0;
     padding: 0;
-    text-align: center;
-    border: 1px solid var(--a-border);
+    list-style: none;
 }
 
-.lavolta-admin .calendar th[scope="row"] {
-    min-width: 9rem;
-    padding: 0 0.75rem;
-    text-align: left;
-    white-space: nowrap;
-    position: sticky;
-    left: 0;
-    background: var(--a-surface);
-}
-
-.lavolta-admin .calendar a {
+.lavolta-admin .cal-agenda-list li {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     min-height: var(--a-target);
-    font-weight: 700;
-    text-decoration: none;
+    padding: 0.25rem 0 0.25rem 0.625rem;
+    border-top: 1px solid var(--a-line);
+    border-left: 4px solid transparent;
 }
 
-.lavolta-admin .cell-booking a {
-    color: var(--a-ok-fg);
-    background: var(--a-ok-bg);
+.lavolta-admin .cal-agenda-list .cal-ag-booking {
+    border-left: 4px solid var(--a-booking-bg);
 }
 
-.lavolta-admin .cell-block a {
-    color: var(--a-off-fg);
-    background: repeating-linear-gradient(135deg, var(--a-hatch-1) 0 6px, var(--a-hatch-2) 6px 12px);
+.lavolta-admin .cal-agenda-list .cal-ag-closed {
+    border-left: 4px double var(--a-control);
+}
+
+.lavolta-admin .cal-agenda-list .cal-ag-request {
+    border-left: 4px dashed var(--a-request-border);
+}
+
+@media (max-width: 48.875rem) {
+    .lavolta-admin .cal-wide,
+    .lavolta-admin .cal-wide-only {
+        display: none;
+    }
+
+    .lavolta-admin .cal-agenda,
+    .lavolta-admin .cal-narrow-only {
+        display: block;
+    }
+
+    .lavolta-admin .a-today {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* === Photos, page sections =============================================== */

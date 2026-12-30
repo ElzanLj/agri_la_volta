@@ -8,12 +8,20 @@ use LaVolta\Domain\StayDates;
 use LaVolta\Service\BookingService;
 
 /**
- * Validated list filters read from the query string: status, apartment, origin, period, page.
+ * Validated list filters read from the query string: status, period of the view, apartment, origin, dates, page.
  * Invalid values never reach the SQL layer; they are reported and the list is shown empty.
+ *
+ * Views (fase WP 9): a list may have a default view (e.g. «Da gestire» = stato=pending), applied only when neither
+ * "stato" nor "periodo" is in the address. «Tutte» is the explicit value stato=tutte, which the links of the pages
+ * carry: an empty status would fall back to the default view on page 2.
  */
 final class ListFilters
 {
     public const PER_PAGE = 50;
+    /** The explicit "every status" of the address. */
+    public const ALL = 'tutte';
+    /** Values of "periodo": stays not finished yet (departure today or later) or finished. */
+    public const PERIODS = ['future', 'past'];
 
     /** @param array<string, string> $errors */
     private function __construct(
@@ -25,6 +33,8 @@ final class ListFilters
         public readonly ?string $entity,
         public readonly int $page,
         public readonly array $errors,
+        public readonly bool $allStatuses = false,
+        public readonly ?string $period = null,
     ) {
     }
 
@@ -32,11 +42,23 @@ final class ListFilters
      * @param array<array-key, mixed> $query the query string parameters, already unslashed
      * @param array<string, string> $allowedStatuses value => label
      * @param array<string, string> $allowedEntities value => label (only for the audit log)
+     * @param array<string, string> $defaultView e.g. ['stato' => 'pending'], used when stato and periodo are both absent
+     * @param bool $withPeriod whether the list accepts "periodo" (future|past)
      */
-    public static function fromQuery(array $query, array $allowedStatuses = [], bool $withOrigin = false, array $allowedEntities = []): self
-    {
+    public static function fromQuery(
+        array $query,
+        array $allowedStatuses = [],
+        bool $withOrigin = false,
+        array $allowedEntities = [],
+        array $defaultView = [],
+        bool $withPeriod = false,
+    ): self {
+        if (($query['stato'] ?? '') === '' && ($query['periodo'] ?? '') === '') {
+            $query = $defaultView + $query;
+        }
+
         $errors = [];
-        foreach (['stato', 'appartamento', 'origine', 'tipo', 'dal', 'al', 'pagina'] as $key) {
+        foreach (['stato', 'periodo', 'appartamento', 'origine', 'tipo', 'dal', 'al', 'pagina'] as $key) {
             if (is_array($query[$key] ?? null)) {
                 $errors[$key] = 'Parametro non valido.';
             }
@@ -44,8 +66,14 @@ final class ListFilters
         $read = static fn (string $key): string => is_string($query[$key] ?? null) ? $query[$key] : '';
 
         $status = $read('stato');
-        if ($status !== '' && !isset($allowedStatuses[$status])) {
+        $all = $status === self::ALL && $allowedStatuses !== [];
+        if ($status !== '' && !$all && !isset($allowedStatuses[$status])) {
             $errors['stato'] = 'Stato non valido.';
+        }
+
+        $period = $read('periodo');
+        if ($period !== '' && (!$withPeriod || !in_array($period, self::PERIODS, true))) {
+            $errors['periodo'] = 'Periodo non valido.';
         }
 
         $apartment = $read('appartamento');
@@ -90,7 +118,7 @@ final class ListFilters
         }
 
         return new self(
-            ($status === '' || isset($errors['stato'])) ? null : $status,
+            ($status === '' || $all || isset($errors['stato'])) ? null : $status,
             $apartmentId,
             ($origin === '' || isset($errors['origine'])) ? null : $origin,
             ($from === '' || isset($errors['dal'])) ? null : $from,
@@ -98,6 +126,8 @@ final class ListFilters
             ($entity === '' || isset($errors['tipo'])) ? null : $entity,
             $pageNumber,
             $errors,
+            $all && !isset($errors['stato']),
+            ($period === '' || isset($errors['periodo'])) ? null : $period,
         );
     }
 
@@ -111,16 +141,30 @@ final class ListFilters
         return ($this->page - 1) * self::PER_PAGE;
     }
 
-    /** Query string for links that keep the current filters (without the page). @return array<string, string> */
-    public function queryParams(): array
+    /** The view: status (or the explicit «tutte») and period. @return array<string, string> */
+    public function viewParams(): array
     {
         return array_filter([
-            'stato' => $this->status,
+            'stato' => $this->allStatuses ? self::ALL : $this->status,
+            'periodo' => $this->period,
+        ], static fn (?string $v): bool => $v !== null && $v !== '');
+    }
+
+    /** The "other filters" (apartment, origin, dates, type), without the view. @return array<string, string> */
+    public function otherParams(): array
+    {
+        return array_filter([
             'appartamento' => $this->apartmentId === null ? null : (string) $this->apartmentId,
             'origine' => $this->origin,
             'dal' => $this->from,
             'al' => $this->to,
             'tipo' => $this->entity,
         ], static fn (?string $v): bool => $v !== null && $v !== '');
+    }
+
+    /** Query string for links that keep the view and the filters (without the page). @return array<string, string> */
+    public function queryParams(): array
+    {
+        return $this->viewParams() + $this->otherParams();
     }
 }

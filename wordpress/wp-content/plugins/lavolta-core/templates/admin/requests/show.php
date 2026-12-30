@@ -105,7 +105,7 @@ $nights = (int) (new DateTimeImmutable((string) $row['check_in']))->diff(new Dat
 <form method="post" action="<?= esc_url(AdminUrl::page('richieste', ['id' => $id])) ?>">
     <?= nonce_field('request_confirm', $id) ?>
     <input type="hidden" name="lavolta_form" value="confirm">
-    <button type="submit" class="button"><?= e(__('Conferma richiesta', 'lavolta')) ?></button>
+    <button type="submit" class="button"><?= e(__('Conferma la richiesta', 'lavolta')) ?></button>
 </form>
 
 <h3 class="decision-reject"><?= e(__('Non puoi accettare questa richiesta?', 'lavolta')) ?></h3>

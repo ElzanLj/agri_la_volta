@@ -63,7 +63,7 @@ final class MediaAdminTest extends MediaHttpTestCase
 
     public function testTheMenuLinksToThePhotoLibrary(): void
     {
-        self::assertStringContainsString("admin.php?page=lavolta-foto'", $this->admin->get('/wp-admin/index.php')->body);
+        self::assertStringContainsString("admin.php?page=lavolta-foto'", $this->admin->get(self::adminPath('lavolta'))->body);
     }
 
     // === The page ===============================================================

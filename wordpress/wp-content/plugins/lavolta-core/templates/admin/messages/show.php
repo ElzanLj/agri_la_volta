@@ -29,7 +29,7 @@ $lines = [
     __('Lingua', 'lavolta') => $row['locale'],
 ];
 ?>
-<p><a href="<?= admin_link('messaggi') ?>"><?= e(__('Tutti i messaggi', 'lavolta')) ?></a></p>
+<p><a href="<?= admin_link('messaggi') ?>">← <?= e(__('Tutti i messaggi', 'lavolta')) ?></a></p>
 <p><?= e(__('È un messaggio, non una richiesta di soggiorno: non occupa date e non si conferma. Si risponde per mail o per telefono.', 'lavolta')) ?></p>
 <dl class="details">
 <?php foreach ($lines as $label => $value) : ?>
@@ -41,12 +41,12 @@ $lines = [
     <dt><?= e(__('Messaggio', 'lavolta')) ?></dt>
     <dd><?= ($row['message'] ?? '') === '' ? e(__('(nessuno)', 'lavolta')) : nl2br(e($row['message'])) ?></dd>
 </dl>
-<p><a class="button button-primary" href="<?= e($mailto) ?>"><?= e(__('Rispondi', 'lavolta')) ?></a></p>
+<p><a class="button button-primary" href="<?= e($mailto) ?>"><?= e(__('Rispondi per email', 'lavolta')) ?></a></p>
 <?php if ($row['status'] === 'new') : ?>
 <form method="post" action="<?= admin_link('messaggi', ['id' => $id]) ?>">
     <?= nonce_field('message_handled', $id) ?>
     <input type="hidden" name="lavolta_form" value="handled">
-    <p><button type="submit" class="button"><?= e(__('Segna come gestito', 'lavolta')) ?></button></p>
+    <p><button type="submit" class="button"><?= e(__('Segna il messaggio come gestito', 'lavolta')) ?></button></p>
 </form>
 <?php endif; ?>
 <?php if ($emails !== []) : ?>

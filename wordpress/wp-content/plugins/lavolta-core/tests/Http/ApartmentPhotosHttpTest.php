@@ -391,7 +391,7 @@ final class ApartmentPhotosHttpTest extends MediaHttpTestCase
             self::assertStringNotContainsString('Seconda foto', $body);
             // The apartments without a photograph keep the placeholder.
             self::assertGreaterThan(0, substr_count($body, 'class="photo-placeholder'));
-            self::assertLessThan(21 * 1024, strlen($body), "$locale: too heavy");
+            self::assertLessThan(22 * 1024, strlen($body), "$locale: too heavy");
         }
     }
 

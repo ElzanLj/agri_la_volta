@@ -40,7 +40,7 @@ $sid = (string) $selected['id'];
 <?php endforeach; ?>
         </select>
     </div>
-    <div class="field"><button type="submit" class="button"><?= e(__('Mostra', 'lavolta')) ?></button></div>
+    <div class="field"><button type="submit" class="button"><?= e(__('Mostra il listino', 'lavolta')) ?></button></div>
 </form>
 
 <h2><?= e(sprintf(__('Tariffe per periodo — %s', 'lavolta'), $selected['name'])) ?></h2>
@@ -65,7 +65,7 @@ $sid = (string) $selected['id'];
                 <form method="post" action="<?= esc_url(AdminUrl::page('listino', ['appartamento' => $sid, 'id' => (int) $r['id']])) ?>">
                     <?= nonce_field('rate_delete', (int) $r['id']) ?>
                     <input type="hidden" name="lavolta_form" value="rate_delete">
-                    <button type="submit" class="button button-secondary"><?= e(__('Elimina', 'lavolta')) ?></button>
+                    <button type="submit" class="button button-secondary"><?= e(__('Elimina la tariffa', 'lavolta')) ?><span class="visually-hidden"> <?= e($r['label']) ?></span></button>
                 </form>
             </td>
         </tr>
@@ -145,7 +145,7 @@ $sid = (string) $selected['id'];
                 <form method="post" action="<?= esc_url(AdminUrl::page('listino', ['appartamento' => $sid, 'id' => (int) $r['id']])) ?>">
                     <?= nonce_field('rule_delete', (int) $r['id']) ?>
                     <input type="hidden" name="lavolta_form" value="rule_delete">
-                    <button type="submit" class="button button-secondary"><?= e(__('Elimina', 'lavolta')) ?></button>
+                    <button type="submit" class="button button-secondary"><?= e(__('Elimina la regola', 'lavolta')) ?><span class="visually-hidden"> <?= e((string) $r['label_it']) ?></span></button>
                 </form>
             </td>
         </tr>

@@ -107,7 +107,8 @@ final class BookingsPageTest extends BookingHttpTestCase
         foreach (['Origine non valida', 'La data di partenza deve essere successiva', 'Numero di adulti non valido', 'Indirizzo email non valido', 'Importo totale non valido'] as $message) {
             self::assertStringContainsString($message, $response->body);
         }
-        self::assertStringContainsString('aria-invalid="true" aria-describedby="err-origin"', $response->body);
+        self::assertStringContainsString('aria-invalid="true" aria-describedby="hint-origin err-origin"', $response->body, 'the explanation is still read with the error');
+        self::assertStringContainsString('href="#origin"', $response->body, 'the summary at the top links to the field');
         self::assertStringContainsString('id="err-check_out"', $response->body);
         self::assertStringContainsString('value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"', $response->body, 'the retyped value is escaped');
         self::assertStringNotContainsString('<script>alert(1)</script>', $response->body);

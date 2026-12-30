@@ -108,9 +108,10 @@ final class WordPressSurfaceTest extends HttpTestCase
 
     public function testThePostsAndCommentsMenusAreHidden(): void
     {
-        $body = $this->loggedInClient()->get('/wp-admin/index.php')->body;
+        // The Dashboard leads to Gestione › Oggi; the pages are reached from Sito › Pagine (Simplify, AdminSimplifyTest).
+        $body = $this->loggedInClient()->get(self::adminPath('lavolta'))->body;
 
-        self::assertStringContainsString('edit.php?post_type=page', $body);
+        self::assertStringContainsString('page=lavolta-pagine', $body);
         self::assertStringNotContainsString('id="menu-posts"', $body);
         self::assertStringNotContainsString('id="menu-comments"', $body);
     }

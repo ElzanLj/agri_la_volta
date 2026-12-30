@@ -79,7 +79,8 @@ final class RequestsPage extends RecordPage
 
     private function index(): void
     {
-        $filters = ListFilters::fromQuery(Input::queryAll(), Labels::REQUEST_STATUSES);
+        // Default view «Da gestire»: the pending ones (the expired among them carry the badge «Scaduta»).
+        $filters = ListFilters::fromQuery(Input::queryAll(), Labels::REQUEST_STATUSES, defaultView: ['stato' => 'pending']);
         $valid = $filters->isValid();
         $queries = $this->queries();
 
@@ -87,6 +88,7 @@ final class RequestsPage extends RecordPage
             'filters' => $filters,
             'rows' => $valid ? $queries->requests($filters) : [],
             'pagination' => $this->pagination($filters->page, $valid ? $queries->countRequests($filters) : 0, ListFilters::PER_PAGE),
+            'counts' => $valid ? $queries->requestCountsByStatus($filters) : [],
             'apartments' => $queries->apartments(),
             'today' => BusinessDay::today(),
         ], $valid ? 200 : 400);

@@ -23,30 +23,34 @@ defined('ABSPATH') || exit;
 <p class="alert alert-error" role="status"><?= e(__('Modalità di sviluppo (LAVOLTA_MAIL_TRANSPORT=log): i messaggi vengono scritti nella cartella privata del plugin e non spediti.', 'lavolta')) ?></p>
 <?php endif; ?>
 
-<p>
-<?php foreach (Labels::EMAIL_STATUSES as $status => $label) : ?>
-    <a href="<?= admin_link('email', ['stato' => $status]) ?>"><?= e($label . ': ' . ($counts[$status] ?? 0)) ?></a><?= $status !== 'skipped' ? ' · ' : '' ?>
-<?php endforeach; ?>
-</p>
+<?php
+// Views: every e-mail (default) and one per status, the problems first.
+$tabs = [['label' => __('Tutte', 'lavolta'), 'count' => array_sum($counts), 'args' => ['stato' => 'tutte']]];
+foreach (['failed', 'pending', 'sending', 'sent', 'skipped'] as $status) {
+    $tabs[] = ['label' => Labels::emailStatus($status), 'count' => $counts[$status] ?? 0, 'args' => ['stato' => $status]];
+}
+View::part('_filters', ['page' => AdminUrl::slug('email'), 'filters' => $filters, 'tabs' => $tabs, 'tabsLabel' => __('Quali email', 'lavolta'), 'withPeriod' => false]);
+// Without a status in the address the view is «Tutte».
+?>
 
-<?php View::part('_filters', ['page' => AdminUrl::slug('email'), 'filters' => $filters, 'statuses' => Labels::EMAIL_STATUSES, 'withPeriod' => false]); ?>
-
+<?php if ($rows === []) : ?>
+<p class="a-empty"><?= e($filters->isValid() ? __('Nessuna email in questa vista.', 'lavolta') : __('Nessuna email: correggi i filtri.', 'lavolta')) ?></p>
+<?php else : ?>
 <div class="table-wrap">
-<table>
+<table class="a-cards">
     <caption class="visually-hidden"><?= e(__('Coda email', 'lavolta')) ?></caption>
     <thead>
         <tr>
-            <th scope="col"><?= e(__('N.', 'lavolta')) ?></th><th scope="col"><?= e(__('Creata', 'lavolta')) ?></th><th scope="col"><?= e(__('Messaggio', 'lavolta')) ?></th><th scope="col"><?= e(__('Collegata a', 'lavolta')) ?></th>
-            <th scope="col"><?= e(__('Stato', 'lavolta')) ?></th><th scope="col"><?= e(__('Tentativi', 'lavolta')) ?></th><th scope="col"><?= e(__('Dettaglio', 'lavolta')) ?></th><th scope="col"><span class="visually-hidden"><?= e(__('Azioni', 'lavolta')) ?></span></th>
+            <th scope="col"><?= e(__('Stato', 'lavolta')) ?></th><th scope="col"><?= e(__('Messaggio', 'lavolta')) ?></th><th scope="col"><?= e(__('Collegata a', 'lavolta')) ?></th>
+            <th scope="col"><?= e(__('Dettaglio', 'lavolta')) ?></th><th scope="col"><?= e(__('Creata', 'lavolta')) ?></th><th scope="col"><span class="visually-hidden"><?= e(__('Azioni', 'lavolta')) ?></span></th>
         </tr>
     </thead>
     <tbody>
 <?php foreach ($rows as $m) : ?>
         <tr>
-            <td><?= e((string) $m['id']) ?></td>
-            <td><?= e(Labels::dateTime($m['created_at'])) ?></td>
-            <td><?= e(Labels::emailType($m['type'])) ?></td>
-            <td>
+            <td data-label="<?= e(__('Stato', 'lavolta')) ?>"><span class="badge badge-<?= e($m['status']) ?>"><?= e(Labels::emailStatus($m['status'])) ?></span></td>
+            <td data-label="<?= e(__('Messaggio', 'lavolta')) ?>"><?= e(Labels::emailType($m['type'])) ?> <span class="a-sub"><?= e(sprintf(__('n. %d', 'lavolta'), (int) $m['id'])) ?></span></td>
+            <td data-label="<?= e(__('Collegata a', 'lavolta')) ?>">
 <?php if ($m['booking_request_id'] !== null) : ?>
                 <a href="<?= admin_link('richieste', ['id' => (int) $m['booking_request_id']]) ?>"><?= e(sprintf(__('richiesta %d', 'lavolta'), $m['booking_request_id'])) ?></a>
 <?php endif; ?>
@@ -57,29 +61,29 @@ defined('ABSPATH') || exit;
                 <a href="<?= admin_link('prenotazioni', ['id' => (int) $m['booking_id']]) ?>"><?= e(sprintf(__('prenotazione %d', 'lavolta'), $m['booking_id'])) ?></a>
 <?php endif; ?>
             </td>
-            <td><span class="badge badge-<?= e($m['status']) ?>"><?= e(Labels::emailStatus($m['status'])) ?></span></td>
-            <td><?= e((string) $m['attempts']) ?></td>
-            <td>
-                <?= e((string) ($m['error_message'] ?? '')) ?>
+            <td data-label="<?= e(__('Dettaglio', 'lavolta')) ?>">
+                <?= e(sprintf(_n('%d tentativo', '%d tentativi', (int) $m['attempts'], 'lavolta'), (int) $m['attempts'])) ?>
+<?php if ((string) ($m['error_message'] ?? '') !== '') : ?>
+                <br><?= e((string) $m['error_message']) ?>
+<?php endif; ?>
 <?php if ($m['next_attempt_at'] !== null && $m['status'] === 'failed') : ?>
                 <br><?= e(sprintf(__('Prossimo tentativo automatico: %s', 'lavolta'), Labels::dateTime($m['next_attempt_at']))) ?>
 <?php endif; ?>
             </td>
+            <td data-label="<?= e(__('Creata', 'lavolta')) ?>" class="nowrap"><span title="<?= e(Labels::dateTime($m['created_at'])) ?>"><?= e(Labels::ago($m['created_at'])) ?></span></td>
             <td>
 <?php if (in_array($m['status'], ['failed', 'pending', 'sending'], true)) : ?>
                 <form method="post" action="<?= esc_url(AdminUrl::page('email', ['id' => (int) $m['id']])) ?>">
                     <?= nonce_field('email_retry', (int) $m['id']) ?>
                     <input type="hidden" name="lavolta_form" value="retry">
-                    <button type="submit" class="button button-secondary"><?= e(__('Riprova invio', 'lavolta')) ?></button>
+                    <button type="submit" class="button button-secondary"><?= e(__('Riprova l\'invio', 'lavolta')) ?></button>
                 </form>
 <?php endif; ?>
             </td>
         </tr>
 <?php endforeach; ?>
-<?php if ($rows === []) : ?>
-        <tr><td colspan="8"><?= e(__('Nessuna email.', 'lavolta')) ?></td></tr>
-<?php endif; ?>
     </tbody>
 </table>
 </div>
+<?php endif; ?>
 <?php View::part('_pagination', ['pagination' => $pagination, 'filters' => $filters, 'page' => 'email']); ?>

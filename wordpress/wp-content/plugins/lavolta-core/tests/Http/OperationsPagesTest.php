@@ -33,10 +33,18 @@ final class OperationsPagesTest extends BookingHttpTestCase
         return $form;
     }
 
+    /** The main row of an apartment in the month table (its request lanes are rows of their own). */
     private static function calendarRow(string $html, string $apartment): string
     {
-        self::assertSame(1, preg_match('#<th scope="row">' . $apartment . '</th>(.*?)</tr>#s', $html, $m), $apartment);
+        self::assertSame(1, preg_match('#<th scope="row" class="cal-apt">(?:<a [^>]*>)?' . $apartment . '(?:</a>)?</th>(.*?)</tr>#s', $html, $m), $apartment);
         return $m[1];
+    }
+
+    /** Nights covered by the bars of one kind (booking, closed) in a row: each bar is one cell with data-nights. */
+    private static function nights(string $row, string $kind): int
+    {
+        preg_match_all('#class="cal-bar cal-' . $kind . '[^"]*" data-nights="(\d+)"#', $row, $m);
+        return array_sum(array_map('intval', $m[1]));
     }
 
     // === Blocks ===================================================================
@@ -47,18 +55,19 @@ final class OperationsPagesTest extends BookingHttpTestCase
 
         $blockId = (int) $this->scalar('SELECT id FROM {{availability_blocks}}');
         $page = $this->follow($create)->body;
-        self::assertStringContainsString('Blocco creato', $page);
+        self::assertStringContainsString('Date chiuse: non sono più prenotabili', $page);
         self::assertStringContainsString('Imbiancatura dell&#039;ingresso', $page, 'no backslash added');
         self::assertSame(1, $this->audit('availability_block', 'created'));
 
         $calendar = $this->page(self::CALENDAR, '&mese=2027-06')->body;
-        self::assertSame(3, substr_count(self::calendarRow($calendar, 'Rosa'), 'cell-block'), 'nights 20, 21 and 22 are blocked, the 23rd is free');
+        self::assertSame(3, self::nights(self::calendarRow($calendar, 'Rosa'), 'closed'), 'nights 20, 21 and 22 are blocked, the 23rd is free');
+        self::assertStringContainsString('data-from="2027-06-20" data-to="2027-06-23"', self::calendarRow($calendar, 'Rosa'));
 
         // The block really closes the dates.
         self::assertSame(409, $this->createFromForm(['apartment_id' => (string) $this->apartmentId('rosa'), 'check_in' => '2027-06-21', 'check_out' => '2027-06-22'])->status);
 
         $remove = $this->removeForm($blockId);
-        self::assertStringContainsString('Blocco rimosso', $this->follow($this->send($remove))->body);
+        self::assertStringContainsString('Date riaperte', $this->follow($this->send($remove))->body);
         self::assertSame(0, $this->countRows('availability_blocks'));
         self::assertSame(1, $this->audit('availability_block', 'deleted'));
 
@@ -133,7 +142,7 @@ final class OperationsPagesTest extends BookingHttpTestCase
 
         $response = $this->block(['apartment_id' => 'all', 'start_date' => '2027-01-15', 'end_date' => '2027-02-15', 'reason' => 'chiusura invernale']);
 
-        self::assertStringContainsString('Blocchi creati su tutti gli appartamenti (6)', $this->follow($response)->body);
+        self::assertStringContainsString('Date chiuse su tutti gli appartamenti (6)', $this->follow($response)->body);
         self::assertSame(6, $this->countRows('availability_blocks'));
     }
 
@@ -157,8 +166,9 @@ final class OperationsPagesTest extends BookingHttpTestCase
 
         $page = $this->page(self::CALENDAR, '&mese=2027-06');
         self::assertSame(200, $page->status);
-        self::assertSame(5, substr_count(self::calendarRow($page->body, 'Margherita'), 'cell-booking'));
-        self::assertSame(0, substr_count(self::calendarRow($page->body, 'Rosa'), 'cell-booking'));
+        self::assertSame(5, self::nights(self::calendarRow($page->body, 'Margherita'), 'booking'));
+        self::assertSame(1, substr_count(self::calendarRow($page->body, 'Margherita'), 'cal-booking'), 'one bar, not one cell per night');
+        self::assertSame(0, self::nights(self::calendarRow($page->body, 'Rosa'), 'booking'));
         self::assertStringContainsString('giugno 2027', $page->body);
         self::assertStringContainsString('mese=2027-05', $page->body);
         self::assertStringContainsString('mese=2027-07', $page->body);
@@ -166,9 +176,11 @@ final class OperationsPagesTest extends BookingHttpTestCase
         // A stay crossing the month boundary shows only in the nights that belong to each month.
         $this->book('2027-07-29', '2027-08-03', 'girasole');
         $july = self::calendarRow($this->page(self::CALENDAR, '&mese=2027-07')->body, 'Girasole');
-        self::assertSame(3, substr_count($july, 'cell-booking'), 'nights 29, 30 and 31 July');
+        self::assertSame(3, self::nights($july, 'booking'), 'nights 29, 30 and 31 July');
+        self::assertStringContainsString('cal-cont-end', $july);
         $august = self::calendarRow($this->page(self::CALENDAR, '&mese=2027-08')->body, 'Girasole');
-        self::assertSame(2, substr_count($august, 'cell-booking'), 'nights 1 and 2 August; check-out day 3 is free');
+        self::assertSame(2, self::nights($august, 'booking'), 'nights 1 and 2 August; check-out day 3 is free');
+        self::assertStringContainsString('cal-cont-start', $august);
 
         foreach (['2027-13', 'abc', '2027-6', '1999-12', '2101-01', '2027-06-01'] as $month) {
             self::assertSame(400, $this->page(self::CALENDAR, '&mese=' . $month)->status, $month);
@@ -240,8 +252,11 @@ final class OperationsPagesTest extends BookingHttpTestCase
 
         $page = $this->page('lavolta')->body;
 
-        self::assertMatchesRegularExpression('#Blocchi attivi o futuri</dt>\s*<dd><a href="[^"]*page=lavolta-blocchi">1</a>#', $page);
-        self::assertMatchesRegularExpression('#Email non inviate o in coda</dt>\s*<dd><a href="[^"]*page=lavolta-email">0</a>#', $page);
+        // Fase WP 9, block B: the figures that stay are small links at the bottom; the e-mail is a warning only when
+        // something did not leave.
+        self::assertMatchesRegularExpression('#<a href="[^"]*page=lavolta-blocchi">Date chiuse da oggi in poi: 1</a>#', $page);
+        self::assertMatchesRegularExpression('#<a href="[^"]*page=lavolta-prenotazioni">Prenotazioni in arrivo e in corso: 1</a>#', $page);
+        self::assertStringNotContainsString('email non inviat', $page, 'no warning without a failed e-mail');
         foreach (['lavolta-calendario', 'lavolta-storico', 'lavolta-export'] as $slug) {
             self::assertStringContainsString('page=' . $slug, $page, "$slug is in the menu");
         }

@@ -84,6 +84,62 @@ final class ListFiltersTest extends TestCase
         self::assertSame(['tipo' => 'booking'], $audit->queryParams());
     }
 
+    // --- views (fase WP 9, block B) -------------------------------------------
+
+    public function testTheDefaultViewAppliesOnlyWithoutStatusAndPeriod(): void
+    {
+        $default = ['stato' => 'pending'];
+
+        $none = ListFilters::fromQuery([], self::STATUSES, defaultView: $default);
+        self::assertSame('pending', $none->status);
+        self::assertSame(['stato' => 'pending'], $none->queryParams(), 'pages and tabs carry the view');
+
+        $filtered = ListFilters::fromQuery(['appartamento' => '3'], self::STATUSES, defaultView: $default);
+        self::assertSame(['stato' => 'pending', 'appartamento' => '3'], $filtered->queryParams(), 'other filters keep the default view');
+
+        $chosen = ListFilters::fromQuery(['stato' => 'rejected'], self::STATUSES, defaultView: $default);
+        self::assertSame('rejected', $chosen->status);
+    }
+
+    public function testAllIsAnExplicitValueThatThePagesCarry(): void
+    {
+        $all = ListFilters::fromQuery(['stato' => 'tutte', 'pagina' => '2'], self::STATUSES, defaultView: ['stato' => 'pending']);
+
+        self::assertTrue($all->isValid());
+        self::assertNull($all->status, 'no status filter in SQL');
+        self::assertTrue($all->allStatuses);
+        self::assertSame(['stato' => 'tutte'], $all->queryParams(), 'page 2 of «Tutte» stays «Tutte»');
+        self::assertSame(2, $all->page);
+
+        self::assertFalse(ListFilters::fromQuery(['stato' => 'tutte'])->isValid(), 'a list without statuses has no «tutte»');
+    }
+
+    public function testThePeriodOfTheView(): void
+    {
+        $bookings = ['confirmed' => 'Confermata', 'cancelled' => 'Cancellata'];
+        $default = ['stato' => 'confirmed', 'periodo' => 'future'];
+
+        $none = ListFilters::fromQuery([], $bookings, defaultView: $default, withPeriod: true);
+        self::assertSame(['confirmed', 'future'], [$none->status, $none->period]);
+        self::assertSame(['stato' => 'confirmed', 'periodo' => 'future'], $none->viewParams());
+
+        $past = ListFilters::fromQuery(['stato' => 'confirmed', 'periodo' => 'past', 'origine' => 'phone'], $bookings, true, defaultView: $default, withPeriod: true);
+        self::assertSame('past', $past->period);
+        self::assertSame(['origine' => 'phone'], $past->otherParams());
+
+        $cancelled = ListFilters::fromQuery(['stato' => 'cancelled'], $bookings, defaultView: $default, withPeriod: true);
+        self::assertNull($cancelled->period, 'the default period comes only with the default view');
+
+        foreach (['futuro', "future' OR 1=1", 'tutte'] as $bad) {
+            $f = ListFilters::fromQuery(['periodo' => $bad], $bookings, defaultView: $default, withPeriod: true);
+            self::assertFalse($f->isValid(), $bad);
+            self::assertArrayHasKey('periodo', $f->errors);
+            self::assertNull($f->period);
+        }
+        self::assertArrayHasKey('periodo', ListFilters::fromQuery(['periodo' => ['future']], $bookings, withPeriod: true)->errors);
+        self::assertArrayHasKey('periodo', $this->filters(['periodo' => 'future'])->errors, 'a list without periods refuses it');
+    }
+
     public function testRejectedValuesAreDroppedFromTheFilterSet(): void
     {
         $f = $this->filters(['stato' => 'nope', 'appartamento' => 'x', 'dal' => 'y']);

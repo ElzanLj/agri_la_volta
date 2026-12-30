@@ -20,7 +20,7 @@ final class AdminAccessTest extends HttpTestCase
         'AccessPage' => 'lavolta-accesso', 'AmenitiesPage' => 'lavolta-servizi', 'ApartmentsPage' => 'lavolta-appartamenti', 'AuditPage' => 'lavolta-storico', 'BlocksPage' => 'lavolta-blocchi',
         'BookingsPage' => 'lavolta-prenotazioni', 'CalendarPage' => 'lavolta-calendario', 'ConfirmPasswordPage' => 'lavolta-conferma-password',
         'EmailPage' => 'lavolta-email', 'ExportPage' => 'lavolta-export', 'HomePage' => 'lavolta', 'MediaPage' => 'lavolta-foto', 'MessagesPage' => 'lavolta-messaggi', 'PagesOverviewPage' => 'lavolta-pagine', 'PricingPage' => 'lavolta-listino',
-        'RequestsPage' => 'lavolta-richieste', 'SettingsPage' => 'lavolta-impostazioni', 'SimulatorPage' => 'lavolta-simulatore',
+        'RequestsPage' => 'lavolta-richieste', 'SettingsPage' => 'lavolta-impostazioni', 'SimulatorPage' => 'lavolta-simulatore', 'WordPressPage' => 'lavolta-wordpress',
     ];
 
     public function testEveryPageOfThePluginIsInTheReviewedList(): void
@@ -298,7 +298,8 @@ final class AdminAccessTest extends HttpTestCase
 
     public function testTheMenusOfThePluginAreInTheirOrder(): void
     {
-        $body = $this->loggedInClient()->get('/wp-admin/index.php')->body;
+        // The Dashboard of WordPress now leads to Gestione › Oggi (Simplify): the menu is read there.
+        $body = $this->loggedInClient()->get(self::adminPath('lavolta'))->body;
 
         $positions = [];
         foreach (['lavolta', 'lavolta-listino', 'lavolta-appartamenti', 'lavolta-email'] as $menu) {
@@ -310,8 +311,16 @@ final class AdminAccessTest extends HttpTestCase
         asort($sorted);
         self::assertSame(array_keys($positions), array_keys($sorted), 'Gestione, Listino, Sito, Sistema');
 
-        // Inside Listino and Sito.
-        foreach ([['lavolta-listino', 'lavolta-simulatore'], ['lavolta-appartamenti', 'lavolta-servizi', 'lavolta-foto', 'lavolta-impostazioni']] as $pages) {
+        // Inside Gestione (Oggi first: its entry is the menu itself), Listino, Sito and Sistema (WordPress last).
+        $gestione = (string) strstr(substr($body, (int) strpos($body, 'id="toplevel_page_lavolta"')), '</ul>', true);
+        self::assertStringContainsString("href='admin.php?page=lavolta'", $gestione, 'Oggi');
+        self::assertStringContainsString('>Oggi<', $gestione);
+        self::assertStringNotContainsString('page=lavolta-blocchi', $gestione, 'the closed dates open from the calendar');
+        self::assertStringNotContainsString('page=lavolta-conferma-password', $gestione);
+        $sistema = (string) strstr(substr($body, (int) strpos($body, 'id="toplevel_page_lavolta-email"')), '</ul>', true);
+        self::assertSame(1, preg_match_all("#admin\.php\?page=lavolta-wordpress'#", $sistema));
+        self::assertSame(strrpos($sistema, "admin.php?page=lavolta-"), strpos($sistema, "admin.php?page=lavolta-wordpress'"), 'WordPress is the last entry of Sistema');
+        foreach ([['lavolta', 'lavolta-calendario', 'lavolta-richieste', 'lavolta-messaggi', 'lavolta-prenotazioni'], ['lavolta-listino', 'lavolta-simulatore'], ['lavolta-appartamenti', 'lavolta-servizi', 'lavolta-foto', 'lavolta-impostazioni'], ['lavolta-email', 'lavolta-storico', 'lavolta-export', 'lavolta-accesso', 'lavolta-wordpress']] as $pages) {
             $start = (int) strpos($body, 'id="toplevel_page_' . $pages[0] . '"');
             $last = $start;
             foreach ($pages as $page) {
@@ -329,7 +338,7 @@ final class AdminAccessTest extends HttpTestCase
         foreach (self::PLUGIN_PAGES as $page) {
             self::assertStringContainsString('lavolta-core/assets/admin.css', $client->get(self::adminPath($page))->body, $page);
         }
-        foreach (['/wp-admin/index.php', '/wp-admin/profile.php', '/wp-admin/edit.php'] as $path) {
+        foreach (['/wp-admin/upload.php', '/wp-admin/profile.php', '/wp-admin/edit.php'] as $path) { // index.php now leads to a page of the plugin
             self::assertStringNotContainsString('lavolta-core/assets/admin.css', $client->get($path)->body, $path);
         }
         self::assertSame(200, $client->get('/wp-content/plugins/lavolta-core/assets/admin.css')->status);
@@ -340,13 +349,20 @@ final class AdminAccessTest extends HttpTestCase
     {
         $this->seedRequest();
 
-        $body = $this->loggedInClient()->get(self::adminPath('lavolta'))->body;
+        $client = $this->loggedInClient();
+        $body = $client->get(self::adminPath('lavolta'))->body;
 
-        self::assertMatchesRegularExpression('#Richieste in attesa</dt>\s*<dd><a href="[^"]*page=lavolta-richieste[^"]*">1</a></dd>#', $body, 'the figure links to the list');
+        // Fase WP 9, block B: «Oggi» lists what to do instead of six figures; every link goes to an existing page.
+        self::assertMatchesRegularExpression('#<a class="a-row-link" href="[^"]*page=lavolta-richieste&\#038;id=\d+">Mario Segretissimo</a>#', $body, 'the request links to its page');
+        self::assertMatchesRegularExpression('#<a href="[^"]*page=lavolta-richieste">Vedi tutte le richieste da gestire \(1\)</a>#', $body);
         self::assertStringContainsString('Accessi falliti nelle ultime 24 ore', $body);
-        self::assertStringContainsString('page=lavolta-richieste&#038;stato=pending', $body);
-        self::assertStringContainsString('page=lavolta-prenotazioni', $body);
-        self::assertMatchesRegularExpression('#Appartamenti</dt>\s*<dd><a href="[^"]*page=lavolta-appartamenti"#', $body, 'the figure links to the list');
+        foreach (['lavolta-prenotazioni&#038;view=nuova', 'lavolta-blocchi', 'lavolta-calendario', 'lavolta-messaggi', 'lavolta-simulatore'] as $link) {
+            self::assertStringContainsString('page=' . $link, $body, $link);
+        }
+        preg_match_all('#href="[^"]*page=(lavolta[a-z-]*)#', $body, $links);
+        foreach (array_unique($links[1]) as $slug) {
+            self::assertSame(200, $client->get(self::adminPath($slug))->status, "$slug is an existing page");
+        }
         self::assertStringNotContainsString('page=lavolta-conferma-password', $body, 'the confirmation is not in the menu');
         self::assertStringContainsString('page=lavolta-accesso', $body);
     }
